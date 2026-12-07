@@ -1,0 +1,40 @@
+{
+  "run_id": "eval-smoke-001",
+  "case_count": 1,
+  "checked_cases": 1,
+  "call_errors": 0,
+  "checks": {
+    "format": {
+      "pass": 1,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    },
+    "citation": {
+      "pass": 1,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    },
+    "refusal": {
+      "pass": 1,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    },
+    "retrieval": {
+      "pass": 1,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    },
+    "permission": {
+      "pass": 1,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    }
+  },
+  "human_scoring": "待评（0/1 已评）",
+  "overall": "未判定：人工评分待评，整体通过门槛待确认（见 eval/acceptance.md），不宣布整轮通过"
+}

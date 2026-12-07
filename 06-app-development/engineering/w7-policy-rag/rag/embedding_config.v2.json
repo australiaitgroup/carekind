@@ -1,0 +1,18 @@
+{
+	"config_version": "v2",
+	"model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+	"model_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+	"model_revision_note": "2026-12-07 通过 Hugging Face API 把 main 解析到的 commit；加载时固定这个 commit，并核对缓存中实际加载的 snapshot",
+	"device": "cpu",
+	"expected_dimension": 384,
+	"max_seq_length": 128,
+	"truncation": "forbidden",
+	"truncation_note": "超过 max_seq_length 个 token 的文本直接报错，不静默截断",
+	"batch_size": 16,
+	"normalize_embeddings": true,
+	"normalization": "l2",
+	"similarity": "cosine（向量已做 L2 归一化，点积即余弦相似度）",
+	"document_prompt": "",
+	"query_prompt": "",
+	"encoding_note": "模型卡的官方用法是直接 model.encode(text)，模型自带的 query/document 提示词都是空串；文档块和问题用完全相同的方式编码（对称编码），不加前缀"
+}

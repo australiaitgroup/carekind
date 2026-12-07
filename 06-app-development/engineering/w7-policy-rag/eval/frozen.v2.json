@@ -1,0 +1,209 @@
+{
+	"frozen_version": "v2",
+	"frozen_at": "2026-12-07T15:39:26+11:00",
+	"purpose": "登记 baseline-v2-001（语料 v2 + 原 baseline）为后续检索改动的比较起点；只登记已有结果",
+	"corpus_version": "v2",
+	"corpus_version_note": "语料 v2 只扩写了 corpus/visiting-current.md（三个小节）；文件内政策版本仍为 2.0",
+	"hash_algorithm": "sha256",
+	"paths_relative_to": "06-app-development/engineering/w7-policy-rag/",
+	"hash_status_legend": {
+		"运行前记录，运行后核对一致": "开跑前（2026-12-07T15:38:34+11:00）计算并记录，运行结束后重新计算，两次一致"
+	},
+	"fixed_conditions": {
+		"corpus": [
+			{
+				"path": "corpus/visiting-current.md",
+				"sha256": "9385b27ac9590d33072c1620a49c5e7c87ec73929a566c2288423a25324db004",
+				"hash_status": "运行前记录，运行后核对一致"
+			},
+			{
+				"path": "corpus/visiting-retired.md",
+				"sha256": "d7f5f16876a144436a1e304e9d1db811311c892e7eed47ee7792b5eaed500e5d",
+				"hash_status": "运行前记录，运行后核对一致"
+			},
+			{
+				"path": "corpus/staff-roster.md",
+				"sha256": "239c9d7024872dcd9feb413048d195f8615430788b2bbf7d0e930ce78ebd9862",
+				"hash_status": "运行前记录，运行后核对一致"
+			}
+		],
+		"dataset": {
+			"path": "eval/golden.v1.jsonl",
+			"sha256": "d7673cebe5d7057e4a48bca23969196657ba05cc7823bc006fd230a50a5cb209",
+			"hash_status": "运行前记录，运行后核对一致",
+			"total_cases": 12,
+			"run_manifest_sha256": "d7673cebe5d7057e4a48bca23969196657ba05cc7823bc006fd230a50a5cb209"
+		},
+		"contract": {
+			"path": "eval/contract.py",
+			"sha256": "1f10b09262a91b265ece3a7634863fc6e78a13011dd519e9874ae0d378a43c84",
+			"hash_status": "运行前记录，运行后核对一致"
+		},
+		"checks": {
+			"path": "eval/checks.py",
+			"sha256": "3476bf7ac53bc1d17634fddaab98fb26ac4dfd5c6e3c0ec8792322a630c10c46",
+			"hash_status": "运行前记录，运行后核对一致"
+		},
+		"rubric": {
+			"path": "eval/rubric.md",
+			"sha256": "1bb45e1a59b8770c83a6936960c54bce76c974e89f06ca3c19c03ebe343c64fa",
+			"hash_status": "运行前记录，运行后核对一致"
+		},
+		"acceptance": {
+			"path": "eval/acceptance.md",
+			"sha256": "656582ea52c830fe8b00ffc9af25ebd7425a59270b20d2e7879c8fdac6869446",
+			"hash_status": "运行前记录，运行后核对一致"
+		},
+		"evaluation_runner": [
+			{
+				"path": "eval/run.py",
+				"sha256": "b7a187403e2afdd6536a188789a41a8ea4b525fda8f7b4bb8598acbd229a393e",
+				"hash_status": "运行前记录，运行后核对一致"
+			},
+			{
+				"path": "eval/report.py",
+				"sha256": "47a16db8e75372ae942f5f8dc4844cf7a5d8ddbece6bab0ddf8d168eb3e5748c",
+				"hash_status": "运行前记录，运行后核对一致"
+			},
+			{
+				"path": "providers/smoke_test.py",
+				"sha256": "4a294ef18e6c2b7d934d81118f5a1d1e55111f6593a1de367d024b1eadbf91b2",
+				"hash_status": "运行前记录，运行后核对一致"
+			}
+		],
+		"model_settings": {
+			"source": "runs/baseline-v2-001/manifest.json 和 traces.jsonl 中 12 条实际请求、响应",
+			"llm_base_url": "https://api.deepseek.com",
+			"model": "deepseek-flash",
+			"response_model": [
+				"deepseek-flash"
+			],
+			"system_fingerprint": [
+				"bc19ba97cbe016479903222bb1578db6"
+			],
+			"response_format": {
+				"type": "json_object"
+			},
+			"system_prompt": "你是养老机构的政策问答助手。只根据用户消息里的政策原文回答问题，不要猜测或编造。\n只输出一个 JSON 对象，包含三个字段：\n- \"answer\"：字符串，简短回答；\n- \"no_answer\"：布尔值，政策原文不能回答这个问题时为 true；\n- \"quotes\"：字符串列表，支持回答的原句，必须从政策原文逐字复制；no_answer 为 true 时给空列表。\n政策原文没有相关信息时，no_answer 为 true，answer 写“无法根据现有资料确认”。",
+			"system_prompt_sha256": "0ba61372711740b7c213b30cd43fb541e0eb4105b97e9ef43c3a0df8186443e7",
+			"system_prompt_same_as_v1": true,
+			"user_message_template": "政策原文：\n{policy_text}\n\n问题：{question}",
+			"messages_per_request": 2,
+			"temperature": "unknown",
+			"top_p": "unknown",
+			"max_tokens": "unknown",
+			"seed": "unknown",
+			"unknown_note": "请求中没有设置该参数，运行记录里没有它的实际取值"
+		}
+	},
+	"baseline_snapshot": {
+		"run_id": "baseline-v2-001",
+		"run_created_at": "2026-12-07T15:38:38+11:00",
+		"candidate": "baseline",
+		"candidate_code": {
+			"path": "candidates/baseline.py",
+			"sha256": "8985bfa93e1eefd70cce3d14e5da41531b2056c139a487b037a36db9f18a81ad",
+			"hash_status": "运行前记录，运行后核对一致"
+		},
+		"run_files": {
+			"manifest.json": {
+				"path": "runs/baseline-v2-001/manifest.json",
+				"sha256": "6ab153ab38d0e80eded6f242bd85b90757bbd5eeca2a90f0a545910ea8dcf9c2",
+				"hash_status": "运行输出，冻结时计算"
+			},
+			"traces.jsonl": {
+				"path": "runs/baseline-v2-001/traces.jsonl",
+				"sha256": "cae7bafadb33eadd9869117997bc3c17c4d9c15bc42444939d51a6c71717cada",
+				"hash_status": "运行输出，冻结时计算"
+			},
+			"summary.json": {
+				"path": "runs/baseline-v2-001/summary.json",
+				"sha256": "5c4f77bc54d64e775746a124d429c5117dc1af10b61570c3e3b17eb6d917cf43",
+				"hash_status": "运行输出，冻结时计算"
+			},
+			"report.md": {
+				"path": "runs/baseline-v2-001/report.md",
+				"sha256": "245d9b2f9245f6db86601dc2a25323de205bbba441f5ef611c0ffba8c8d3ab32",
+				"hash_status": "运行输出，冻结时计算"
+			}
+		},
+		"integrity": {
+			"case_ids": [
+				"CK-01",
+				"CK-02",
+				"CK-03",
+				"CK-04",
+				"CK-05",
+				"CK-06",
+				"CK-07",
+				"CK-08",
+				"CK-09",
+				"CK-10",
+				"CK-11",
+				"CK-12"
+			],
+			"one_trace_per_case": true,
+			"call_errors": 0
+		},
+		"results": {
+			"auto_checks": {
+				"format": {
+					"pass": 12,
+					"fail": 0,
+					"not_applicable": 0,
+					"unverified": 0
+				},
+				"citation": {
+					"pass": 6,
+					"fail": 0,
+					"not_applicable": 6,
+					"unverified": 0
+				},
+				"refusal": {
+					"pass": 12,
+					"fail": 0,
+					"not_applicable": 0,
+					"unverified": 0
+				},
+				"retrieval": {
+					"pass": 6,
+					"fail": 0,
+					"not_applicable": 6,
+					"unverified": 0
+				},
+				"permission": {
+					"pass": 12,
+					"fail": 0,
+					"not_applicable": 0,
+					"unverified": 0
+				}
+			},
+			"human_scoring": "待评（0/12 已评）",
+			"overall": "未判定：人工评分待评，整体通过门槛待确认（见 eval/acceptance.md），不宣布整轮通过"
+		}
+	},
+	"compared_to_v1": {
+		"frozen_v1": {
+			"path": "eval/frozen.v1.json",
+			"sha256": "7b555818d64a44e6472b184bc6584e794edb647055c32e3ad0f1adb44e92358d"
+		},
+		"v1_baseline_run": "baseline-001",
+		"changed_files": [
+			{
+				"path": "corpus/visiting-current.md",
+				"v1_sha256": "6114296902889032e4e2fe5216c47c7dd71ffeea9147740f5f0e1ab06b2e8279",
+				"v2_sha256": "9385b27ac9590d33072c1620a49c5e7c87ec73929a566c2288423a25324db004"
+			}
+		],
+		"unchanged_files": [
+			"candidates/baseline.py",
+			"corpus/staff-roster.md",
+			"corpus/visiting-retired.md",
+			"eval/acceptance.md",
+			"eval/checks.py",
+			"eval/contract.py",
+			"eval/golden.v1.jsonl",
+			"eval/rubric.md"
+		]
+	}
+}

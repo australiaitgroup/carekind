@@ -1,0 +1,26 @@
+{
+  "run_id": "baseline-v2-001",
+  "created_at": "2026-12-07T15:38:38+11:00",
+  "candidate": "baseline",
+  "model": "deepseek-flash",
+  "llm_base_url": "https://api.deepseek.com",
+  "dataset": {
+    "path": "eval/golden.v1.jsonl",
+    "sha256": "d7673cebe5d7057e4a48bca23969196657ba05cc7823bc006fd230a50a5cb209",
+    "total_cases": 12
+  },
+  "selected_case_ids": [
+    "CK-01",
+    "CK-02",
+    "CK-03",
+    "CK-04",
+    "CK-05",
+    "CK-06",
+    "CK-07",
+    "CK-08",
+    "CK-09",
+    "CK-10",
+    "CK-11",
+    "CK-12"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "model": "deepseek-flash",
+  "messages": [
+    {
+      "role": "system",
+      "content": "你是养老机构的政策问答助手。只根据下面提供的政策回答问题，简短作答。政策中没有的信息，回答“无法根据现有资料确认”，不要猜测或编造。"
+    },
+    {
+      "role": "user",
+      "content": "政策：\n---\ndocument_id: visiting\nversion: \"2.0\"\nstatus: current\nallowed_roles: [family, staff]\n---\n\n# 家属探访政策（2.0 版）\n\n家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n\n问题：家属探访需要提前多久预约？"
+    }
+  ]
+}

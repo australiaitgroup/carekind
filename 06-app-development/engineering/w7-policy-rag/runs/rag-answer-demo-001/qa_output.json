@@ -1,0 +1,32 @@
+{
+  "answer": "家属探访需要至少提前24小时向前台登记预约。",
+  "no_answer": false,
+  "sources": [
+    {
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "quote": "家属探访必须至少提前24小时向前台登记预约。"
+    }
+  ],
+  "retrieved_contexts": [
+    {
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "text": "已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。"
+    },
+    {
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "text": "家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。"
+    },
+    {
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "text": "需要更改或取消已有预约时，可联系前台处理。"
+    }
+  ]
+}

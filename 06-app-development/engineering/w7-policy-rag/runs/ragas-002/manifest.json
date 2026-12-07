@@ -1,0 +1,31 @@
+{
+  "created_at": "2026-12-07T19:16:44+11:00",
+  "ragas_version": "0.4.4",
+  "judge": "deepseek-flash",
+  "judge_host": "api.deepseek.com",
+  "metrics": [
+    "faithfulness",
+    "context_recall"
+  ],
+  "trace_files": {
+    "baseline-v2-001": {
+      "path": "runs/baseline-v2-001/traces.jsonl",
+      "sha256": "cae7bafadb33eadd9869117997bc3c17c4d9c15bc42444939d51a6c71717cada"
+    },
+    "rag-v1-001": {
+      "path": "runs/rag-v1-001/traces.jsonl",
+      "sha256": "376de0ac3609e5f361736155427e1aaef79e1297cde8954ff1a65a276811fa5a"
+    }
+  },
+  "refusal_cases_not_applicable": [
+    "CK-07",
+    "CK-08",
+    "CK-09",
+    "CK-10",
+    "CK-11",
+    "CK-12"
+  ],
+  "judge_max_tokens": 8192,
+  "resumed_from": "/Users/yibeiou/dev/GitHub/carekind/06-app-development/engineering/w7-policy-rag/runs/ragas-001",
+  "reused_scores": 20
+}
