@@ -1,0 +1,16 @@
+{
+	"config_version": "v2",
+	"corpus_version": "v2",
+	"unit": "characters",
+	"max_chars": 300,
+	"split_rule": "paragraph_then_chars",
+	"rules": [
+		"只读政策 Markdown；跳过 README.md、CLAUDE.md、AGENTS.md 等目录说明文件",
+		"只对 front matter 之后的正文切块；front matter 提供 document_id、version、status、allowed_roles、effective_date 等文档元数据",
+		"Markdown 标题行（# ~ ######）不单独成块，只开始一个新章节，标题文字记在 section_title",
+		"空行分隔段落；每个正文段落单独成块，短段落也单独成块",
+		"段落超过 max_chars 个字符（characters）时，从段落开头起每 max_chars 个字符切一块，最后一块可以更短",
+		"保留原文：原文件字符串[start_char:end_char] 等于 text（从 0 开始，含起点不含终点；按 UTF-8 解码，不转换换行）；只含空白的块丢弃",
+		"原文没有声明的元数据填 null，不推断"
+	]
+}

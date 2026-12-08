@@ -1,0 +1,40 @@
+{
+  "run_id": "rag-v1-001",
+  "case_count": 12,
+  "checked_cases": 12,
+  "call_errors": 0,
+  "checks": {
+    "format": {
+      "pass": 12,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    },
+    "citation": {
+      "pass": 6,
+      "fail": 0,
+      "not_applicable": 6,
+      "unverified": 0
+    },
+    "refusal": {
+      "pass": 12,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    },
+    "retrieval": {
+      "pass": 6,
+      "fail": 0,
+      "not_applicable": 6,
+      "unverified": 0
+    },
+    "permission": {
+      "pass": 12,
+      "fail": 0,
+      "not_applicable": 0,
+      "unverified": 0
+    }
+  },
+  "human_scoring": "待评（0/12 已评）",
+  "overall": "未判定：人工评分待评，整体通过门槛待确认（见 eval/acceptance.md），不宣布整轮通过"
+}

@@ -1,0 +1,62 @@
+{
+  "note": "证据编号只在本次请求内有效；每个编号对应 retrieval.json 里同排名的完整 chunk",
+  "evidence": {
+    "E1": {
+      "rank": 1,
+      "chunk_id": "visiting@2.0:sec-03:001",
+      "score": 0.6951370591682782,
+      "text": "已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。",
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "section_id": "sec-03",
+      "section_title": "到场登记",
+      "start_char": 186,
+      "end_char": 217,
+      "status": "current",
+      "allowed_roles": [
+        "family",
+        "staff"
+      ],
+      "effective_date": null
+    },
+    "E2": {
+      "rank": 2,
+      "chunk_id": "visiting@2.0:sec-02:000",
+      "score": 0.6896009945406394,
+      "text": "家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。",
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "section_id": "sec-02",
+      "section_title": "预约要求",
+      "start_char": 119,
+      "end_char": 175,
+      "status": "current",
+      "allowed_roles": [
+        "family",
+        "staff"
+      ],
+      "effective_date": null
+    },
+    "E3": {
+      "rank": 3,
+      "chunk_id": "visiting@2.0:sec-04:002",
+      "score": 0.3844357438275183,
+      "text": "需要更改或取消已有预约时，可联系前台处理。",
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "section_id": "sec-04",
+      "section_title": "变更预约",
+      "start_char": 228,
+      "end_char": 249,
+      "status": "current",
+      "allowed_roles": [
+        "family",
+        "staff"
+      ],
+      "effective_date": null
+    }
+  }
+}

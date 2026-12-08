@@ -1,0 +1,92 @@
+{
+	"index_version": "v2",
+	"built_at": "2026-12-07T16:52:57+11:00",
+	"vector_count": 5,
+	"model": {
+		"model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+		"model_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+		"resolved_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+		"dimension": 384,
+		"max_seq_length": 128,
+		"device": "cpu",
+		"library_versions": {
+			"sentence-transformers": "5.1.2",
+			"transformers": "4.57.6",
+			"torch": "2.8.0"
+		}
+	},
+	"encoding": {
+		"document_prompt": "",
+		"query_prompt": "",
+		"normalize_embeddings": true,
+		"normalization": "l2",
+		"similarity": "cosine（向量已做 L2 归一化，点积即余弦相似度）",
+		"batch_size": 16,
+		"truncation": "forbidden",
+		"encoding_note": "模型卡的官方用法是直接 model.encode(text)，模型自带的 query/document 提示词都是空串；文档块和问题用完全相同的方式编码（对称编码），不加前缀",
+		"token_counts": {
+			"staff-roster@1.0:sec-01:000": 37,
+			"visiting@2.0:sec-02:000": 37,
+			"visiting@2.0:sec-03:001": 26,
+			"visiting@2.0:sec-04:002": 17,
+			"visiting@1.0:sec-01:000": 31
+		}
+	},
+	"timings_seconds": {
+		"model_load": 2.36,
+		"embed_chunks": 0.072
+	},
+	"inputs": {
+		"chunks": {
+			"path": "artifacts/chunks.v2.jsonl",
+			"sha256": "f9bc630047903002d6d48fdf37f8c508c8a79500d4ae3c0ed5c89f31db4ef16d",
+			"count": 5
+		},
+		"chunks_manifest": {
+			"path": "artifacts/chunks.v2.manifest.json",
+			"sha256": "d7f04582985fca53273913ab93f21708f1877dfe04df00877fba1084cc633c02"
+		},
+		"corpus": [
+			{
+				"path": "corpus/staff-roster.md",
+				"sha256": "239c9d7024872dcd9feb413048d195f8615430788b2bbf7d0e930ce78ebd9862"
+			},
+			{
+				"path": "corpus/visiting-current.md",
+				"sha256": "9385b27ac9590d33072c1620a49c5e7c87ec73929a566c2288423a25324db004"
+			},
+			{
+				"path": "corpus/visiting-retired.md",
+				"sha256": "d7f5f16876a144436a1e304e9d1db811311c892e7eed47ee7792b5eaed500e5d"
+			}
+		],
+		"frozen": {
+			"path": "eval/frozen.v2.json",
+			"sha256": "04fa8f69e02c4670adab07e42336fc0180fc03e37268b06c1a21458127fcb0c3"
+		}
+	},
+	"code": {
+		"embedding_config": {
+			"path": "rag/embedding_config.v2.json",
+			"sha256": "4cf68cf7209f6908b0b22821454d87db1315caf9cfc1fb44386bb82549f8709d"
+		},
+		"embed": {
+			"path": "rag/embed.py",
+			"sha256": "1bddc960daf026af5cbc32726c2c28a04e2c6269b671b0af9cd3ab01844fb932"
+		},
+		"build_index": {
+			"path": "rag/build_index.py",
+			"sha256": "518d2616302e5e081b9ec7ac2ed349180a5cf34ffa19576792dc79f20e1689c4"
+		}
+	},
+	"outputs": {
+		"vectors.jsonl": {
+			"sha256": "42986e3415b5a102536e0fce0fe65a911dc9377eae63bf089b9f79629655aa09",
+			"rows": 5
+		},
+		"chunks.jsonl": {
+			"sha256": "f9bc630047903002d6d48fdf37f8c508c8a79500d4ae3c0ed5c89f31db4ef16d",
+			"rows": 5
+		}
+	}
+}

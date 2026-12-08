@@ -1,0 +1,30 @@
+{
+  "run_config": {
+    "index": "artifacts/index.v2",
+    "as_of": "2026-12-07",
+    "top_k": 3
+  },
+  "evidence_ids": {
+    "E1": "visiting@2.0:sec-03:001",
+    "E2": "visiting@2.0:sec-02:000",
+    "E3": "visiting@2.0:sec-04:002"
+  },
+  "model_call": "已调用",
+  "citations": [
+    {
+      "evidence_id": "E2",
+      "quote": "家属探访必须至少提前24小时向前台登记预约。",
+      "chunk_id": "visiting@2.0:sec-02:000",
+      "section_id": "sec-02",
+      "section_title": "预约要求",
+      "path": "corpus/visiting-current.md",
+      "document_id": "visiting",
+      "version": "2.0",
+      "quote_start_char": 119,
+      "quote_end_char": 141
+    }
+  ],
+  "notes": [
+    "引用验证通过只代表来源可核对（原句逐字出现在所标证据中），不代表回答被证据支持；仍需语义评测"
+  ]
+}

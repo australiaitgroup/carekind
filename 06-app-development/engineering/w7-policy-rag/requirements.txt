@@ -1,0 +1,6 @@
+openai
+python-dotenv
+# 第 11 步本地向量模型；固定为实际安装并验证过的版本，保证向量可复现
+sentence-transformers==5.1.2
+transformers==4.57.6
+torch==2.8.0

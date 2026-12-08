@@ -1,0 +1,38 @@
+{
+  "results": {
+    "baseline-v2-001": {
+      "faithfulness": {
+        "mean": 1.0,
+        "scored": 6,
+        "eligible": 6
+      },
+      "context_recall": {
+        "mean": 0.9444444444444444,
+        "scored": 6,
+        "eligible": 6
+      }
+    },
+    "rag-v1-001": {
+      "faithfulness": {
+        "mean": 1.0,
+        "scored": 5,
+        "eligible": 6
+      },
+      "context_recall": {
+        "mean": 1.0,
+        "scored": 3,
+        "eligible": 6
+      }
+    }
+  },
+  "refusal_cases_not_applicable": [
+    "CK-07",
+    "CK-08",
+    "CK-09",
+    "CK-10",
+    "CK-11",
+    "CK-12"
+  ],
+  "metric_errors": 4,
+  "actual_cost": null
+}

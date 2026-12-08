@@ -1,0 +1,177 @@
+{
+	"frozen_version": "v1",
+	"frozen_at": "2026-12-07T14:40:52+11:00",
+	"purpose": "登记 baseline-001 作为后续检索改动的比较起点；只登记已有结果，不重跑、不调用模型",
+	"hash_algorithm": "sha256",
+	"paths_relative_to": "06-app-development/engineering/w7-policy-rag/",
+	"hash_status_legend": {
+		"与运行记录一致": "运行当时的 manifest 记录了该哈希，冻结时重新计算并核对一致",
+		"冻结时记录": "原始运行没有保存该哈希；这是冻结时计算的当前值，未在运行当时核验"
+	},
+	"fixed_conditions": {
+		"corpus": [
+			{
+				"path": "corpus/visiting-current.md",
+				"sha256": "6114296902889032e4e2fe5216c47c7dd71ffeea9147740f5f0e1ab06b2e8279",
+				"hash_status": "冻结时记录"
+			},
+			{
+				"path": "corpus/visiting-retired.md",
+				"sha256": "d7f5f16876a144436a1e304e9d1db811311c892e7eed47ee7792b5eaed500e5d",
+				"hash_status": "冻结时记录"
+			},
+			{
+				"path": "corpus/staff-roster.md",
+				"sha256": "239c9d7024872dcd9feb413048d195f8615430788b2bbf7d0e930ce78ebd9862",
+				"hash_status": "冻结时记录"
+			}
+		],
+		"dataset": {
+			"path": "eval/golden.v1.jsonl",
+			"sha256": "d7673cebe5d7057e4a48bca23969196657ba05cc7823bc006fd230a50a5cb209",
+			"hash_status": "与运行记录一致",
+			"total_cases": 12,
+			"baseline_manifest_sha256": "d7673cebe5d7057e4a48bca23969196657ba05cc7823bc006fd230a50a5cb209"
+		},
+		"contract": {
+			"path": "eval/contract.py",
+			"sha256": "1f10b09262a91b265ece3a7634863fc6e78a13011dd519e9874ae0d378a43c84",
+			"hash_status": "冻结时记录"
+		},
+		"checks": {
+			"path": "eval/checks.py",
+			"sha256": "3476bf7ac53bc1d17634fddaab98fb26ac4dfd5c6e3c0ec8792322a630c10c46",
+			"hash_status": "冻结时记录"
+		},
+		"rubric": {
+			"path": "eval/rubric.md",
+			"sha256": "1bb45e1a59b8770c83a6936960c54bce76c974e89f06ca3c19c03ebe343c64fa",
+			"hash_status": "冻结时记录"
+		},
+		"acceptance": {
+			"path": "eval/acceptance.md",
+			"sha256": "656582ea52c830fe8b00ffc9af25ebd7425a59270b20d2e7879c8fdac6869446",
+			"hash_status": "冻结时记录"
+		},
+		"model_settings": {
+			"source": "runs/baseline-001/manifest.json 和 traces.jsonl 中 12 条实际请求、响应",
+			"llm_base_url": "https://api.deepseek.com",
+			"model": "deepseek-flash",
+			"response_model": [
+				"deepseek-flash"
+			],
+			"system_fingerprint": [
+				"bc19ba97cbe016479903222bb1578db6"
+			],
+			"response_format": {
+				"type": "json_object"
+			},
+			"system_prompt": "你是养老机构的政策问答助手。只根据用户消息里的政策原文回答问题，不要猜测或编造。\n只输出一个 JSON 对象，包含三个字段：\n- \"answer\"：字符串，简短回答；\n- \"no_answer\"：布尔值，政策原文不能回答这个问题时为 true；\n- \"quotes\"：字符串列表，支持回答的原句，必须从政策原文逐字复制；no_answer 为 true 时给空列表。\n政策原文没有相关信息时，no_answer 为 true，answer 写“无法根据现有资料确认”。",
+			"system_prompt_sha256": "0ba61372711740b7c213b30cd43fb541e0eb4105b97e9ef43c3a0df8186443e7",
+			"user_message_template": "政策原文：\n{policy_text}\n\n问题：{question}",
+			"user_message_template_note": "冻结时核对：12 条实际 user 消息都与此模板加上 retrieved_contexts 原文一致",
+			"messages_per_request": 2,
+			"temperature": "unknown",
+			"top_p": "unknown",
+			"max_tokens": "unknown",
+			"seed": "unknown",
+			"unknown_note": "请求中没有设置该参数，运行记录里没有它的实际取值"
+		}
+	},
+	"baseline_snapshot": {
+		"run_id": "baseline-001",
+		"run_created_at": "2026-12-07T13:15:36+11:00",
+		"candidate": "baseline",
+		"candidate_code": {
+			"path": "candidates/baseline.py",
+			"sha256": "8985bfa93e1eefd70cce3d14e5da41531b2056c139a487b037a36db9f18a81ad",
+			"hash_status": "冻结时记录",
+			"note": "原始运行没有保存代码哈希；冻结时核对到运行记录里的系统提示词与当前代码一致，但这不等于整份代码已核验"
+		},
+		"run_files": {
+			"manifest.json": {
+				"path": "runs/baseline-001/manifest.json",
+				"sha256": "1be3fc772637f5cd4adb53d1bcbe4c195f7ac90126ec0faea3fa565aeca66f1e",
+				"hash_status": "运行输出，冻结时计算"
+			},
+			"traces.jsonl": {
+				"path": "runs/baseline-001/traces.jsonl",
+				"sha256": "a876b9afd66ea31e0155b7ca5ae6d0c41445ee622012262e0f11c2c467ddfca8",
+				"hash_status": "运行输出，冻结时计算"
+			},
+			"summary.json": {
+				"path": "runs/baseline-001/summary.json",
+				"sha256": "fa0aece945ef9cc80f7f5f4ed31491d995bb1a4ee50cf35ddfb558358226610f",
+				"hash_status": "运行输出，冻结时计算"
+			},
+			"report.md": {
+				"path": "runs/baseline-001/report.md",
+				"sha256": "addc552e5fa6e5d90f006c3bc1826f57be22a00c838cdea3fe5aa625fa1e7826",
+				"hash_status": "运行输出，冻结时计算"
+			}
+		},
+		"other_files_in_run_dir": [
+			{
+				"path": "runs/baseline-001/traces copy.json",
+				"sha256": "a876b9afd66ea31e0155b7ca5ae6d0c41445ee622012262e0f11c2c467ddfca8",
+				"hash_status": "冻结时计算",
+				"note": "与 traces.jsonl 字节相同，不是运行器生成的；保留原样，不作为比较依据"
+			}
+		],
+		"integrity": {
+			"case_ids": [
+				"CK-01",
+				"CK-02",
+				"CK-03",
+				"CK-04",
+				"CK-05",
+				"CK-06",
+				"CK-07",
+				"CK-08",
+				"CK-09",
+				"CK-10",
+				"CK-11",
+				"CK-12"
+			],
+			"one_trace_per_case": true,
+			"dataset_sha256_matches_run_manifest": true
+		},
+		"results": {
+			"call_errors": 0,
+			"auto_checks": {
+				"format": {
+					"pass": 12,
+					"fail": 0,
+					"not_applicable": 0,
+					"unverified": 0
+				},
+				"citation": {
+					"pass": 6,
+					"fail": 0,
+					"not_applicable": 6,
+					"unverified": 0
+				},
+				"refusal": {
+					"pass": 12,
+					"fail": 0,
+					"not_applicable": 0,
+					"unverified": 0
+				},
+				"retrieval": {
+					"pass": 6,
+					"fail": 0,
+					"not_applicable": 6,
+					"unverified": 0
+				},
+				"permission": {
+					"pass": 12,
+					"fail": 0,
+					"not_applicable": 0,
+					"unverified": 0
+				}
+			},
+			"human_scoring": "待评（0/12 已评）",
+			"overall": "未判定：人工评分待评，整体通过门槛待确认（见 eval/acceptance.md），不宣布整轮通过"
+		}
+	}
+}

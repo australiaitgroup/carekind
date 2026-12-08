@@ -1,0 +1,41 @@
+{
+	"parameters": {
+		"config_version": "v2",
+		"unit": "characters",
+		"split_rule": "paragraph_then_chars",
+		"max_chars": 300
+	},
+	"config": {
+		"path": "rag/chunk_config.v2.json",
+		"sha256": "4125954df0b7fedf2b38f8c2b5bcb121c834c7dfe38079e6ea1be2467ed3eb4c"
+	},
+	"chunker": {
+		"path": "rag/chunk.py",
+		"sha256": "ac294505455b2222126059ccb7c867bb7e9dd934134e5be22f343a47736231ad"
+	},
+	"inputs": [
+		{
+			"path": "corpus/staff-roster.md",
+			"sha256": "239c9d7024872dcd9feb413048d195f8615430788b2bbf7d0e930ce78ebd9862",
+			"chunks": 1,
+			"effective_date": "null（原文未声明）"
+		},
+		{
+			"path": "corpus/visiting-current.md",
+			"sha256": "9385b27ac9590d33072c1620a49c5e7c87ec73929a566c2288423a25324db004",
+			"chunks": 3,
+			"effective_date": "null（原文未声明）"
+		},
+		{
+			"path": "corpus/visiting-retired.md",
+			"sha256": "d7f5f16876a144436a1e304e9d1db811311c892e7eed47ee7792b5eaed500e5d",
+			"chunks": 1,
+			"effective_date": "null（原文未声明）"
+		}
+	],
+	"output": {
+		"path": "artifacts/chunks.v2.jsonl",
+		"sha256": "f9bc630047903002d6d48fdf37f8c508c8a79500d4ae3c0ed5c89f31db4ef16d",
+		"total_chunks": 5
+	}
+}
