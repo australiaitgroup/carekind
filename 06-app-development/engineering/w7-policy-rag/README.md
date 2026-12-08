@@ -1,6 +1,6 @@
 # W7 Policy RAG 课程练习
 
-Owner: {{TBD: 课程练习 Owner}} · Status: Draft · Last reviewed: 07/12/2026
+Owner: {{TBD: 课程练习 Owner}} · Status: Draft · Last reviewed: 08/12/2026
 
 ## 用途
 第 7 周课程练习：用合成政策文档演示带版本和角色权限的检索（RAG）。只用于教学，不是产品功能。
