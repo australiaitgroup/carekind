@@ -3,7 +3,7 @@
 > 帮澳洲 aged care 护士把 paperwork 时间还给照护。
 > 这是 careKind AI 的公司操作系统：使命、战略、运营节奏、合规、安全、人事、产品、GTM、财务——所有"公司怎么运转"的单一事实来源 (Single Source of Truth)。
 
-Owner: Lightman · Status: Public snapshot · Last reviewed: 11/10/2026
+Owner: Lightman · Status: Public snapshot · Last reviewed: 12/12/2026
 
 **状态**：Day 0（项目启动，2026-10）· **地点**：Australia
 
@@ -71,26 +71,32 @@ changelog/             📝 AI 修改记录：任务摘要（YYYY-MM.md）+ 自�
 
 ## Setup（第一次使用必读）
 
-> ⚠️ **本仓库包含 git submodule**：`06-app-development/app/` 是独立的私有仓库 [Metatree-AI-Lab/carekind-app](https://github.com/Metatree-AI-Lab/carekind-app)。普通的 `git clone` **不会**下载它，这个目录会是空的，必须安装 submodule。
+> ⚠️ **本仓库包含 git submodule**：`06-app-development/app/` 指向独立的**私有**仓库 [Metatree-AI-Lab/carekind-app](https://github.com/Metatree-AI-Lab/carekind-app)。普通的 `git clone` **不会**下载它，这个目录会是空的。这是正常的：阅读公司文档、做课程练习都不需要 App 源码。只有获得 App 仓库权限的人才初始化 submodule。
 
 ### 前提
-- 本公开仓库可直接 clone；初始化 App submodule 需要 `Metatree-AI-Lab/carekind-app` 的访问权限（找 Lightman 开通）
-- SSH key 已添加到 GitHub（submodule 用 SSH 地址）
-- 工具：`git`、`jq`（Claude Code hook 必需）、`pdftotext`（读法律 PDF）、`gh`（可选）。macOS：`brew install jq poppler gh`
+- 老师和学员：只需要 `git`
+- Claude Code 用户：`jq`（hook 必需）。读法律 PDF 需要 `pdftotext`，`gh` 可选。macOS：`brew install jq poppler gh`
+- 有 App 仓库权限的成员：已获得 `Metatree-AI-Lab/carekind-app` 的访问权限（找 Lightman 开通），并已把 SSH key 添加到 GitHub（submodule 用 SSH 地址）
 
-### 步骤
+### 步骤：老师和学员（没有 App 仓库权限）
 ```bash
-# 1. 连同 submodule 一起 clone
 git clone https://github.com/australiaitgroup/carekind.git
-# 有 App 仓库权限时，再执行 git submodule update --init --recursive
 cd carekind
+```
+- 不要运行 `scripts/setup.sh`。它第一步就初始化 submodule，没有权限时会失败退出，后面的步骤都不会执行。
+- `06-app-development/app/` 是空目录，不要在里面新建文件。
+- 目前不建议启用 pre-commit（`git config core.hooksPath .githooks`）：其中的 `scripts/check-context-docs.sh` 会把空的 `06-app-development/app/` 报成缺少 README.md / CLAUDE.md，导致提交被拒绝。
 
-# 2. 一键设置：初始化 submodule、两个仓库都启用 pre-commit、git 自动处理 submodule、检查工具
+### 步骤：有 App 仓库权限的成员
+```bash
+git clone https://github.com/australiaitgroup/carekind.git
+cd carekind
+# 一键设置：初始化 submodule、两个仓库都启用 pre-commit、git 自动处理 submodule、检查工具
 scripts/setup.sh
 ```
-如果 clone 时忘了加 `--recurse-submodules`（`06-app-development/app/` 是空的），直接运行 `scripts/setup.sh` 即可，它会执行 `git submodule update --init --recursive`。
+`scripts/setup.sh` 会执行 `git submodule update --init --recursive`。也可以在 clone 时加 `--recurse-submodules`，一步下载 App。
 
-### 日常使用 submodule
+### 日常使用 submodule（仅限有 App 仓库权限的成员）
 | 场景 | 命令 |
 |---|---|
 | 拉取 meta repo 和 App 的最新代码 | `git pull`（setup 已开启 `submodule.recurse`，会自动更新 submodule） |

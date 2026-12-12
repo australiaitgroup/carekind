@@ -46,3 +46,7 @@
 {"ts":"2026-12-07T18:39:32+1100","agent":"claude-code","session":"5c4f675b-766b-418d-bfda-2fc20ed07687","tool":"Edit","path":"changelog/2026-12.md"}
 {"ts":"2026-12-07T18:59:29+1100","agent":"claude-code","session":"5c4f675b-766b-418d-bfda-2fc20ed07687","tool":"Write","path":"06-app-development/engineering/w7-policy-rag/reports/comparison.md"}
 {"ts":"2026-12-07T19:00:01+1100","agent":"claude-code","session":"5c4f675b-766b-418d-bfda-2fc20ed07687","tool":"Edit","path":"changelog/2026-12.md"}
+{"ts":"2026-12-12T15:51:19+1100","agent":"claude-code","session":"5c4f675b-766b-418d-bfda-2fc20ed07687","tool":"Write","path":"06-app-development/engineering/w8-data-service-mcp/docs/data-inventory.md"}
+{"ts":"2026-12-12T15:52:52+1100","agent":"claude-code","session":"5c4f675b-766b-418d-bfda-2fc20ed07687","tool":"Edit","path":"changelog/2026-12.md"}
+{"ts":"2026-12-12T16:22:44+1100","agent":"claude-code","session":"5c4f675b-766b-418d-bfda-2fc20ed07687","tool":"Edit","path":"06-app-development/engineering/w8-data-service-mcp/docs/data-inventory.md"}
+{"ts":"2026-12-12T16:22:44+1100","agent":"claude-code","session":"5c4f675b-766b-418d-bfda-2fc20ed07687","tool":"Edit","path":"changelog/2026-12.md"}

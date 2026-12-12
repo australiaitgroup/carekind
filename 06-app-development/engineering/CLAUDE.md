@@ -21,6 +21,7 @@
 - release-process.md
 - adr/
 - any-whitelist.md
+- w7-policy-rag/、w8-data-service-mcp/ — 课程练习（教学用，不是 App 代码；规则见各自的 CLAUDE.md）
 
 ## 不要做
 - 不要绕过 release-process 直接发布
