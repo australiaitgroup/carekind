@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 10 步 · createProgressNoteDraft 业务服务</title>
+<style>
+
+	:root {
+		--ink: #1f2933;
+		--muted: #52606d;
+		--line: #d9e2ec;
+		--bg: #f7f9fb;
+		--card: #ffffff;
+		--accent: #2759a8;
+		--pass-bg: #e3f4ea; --pass-ink: #1d6b3c; --pass-line: #8fcfa8;
+		--warn-bg: #fff4dc; --warn-ink: #85560b; --warn-line: #f0c46b;
+		--fail-bg: #fde8e8; --fail-ink: #9b1c1c; --fail-line: #f0a3a3;
+		--later-bg: #e8effa; --later-ink: #24508f; --later-line: #9fb9e3;
+		--pending-bg: #f1f1f3; --pending-ink: #4a4a55; --pending-line: #b8b8c2;
+		--tbd-bg: #f3eafb; --tbd-ink: #6a3291; --tbd-line: #c9a6e6;
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; font-size: 17px; }
+	body {
+		margin: 0;
+		font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+		font-size: 1rem; line-height: 1.7; color: var(--ink); background: var(--bg); overflow-x: hidden;
+	}
+	main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+	h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 12px; }
+	h2 { font-size: 1.5rem; margin: 56px 0 8px; padding-top: 8px; border-top: 3px solid var(--line); }
+	h3 { font-size: 1.15rem; margin: 0 0 6px; }
+	h4 { font-size: 1rem; margin: 14px 0 4px; color: var(--muted); }
+	p { margin: 0 0 12px; }
+	a { color: var(--accent); }
+	code, .id {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 0.95em; background: #eef2f6; padding: 1px 5px; border-radius: 4px;
+		overflow-wrap: anywhere; word-break: break-word;
+	}
+	.lead { font-size: 1.12rem; }
+	.section-intro { color: var(--muted); margin-bottom: 18px; }
+	.term-note { color: var(--muted); font-size: 0.95em; }
+	.muted { color: var(--muted); }
+
+	.snapshot { background: #fffdf5; border: 1px solid #ecdfb4; border-left: 6px solid #d9a826; border-radius: 8px; padding: 14px 18px; margin: 20px 0; }
+	.snapshot strong { color: #6b4f00; }
+	.guide { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 16px 0 0; }
+	.guide li { flex: 1 1 160px; }
+	.guide a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; text-decoration: none; color: var(--ink); }
+	.guide a:hover, .guide a:focus-visible { border-color: var(--accent); }
+	.guide .num { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-right: 6px; }
+	.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.95rem; }
+
+	.status { display: inline-flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 999px; padding: 1px 12px; font-size: 0.95rem; font-weight: 600; white-space: normal; }
+	.status::before { font-weight: 700; }
+	.s-pass { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+	.s-pass::before { content: "✓"; }
+	.s-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+	.s-warn::before { content: "!"; }
+	.s-fail { background: var(--fail-bg); color: var(--fail-ink); border-color: var(--fail-line); }
+	.s-fail::before { content: "✕"; }
+	.s-later { background: var(--later-bg); color: var(--later-ink); border-color: var(--later-line); }
+	.s-later::before { content: "○"; }
+	.s-pending { background: var(--pending-bg); color: var(--pending-ink); border-color: var(--pending-line); }
+	.s-pending::before { content: "⏸"; }
+
+	button { font: inherit; font-size: 0.95rem; cursor: pointer; border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 8px; padding: 6px 14px; }
+	button:hover { background: #eef3fb; }
+	button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+	button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+	.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+	.copy { font-size: 0.9rem; padding: 0 10px; margin-left: 6px; border-radius: 6px; vertical-align: 1px; }
+	.copy.done { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+
+	.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+	.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+	.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 0; }
+	.panel.org-a { border-top: 6px solid #6f9fd8; }
+	.panel.org-b { border-top: 6px solid #d8a26f; }
+	.rows { list-style: none; padding: 0; margin: 4px 0 0; }
+	.rows li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+	.rows li:last-child { border-bottom: none; }
+	.rows .sub { display: block; color: var(--muted); font-size: 0.95rem; }
+	.empty { color: var(--muted); font-style: italic; }
+	.note { background: #f6f8fb; border-left: 4px solid var(--line); padding: 8px 12px; margin: 10px 0 0; font-size: 0.95rem; }
+	.disclaimer { background: #fffaf0; border: 1px solid var(--warn-line); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+
+	/* 员工视角 */
+	.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+	.scope-col { border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.scope-col.in { background: var(--pass-bg); border: 1px solid var(--pass-line); }
+	.scope-col.same { background: var(--warn-bg); border: 1px dashed var(--warn-line); }
+	.scope-col.other { background: var(--pending-bg); border: 1px dashed var(--pending-line); }
+	.scope-col h3 { font-size: 1.05rem; }
+
+	/* 数据链 */
+	.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 4px 0 14px; }
+	.node { flex: 1 1 170px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+	.node .kind { font-size: 0.95rem; color: var(--muted); font-weight: 700; }
+	.node .text { display: block; font-size: 0.95rem; }
+	.arrow { align-self: center; padding: 0 6px; color: var(--accent); font-weight: 700; font-size: 1.2rem; }
+	.quote { font-size: 1.08rem; background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+
+	/* 三种状态 */
+	.state-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; }
+	.state-card .badge-row { margin: 2px 0 10px; }
+	.ver { border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; background: #fff; }
+	.ver.current { border-width: 3px; }
+	.ver .head { font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+	.ver .vtext { margin: 4px 0; }
+	.ver .meta { color: var(--muted); font-size: 0.95rem; }
+	.stamp { margin-top: 6px; border-radius: 8px; padding: 4px 10px; font-size: 0.95rem; }
+	.stamp.ok { background: var(--pass-bg); border: 1px solid var(--pass-line); color: var(--pass-ink); }
+	.stamp.none { background: var(--warn-bg); border: 1px dashed var(--warn-line); color: var(--warn-ink); }
+	.down { text-align: center; color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; }
+	.callout { margin-top: auto; padding-top: 10px; font-size: 0.95rem; }
+
+	/* 校验结果 */
+	.counters { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; list-style: none; padding: 0; }
+	.counters li { flex: 1 1 150px; border-radius: 12px; padding: 10px 14px; border: 1px solid; }
+	.counters .n { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+	.counters .pass { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.counters .zero { background: #fff; border-color: var(--line); color: var(--muted); }
+	.counters .fail { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.check-list { list-style: none; padding: 0; margin: 6px 0 0; }
+	.check-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.check-list li:last-child { border-bottom: none; }
+	.check-list .detail { color: var(--muted); font-size: 0.95rem; flex-basis: 100%; }
+	table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 0.95rem; }
+	th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+	th { background: #eef2f6; }
+	tr:last-child td { border-bottom: none; }
+	.table-wrap { overflow-x: auto; }
+	pre.raw { background: #1f2933; color: #f0f4f8; border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.5; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+	details.block { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; margin-top: 14px; }
+	details.block > summary, details.more > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+	details.more { margin-top: 8px; }
+	dl.fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 0.95rem; }
+	dl.fields dt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+	dl.fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+	.files { list-style: none; padding: 0; margin: 6px 0 0; }
+	.files li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.files li:last-child { border-bottom: none; }
+	.files .why { display: block; color: var(--muted); font-size: 0.95rem; }
+	.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+	.steps > li { counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 14px 60px; margin-bottom: 12px; }
+	.steps > li::before { content: counter(step); position: absolute; left: 16px; top: 14px; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+	.cmdline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+	.next { margin-top: 22px; background: repeating-linear-gradient(135deg, #fff, #fff 14px, #faf7fd 14px, #faf7fd 28px); border: 2px dashed var(--tbd-line); border-radius: 12px; padding: 14px 18px; }
+
+	footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 0.95rem; }
+
+	@media (max-width: 640px) {
+		main { padding: 20px 14px 48px; }
+		h1 { font-size: 1.6rem; }
+		.arrow { flex-basis: 100%; text-align: center; transform: rotate(90deg); padding: 0; }
+		.steps > li { padding-left: 18px; padding-top: 52px; }
+		dl.fields { grid-template-columns: 1fr; }
+	}
+	@media print {
+		body { background: #fff; font-size: 11.5pt; }
+		main { max-width: none; padding: 0; }
+		.toolbar, .copy, .guide { display: none !important; }
+		.panel, .state-card, .steps > li, .scope-col, .node { break-inside: avoid; }
+		details > summary { list-style: none; color: var(--ink); }
+		details > summary::-webkit-details-marker { display: none; }
+		h2 { break-after: avoid; }
+		a { color: var(--ink); text-decoration: none; }
+		.status, .counters li, .stamp, .scope-col, button[aria-pressed="true"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+
+	/* 第 04 步新增 */
+	.src { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.9rem; font-weight: 600; border: 1px solid; white-space: nowrap; }
+	.src-caller { background: #e8effa; color: #24508f; border-color: #9fb9e3; }
+	.src-trusted { background: #e3f4ea; color: #1d6b3c; border-color: #8fcfa8; }
+	.src-service { background: #f1f1f3; color: #4a4a55; border-color: #b8b8c2; }
+	.src-fixed { background: #f3eafb; color: #6a3291; border-color: #c9a6e6; }
+	.src-index { background: #fff4dc; color: #85560b; border-color: #f0c46b; }
+	.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 10px 0 16px; }
+	.flow .box { flex: 1 1 200px; border-radius: 12px; padding: 12px 14px; min-width: 0; border: 2px solid var(--line); background: var(--card); }
+	.flow .box.trusted { border-color: var(--pass-line); background: var(--pass-bg); }
+	.flow .box.caller { border-color: var(--later-line); background: var(--later-bg); }
+	.flow .box.out { border-style: dashed; }
+	.flow .box strong { display: block; }
+	.flow .plus { align-self: center; padding: 0 8px; font-weight: 700; color: var(--accent); font-size: 1.3rem; }
+	.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+	.tabs button { font-weight: 600; }
+	.uc-purpose { font-size: 1.08rem; margin: 0 0 10px; }
+	.io-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+	.io-title .arrow-label { font-size: 1.3rem; color: var(--accent); }
+	.field-list { list-style: none; padding: 0; margin: 0; }
+	.field-list li { border-bottom: 1px solid var(--line); padding: 6px 0; }
+	.field-list li:last-child { border-bottom: none; }
+	.field-list .fhead { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+	.field-list .fname { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; overflow-wrap: anywhere; }
+	.field-list details { margin-top: 2px; }
+	.field-list details > summary { cursor: pointer; color: var(--accent); font-size: 0.92rem; }
+	.demo-banner { background: var(--later-bg); border: 2px solid var(--later-line); color: var(--later-ink); border-radius: 10px; padding: 8px 14px; margin: 10px 0; font-weight: 600; }
+	.scenario-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+	.scenario-pick button { text-align: left; }
+	.scenario-pick .tag { display: block; font-size: 0.85rem; font-weight: 700; }
+	.scenario-pick button.ok .tag { color: var(--pass-ink); }
+	.scenario-pick button.err .tag { color: var(--fail-ink); }
+	.scenario-pick button[aria-pressed="true"] .tag { color: #fff; }
+	.scenario { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+	.scenario h4 { color: var(--ink); margin-top: 10px; }
+	.who { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+	.code-chip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: var(--fail-ink); }
+	.fail-list { list-style: none; padding: 0; margin: 6px 0 0; }
+	.fail-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+	.fail-list li:last-child { border-bottom: none; }
+	.err-table td:first-child, .err-table th { white-space: nowrap; }
+	.linkish { border: none; background: none; color: var(--accent); text-decoration: underline; padding: 0 2px; font-size: 0.95rem; }
+	.linkish:hover { background: #eef3fb; }
+	.compare td:first-child { font-weight: 600; white-space: nowrap; }
+	@media print { .tabs, .scenario-pick, .pick { display: none !important; } .scenario, .field-list li { break-inside: avoid; } }
+	/* 第 05 步新增 */
+	.plain { background: #f2f7ff; border: 1px solid #c9daf5; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+	.plain strong { color: #24508f; }
+	.word { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+	.word h3 { margin: 0; }
+	.word .en { color: var(--muted); font-size: 0.95rem; font-weight: 400; }
+	.word .like { background: #fffaf0; border-left: 4px solid var(--warn-line); padding: 4px 10px; border-radius: 4px; }
+	.word .here { color: var(--muted); font-size: 0.95rem; }
+	.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 8px 0 16px; }
+	.flow .stop { flex: 1 1 200px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+	.flow .stop.now { border-color: var(--pass-line); background: #f6fbf8; }
+	.flow .rule { flex: 1 1 170px; align-self: center; text-align: center; color: var(--accent); font-weight: 600; font-size: 0.95rem; }
+	.flow .rule.step05 { color: var(--pass-ink); }
+	.flow .rule .line { display: block; font-size: 1.3rem; line-height: 1; }
+	.layers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1.3fr); gap: 10px 8px; align-items: stretch; }
+	.layer-head { font-weight: 700; color: var(--muted); font-size: 0.95rem; }
+	.box { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+	.box .sub { display: block; color: var(--muted); font-size: 0.95rem; }
+	.box.uc { border-color: #9fb9e3; }
+	.box.port { border-color: var(--accent); }
+	.chip { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; margin: 2px 4px 2px 0; font-size: 0.95rem; background: #f6f8fb; }
+	.impl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0; }
+	.layers .arrow { align-self: center; }
+	.walk { list-style: none; padding: 0; margin: 0; }
+	.walk > li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; min-width: 0; }
+	.walk .who { display: block; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+	tr.target td { background: #fffbea; font-weight: 600; }
+	.result { border-radius: 10px; padding: 10px 14px; border: 1px solid; }
+	.result.record { background: var(--pass-bg); border-color: var(--pass-line); }
+	.result.none, .result.empty { background: var(--pending-bg); border-color: var(--pending-line); }
+	.result.error { background: var(--fail-bg); border-color: var(--fail-line); }
+	.later { background: repeating-linear-gradient(135deg, #fff, #fff 14px, #f5f8fd 14px, #f5f8fd 28px); border: 2px dashed var(--later-line); border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+	.ops { list-style: none; padding: 0; margin: 6px 0 0; }
+	.ops li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.ops li:last-child { border-bottom: none; }
+	.ops .what { grid-column: 2; }
+	.ops .op { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; color: var(--muted); grid-column: 2; }
+	.ops .note-line { grid-column: 2; color: var(--fail-ink); font-size: 0.95rem; }
+	.tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); gap: 8px; margin: 6px 0; }
+	.tally div { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: #fff; }
+	.tally .n { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+	pre.raw { tab-size: 2; -moz-tab-size: 2; }
+	.port-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+	.port-card { background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--accent); border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.port-card h3 { margin: 0; }
+	.port-card .code-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+	.port-card .summary { margin: 8px 0 4px; }
+	.port-card .who-uses { color: var(--muted); font-size: 0.95rem; margin: 0 0 8px; }
+	.port-card h4 { margin: 10px 0 4px; }
+	.op-list { list-style: none; padding: 0; margin: 0; }
+	.op-list li { padding: 5px 0; border-bottom: 1px dashed var(--line); }
+	.op-list li:last-child { border-bottom: none; }
+	.op-list code { display: inline-block; margin-bottom: 2px; }
+	.op-list .op-zh { display: block; }
+	.case-list { list-style: none; padding: 0; margin: 0; }
+	.case-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.case-list li:last-child { border-bottom: none; }
+	.case-list .when { color: var(--muted); }
+	#test-table th:nth-child(n+3), #test-table td:nth-child(n+3), #mutation-table td:nth-child(2), #test-table .status, #mutation-table .status { white-space: nowrap; }
+	.file-group h3 { margin-top: 14px; }
+	/* 窄屏时表格保持可读宽度，在 .table-wrap 里横向滚动，不把 ID 挤成一字一行 */
+	#w-stored { min-width: 600px; }
+	#diff-table { min-width: 560px; }
+	#diff-table th:first-child { min-width: 120px; }
+	#test-table { min-width: 680px; }
+	#test-table td:first-child { min-width: 220px; }
+	#mutation-table { min-width: 620px; }
+	#mutation-table td:first-child { min-width: 200px; }
+	#w-stored td:first-child, #diff-table code { white-space: nowrap; }
+	@media (max-width: 760px) {
+		.layers { grid-template-columns: minmax(0, 1fr); }
+		.layers .arrow { transform: rotate(90deg); justify-self: center; }
+		.layer-head.hide-narrow { display: none; }
+		.layers .box.impl { margin-bottom: 22px; }
+		.case-list li { grid-template-columns: minmax(0, 1fr); }
+		.flow .rule .line { transform: rotate(90deg); }
+	}
+	/* filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.css） */
+	.fm { margin: 14px 0 6px; }
+	.fm-where { font-size: 15px; color: #4a5d68; margin: 0 0 12px; }
+	.fm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+	.fm-bar-t { font-size: 15px; color: #4a5d68; margin-right: 2px; }
+	.fm-bar button { font: inherit; font-size: 15px; line-height: 1.4; border: 1px solid #c9d6d4; background: #edf3f4; color: #142f40; border-radius: 9px; padding: 6px 14px; cursor: pointer; }
+	.fm-bar button[aria-pressed="true"] { background: #006d62; border-color: #006d62; color: #fff; }
+	.fm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: #4a5d68; margin: 0 0 10px; padding: 0; list-style: none; }
+	.fm-legend i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; border: 2px solid; vertical-align: -3px; margin-right: 6px; }
+	.fm-board { display: grid; align-items: stretch; background: #f6f6f0; border: 1px solid #dfe5e2; border-radius: 14px; padding: 14px; }
+	.fm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.fm-group { display: flex; flex-direction: column; gap: 8px; }
+	.fm-q { font-size: 15px; font-weight: 600; color: #36546a; margin: 2px 2px 0; }
+	.fm-arrow { display: flex; align-items: center; justify-content: center; color: #b8541a; font-size: 24px; font-weight: 700; }
+	.fm-node { position: relative; display: block; width: 100%; text-align: left; font: inherit; color: #142f40; background: #fff; border: 2px solid #dfe5e2; border-radius: 10px; padding: 8px 10px 7px; cursor: pointer; transition: opacity .15s; }
+	.fm-name { display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; padding-right: 44px; }
+	.fm-sub { display: block; font-size: 14px; color: #4a5d68; margin-top: 2px; line-height: 1.45; }
+	.fm-kind { display: inline-block; font-size: 14px; margin-top: 4px; padding: 0 7px; border-radius: 6px; }
+	.fm-ord { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #cc5817; color: #fff; font-size: 14px; line-height: 24px; text-align: center; font-weight: 700; }
+	.fm-ord[hidden] { display: none; }
+	/* 底色用变量，并用 .fm-board 提高优先级：页面原有的 button、button:hover、button[aria-pressed] 规则不能盖掉它 */
+	.k-new { --fm-bg: #fff8ee; --fm-line: #e9a874; } .k-new .fm-kind { background: #fde3c8; color: #8a3a0c; }
+	.k-mod { --fm-bg: #f1faf6; --fm-line: #93cdbd; } .k-mod .fm-kind { background: #d4efe6; color: #0b5a4c; }
+	.k-old { --fm-bg: #f0f2f1; --fm-line: #d0d7d4; } .k-old .fm-kind { background: #e1e6e4; color: #3f525c; }
+	.k-local { --fm-bg: #fbfcfc; --fm-line: #a9b6bd; } .k-local .fm-kind { background: #e7ecef; color: #3f525c; }
+	.k-later { --fm-bg: #f4f8fd; --fm-line: #8fb0d6; } .k-later .fm-kind { background: #dde8f6; color: #24476e; }
+	.fm-board .fm-node, .fm-board .fm-node:hover, .fm-board .fm-node[aria-pressed="true"] { background: var(--fm-bg); border-color: var(--fm-line); color: #142f40; }
+	.fm-board .k-local, .fm-board .k-later { border-style: dashed; }
+	.fm-legend .k-new { border-color: #e9a874; background: #fff8ee; } .fm-legend .k-mod { border-color: #93cdbd; background: #f1faf6; }
+	.fm-legend .k-old { border-color: #b9c3bf; background: #f0f2f1; } .fm-legend .k-local { border-color: #a9b6bd; border-style: dashed; background: #fff; }
+	.fm-legend .k-later { border-color: #8fb0d6; border-style: dashed; background: #f4f8fd; }
+	.fm-node:hover, .fm-node:focus-visible { outline: 3px solid #f0a05a; outline-offset: 1px; }
+	.fm-board .fm-node[aria-pressed="true"] { outline: 3px solid #cc5817; outline-offset: 1px; box-shadow: 0 4px 14px #cc581733; }
+	.fm-node.fm-dim { opacity: .32; }
+	.fm-info { margin-top: 12px; border: 1px solid #e8c9a8; background: #fffaf3; border-radius: 12px; padding: 12px 16px; min-height: 5.5em; }
+	.fm-info h4 { margin: 0 0 6px; font-size: 16px; color: #a74612; overflow-wrap: anywhere; }
+	.fm-info p { margin: 0; }
+	.fm-info dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+	.fm-info dt { color: #4a5d68; font-weight: 600; }
+	.fm-info dd { margin: 0; overflow-wrap: anywhere; }
+	.fm-info code { font-size: 14.5px; }
+	.fm-hint { color: #4a5d68; font-size: 15px; margin-top: 6px !important; }
+	@media (max-width: 760px) {
+		.fm-board { grid-template-columns: minmax(0, 1fr) !important; padding: 10px; }
+		.fm-arrow { transform: rotate(90deg); height: 30px; }
+		.fm-info dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+		.fm-info dd { margin-bottom: 6px; }
+	}
+	@media print { .fm-bar { display: none; } .fm-node.fm-dim { opacity: 1; } }
+	.fm-jump { margin: 14px 0 0; }
+	.fm-jump a { display: block; border: 2px solid #e9a874; background: #fff8ee; color: #142f40; border-radius: 12px; padding: 10px 14px; font-size: 16px; text-decoration: none; }
+	.fm-jump a:hover { background: #fff1df; }
+	.fm-jump-t { display: inline-block; background: #cc5817; color: #fff; border-radius: 8px; padding: 1px 10px; margin-right: 10px; font-weight: 700; }
+	/* filemap:end */
+	/* ---- 第 06 步页面专用 ---- */
+	.s6-chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 12px 0; }
+	.s6-chain .box { flex: 1 1 150px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+	.s6-chain .box strong { display: block; }
+	.s6-chain .box.here { border: 2px solid #cc5817; background: #fff8ee; }
+	.s6-chain .box.later { border-style: dashed; color: var(--muted); }
+	.s6-chain .arrow { align-self: center; color: #b8541a; font-weight: 700; }
+	.s6-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+	.s6-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+	.s6-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+	.s6-card h3 { margin-top: 0; }
+	.s6-flow { margin: 0; padding-left: 1.4em; }
+	.s6-flow li { margin: 6px 0; }
+	.s6-flow li.same { color: var(--muted); }
+	.s6-tag { display: inline-block; font-size: 0.85rem; border-radius: 6px; padding: 0 8px; margin-right: 6px; border: 1px solid var(--line); background: #f2f5f8; }
+	.s6-tag.diff { background: #fff1df; border-color: #e9a874; color: #8a3a0c; }
+	pre.s6-out { background: #14202b; color: #e8eef3; border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.55; margin: 8px 0; white-space: pre; }
+	pre.s6-code { background: #f4f6f9; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.55; tab-size: 4; }
+	.s6-stepper { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+	.s6-stepper .pos { color: var(--muted); }
+	.s6-steptitle { font-weight: 700; margin: 6px 0 2px; }
+	.s6-checks { margin: 6px 0; padding-left: 1.2em; }
+	.s6-life { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.s6-life .lane { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+	.s6-life .state { font-size: 1.05rem; font-weight: 700; margin: 6px 0; }
+	.s6-life .state.gone { color: var(--fail-ink); }
+	.s6-life .state.kept { color: var(--pass-ink); }
+	.s6-tx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+	.s6-tx .zone { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 230px; }
+	.s6-tx .zone h4 { margin-top: 0; }
+	.s6-tx .zone.tx { border-style: dashed; border-color: #cc5817; background: #fffaf3; }
+	.s6-tx .zone.disk { border-color: var(--pass-line); }
+	.s6-tx .zone.disk.rolled { border-color: var(--fail-line); }
+	.s6-chip { display: block; margin: 6px 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #f2f5f8; transition: background .3s, border-color .3s, opacity .3s; }
+	.s6-chip.in { background: #fff1df; border-color: #e9a874; }
+	.s6-chip.fail { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.s6-chip.saved { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s6-chip.audit-failed { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+	.s6-txnote { margin-top: 10px; min-height: 3.4em; }
+	.s6-contract { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1.2fr); gap: 8px; align-items: center; }
+	.s6-contract .arrow { text-align: center; color: #b8541a; font-size: 1.4rem; font-weight: 700; }
+	.s6-impl { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+	.s6-impl.new { border: 2px solid #e9a874; background: #fff8ee; }
+	.s6-demo { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
+	.s6-demo h3 { margin: 0 0 4px; }
+	.s6-ok, .s6-flow li, .s6-txnote, .s6-impl, .s6-chip, .s6-card p, .s6-demo p { overflow-wrap: anywhere; }
+	.s6-demo .cmdline code { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+	.s6-ok { background: var(--pass-bg); border: 1px solid var(--pass-line); color: var(--pass-ink); border-radius: 8px; padding: 6px 10px; }
+	#map-table { min-width: 760px; }
+	#map-table td:first-child { min-width: 190px; }
+	#test-table6 { min-width: 640px; }
+	#test-table6 td:first-child { min-width: 260px; }
+	#test-table6 th:nth-child(3), #test-table6 td:nth-child(3) { white-space: nowrap; }
+	#test-table6 td:nth-child(4) { min-width: 118px; }
+	#test-table6 .status { white-space: nowrap; }
+	#file-table { min-width: 760px; }
+	#file-table td:first-child { min-width: 250px; }
+	@media (max-width: 760px) {
+		.s6-tx { grid-template-columns: minmax(0, 1fr); }
+		.s6-tx .zone { min-height: 0; }
+		.s6-contract { grid-template-columns: minmax(0, 1fr); }
+		.s6-contract .arrow { transform: rotate(90deg); }
+	}
+	/* ---- 第 10 步页面专用（其余沿用第 06 步的 s6-* 组件；s8-* 与第 08 步页面同样的写法） ---- */
+	.s8-label { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.85rem; border: 1px solid var(--line); margin-right: 6px; }
+	.s8-label.check { background: #eef1ff; border-color: #9aa7e0; color: #303f8f; }
+	.s8-label.fault { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.s8-label.test { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s8-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+	.s8-goal { margin: 4px 0 8px; }
+	.s8-does { margin: 2px 0 10px; padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	.s8-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.s8-judge li { margin: 6px 0; }
+	.s8-judge .see { display: block; font-weight: 600; }
+	.s8-judge .means { display: block; }
+	.s8-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed var(--pass-line); }
+	.s9-readonly { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--pass-line); background: var(--pass-bg); overflow-wrap: anywhere; }
+	.s9-chain { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; counter-reset: stage; }
+	.s9-chain .stage { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; }
+	.s9-chain .stage strong { display: block; }
+	.s9-chain .stage strong::before { counter-increment: stage; content: counter(stage) " · "; color: var(--muted); }
+	.s9-chain .stage span { color: var(--muted); font-size: 0.92rem; }
+	#role-table, #relation-table, #stage-table { min-width: 620px; }
+	#role-table td:first-child, #relation-table td:first-child, #stage-table td:first-child { min-width: 150px; }
+	#test-table10 { min-width: 760px; }
+	#test-table10 td:first-child { min-width: 240px; }
+	#test-table10 td:nth-child(3) { white-space: nowrap; }
+	#file-table, #file-role-table { min-width: 680px; }
+	#file-table td:first-child, #file-role-table td:first-child { min-width: 260px; }
+	#demo-parts-table td:first-child { min-width: 220px; }
+	pre.s6-out { max-height: 32rem; overflow: auto; }
+	#split-table, #concept-table, #key-table, #case-table, #outcome-table { min-width: 680px; }
+	#split-table td:first-child, #concept-table td:first-child, #key-table td:first-child, #case-table td:first-child, #outcome-table td:first-child { min-width: 140px; }
+	#key-table td, #case-table td, #outcome-table td, #split-table td { min-width: 130px; }
+	#concept-note, #race-note, #reuse-note { margin-top: 12px; }
+	.s10-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+	.s10-values div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #fff; overflow-wrap: anywhere; }
+	.s10-values strong { display: block; }
+	.s10-values code { font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<p class="muted">careKind · W8 Data Service + MCP 课程练习 · 第 10 步</p>
+	<h1>createProgressNoteDraft 业务服务</h1>
+	<p class="lead">第 06 步证明<strong>存储能正确保存</strong>：四类记录要么全写进去，要么一条都不留。第 10 步的 service 先判断<strong>这次能不能创建</strong>，再把<strong>完整的一次保存</strong>组织好：根据一份已确认的转录版本，创建一份待人工审核的本地教学草稿。</p>
+	<p class="disclaimer"><strong>只创建待人工审核的草稿（status=draft、review_required=true）。</strong>不确认、不发布、不完成任务、不改转录，也不写入任何真实护理系统；正文用固定模板生成，不调用任何模型。本步没有接 MCP：演示经组装入口在本机直接调用。<code>--principal</code> 仍是本地教学身份注入，不是登录。页面里的结果是实际运行输出的<strong>静态快照</strong>：浏览器不能执行 Python。</p>
+	<div class="snapshot"><strong>检查快照（14/12/2026 18:23 AEDT，课程维护人的电脑）：</strong><span id="snap-text"></span></div>
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识几个词</a></li>
+			<li><a href="#split"><span class="num">2</span>存储负责什么，service 负责什么</a></li>
+			<li><a href="#flow"><span class="num">3</span>一次创建经过哪些环节</a></li>
+			<li><a href="#concepts"><span class="num">4</span>三组容易混的概念</a></li>
+			<li><a href="#cases"><span class="num">5</span>首次创建、重放、冲突</a></li>
+			<li><a href="#commit"><span class="num">6</span>四类记录一起提交或一起撤销</a></li>
+			<li><a href="#code"><span class="num">7</span>核心文件在链上的位置</a></li>
+			<li><a href="#tests"><span class="num">8</span>测试</a></li>
+			<li><a href="#demo"><span class="num">9</span>课堂演示</a></li>
+			<li><a href="#boundary"><span class="num">10</span>做了什么、没验证什么、留给后面</a></li>
+			<li><a href="#files"><span class="num">11</span>本步文件</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 11 节 →</a></p>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-h">
+	<h2 id="words-h">1. 先认识几个词</h2>
+	<p class="section-intro">每个词给一个生活里的比方，再给一个本课的例子。</p>
+	<div class="grid3" id="word-list"></div>
+</section>
+
+<section id="split" aria-labelledby="split-h">
+	<h2 id="split-h">2. 存储负责什么，service 负责什么</h2>
+	<p class="plain"><strong>这一节回答：</strong>第 06 步已经能把草稿存进 SQLite，为什么还要第 10 步？</p>
+	<div class="table-wrap"><table id="split-table"><thead><tr><th scope="col"></th><th scope="col">第 06 步 存储（SqliteDraftStore）</th><th scope="col">第 10 步 service（CreateDraftService）</th></tr></thead><tbody id="split-rows"></tbody></table></div>
+</section>
+
+<section id="flow" aria-labelledby="flow-h">
+	<h2 id="flow-h">3. 一次创建经过哪些环节</h2>
+	<p class="plain"><strong>这一节回答：</strong>从老师敲下命令，到屏幕上出现 draft_id，中间按什么顺序检查、生成、保存？</p>
+	<div class="s9-chain" aria-label="创建顺序" id="flow-chain"></div>
+	<p class="s9-readonly" id="order-note"></p>
+	<h3>对照一次真实创建（演示 1 的实际输出）</h3>
+	<pre class="s6-out" id="chain-out"></pre>
+</section>
+
+<section id="concepts" aria-labelledby="concepts-h">
+	<h2 id="concepts-h">4. 三组容易混的概念</h2>
+	<p class="plain"><strong>这一节回答：</strong>已确认的转录怎样变成草稿？转录版本和草稿版本有什么不同？key、指纹、正文哈希各管什么？</p>
+	<h3>4.1 一份已确认的转录怎样变成草稿</h3>
+	<div class="table-wrap"><table id="concept-table"><thead><tr><th scope="col">转录（fixtures，只读）</th><th scope="col">草稿（SQLite，新写入）</th></tr></thead><tbody id="concept-rows"></tbody></table></div>
+	<p id="concept-note"></p>
+	<details class="block" open><summary>演示库里存下的正文（版本 1，原样）</summary><pre class="s6-out" id="stored-body"></pre></details>
+	<h3>4.2 转录版本 vs 草稿版本</h3>
+	<ul class="s6-flow" id="version-list"></ul>
+	<h3>4.3 key、指纹、正文哈希</h3>
+	<div class="table-wrap"><table id="key-table"><thead><tr><th scope="col"></th><th scope="col">是什么</th><th scope="col">谁给 / 怎么算</th><th scope="col">用来做什么</th></tr></thead><tbody id="key-rows"></tbody></table></div>
+	<p class="muted">演示库里的实际值（只读读回）：</p>
+	<div class="s10-values" id="key-values"></div>
+</section>
+
+<section id="cases" aria-labelledby="cases-h">
+	<h2 id="cases-h">5. 首次创建、重放、冲突</h2>
+	<p class="plain"><strong>这一节回答：</strong>同一个 key 再来一次，什么时候返回原来的草稿，什么时候报冲突？两个调用同时提交会怎样？</p>
+	<div class="table-wrap"><table id="case-table"><thead><tr><th scope="col">情况</th><th scope="col">判断依据</th><th scope="col">结果</th><th scope="col">新增业务记录</th><th scope="col">审计</th></tr></thead><tbody id="case-rows"></tbody></table></div>
+	<p id="race-note"></p>
+	<div class="s6-toolbar" role="group" aria-label="选择情况" id="case-buttons"></div>
+	<pre class="s6-out" id="case-out"></pre>
+</section>
+
+<section id="commit" aria-labelledby="commit-h">
+	<h2 id="commit-h">6. 四类记录一起提交或一起撤销</h2>
+	<p class="plain"><strong>这一节回答：</strong>成功时保存哪四类记录？哪一步出错会怎样？成功、拒绝、故障各在数据库里留下什么？</p>
+	<ol class="s6-flow" id="four-list"></ol>
+	<div class="table-wrap"><table id="outcome-table"><thead><tr><th scope="col">结果</th><th scope="col">例子</th><th scope="col">Draft / 版本 / 防重复提交记录</th><th scope="col">审计</th></tr></thead><tbody id="outcome-rows"></tbody></table></div>
+	<div class="s8-two">
+		<div class="s6-card"><h3>只暂存，最后一起提交：<code>_stage</code></h3><pre class="s6-code" id="code-stage"></pre></div>
+		<div class="s6-card"><h3>故障演示的实际输出（成功审计写不进去）</h3><pre class="s6-out" id="fault-out"></pre></div>
+	</div>
+</section>
+
+<section id="code" aria-labelledby="code-h">
+	<h2 id="code-h">7. 核心文件在链上的位置</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个文件负责链上的哪一段？哪些是本步新写的，哪些是复用前几步的？</p>
+	<div class="table-wrap"><table id="file-role-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th></tr></thead><tbody id="file-role-rows"></tbody></table></div>
+	<p id="reuse-note"></p>
+	<div class="s8-two">
+		<div class="s6-card"><h3>检查顺序：<code>create_progress_note_draft</code> 和 <code>_create_in</code></h3><pre class="s6-code" id="code-service"></pre></div>
+		<div class="s6-card"><h3>组装入口：<code>wiring.build_draft_session</code></h3><pre class="s6-code" id="code-wiring"></pre></div>
+	</div>
+	<p class="s9-readonly" id="snapshot-limit"></p>
+</section>
+
+<section id="tests" aria-labelledby="tests-h">
+	<h2 id="tests-h">8. 测试</h2>
+	<p class="plain"><strong>这一节回答：</strong>怎么知道它是对的？多数测试用内存实现和固定时钟；真实 JSON + 临时 SQLite 的集成测试另外覆盖新进程读回、重启后重放、真实故障回滚，以及两个连接、两个进程同时提交同一个 key。</p>
+	<div class="table-wrap"><table id="test-table10"><thead><tr><th scope="col">测试文件</th><th scope="col">检查什么</th><th scope="col">数量</th><th scope="col">用什么</th></tr></thead><tbody id="test-rows"></tbody></table></div>
+	<p id="test-total"></p>
+</section>
+
+<section id="demo" aria-labelledby="demo-h">
+	<h2 id="demo-h">9. 课堂演示：运行命令、看哪里、怎样判断</h2>
+	<p class="plain"><strong>这一节回答：</strong>老师在自己电脑上怎么演示？每个命令后面是课程维护人实际运行的输出（本机路径换成了 <code>&lt;W8&gt;</code>）。<strong>按钮只复制命令，不会执行。</strong></p>
+	<p class="muted">前提：已经按第 02 步建好 W8 的 <code>.venv</code>。命令与 <a href="../README.md">W8 README</a>「运行第 10 步」一致。不加载任何模型。</p>
+	<h3>先认识命令的各个部分</h3>
+	<div class="table-wrap"><table id="demo-parts-table"><thead><tr><th scope="col">命令里的部分</th><th scope="col">意思</th></tr></thead><tbody id="demo-parts"></tbody></table></div>
+	<div id="demo-list"></div>
+</section>
+
+<section id="boundary" aria-labelledby="boundary-h">
+	<h2 id="boundary-h">10. 已完成、未验证、留给后面</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="status s-pass">已完成</span></h3><ul class="s6-flow" id="done-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">未验证</span></h3><ul class="s6-flow" id="unverified-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-later">后续</span></h3><ul class="s6-flow" id="later-list"></ul></div>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-h">
+	<h2 id="files-h">11. 本步生成了什么文件</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个新文件做什么？先看表格，再用文件图按线索看它们怎么配合。路径都相对 W8 目录。</p>
+	<div class="table-wrap"><table id="file-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+	<div class="fm" id="filemap"></div>
+	<div class="next"><strong>下一步：</strong>把四个 service 通过 MCP 暴露成工具。本步没有提前实现；人工审核、确认、发布也不在这里做。</div>
+</section>
+
+<footer>
+	<p>来源：<a href="create-draft-service.md">create-draft-service.md</a> 和 <code>src/carekind_w8/services/create_draft.py</code>、<code>draft_body.py</code>、<code>src/carekind_w8/wiring.py</code>、<code>src/carekind_w8/cli/draft_demo.py</code>、<code>tests/drafts/</code>。页面里的输出、测试数量和代码片段由 <code>docs/page-build/build10.py</code> 从实际运行结果和源码生成后嵌入，不会自动同步；代码改了要重新运行 <code>capture10.sh</code> 和 <code>build10.py</code>。</p>
+	<p id="browser-note"></p>
+	<p>其他步骤：<a href="1%20data-inventory.html">第 01 步 盘点</a> · <a href="2%20scope-and-decisions.html">第 02 步 边界</a> · <a href="3%20fixtures-guide.html">第 03 步 合成数据</a> · <a href="4%20contracts.html">第 04 步 调用约定</a> · <a href="5%20repository-contracts.html">第 05 步 数据访问接口</a> · <a href="6%20storage-adapters.html">第 06 步 JSON 和 SQLite</a> · <a href="7%20w7-policy-bridge.html">第 07 步 W7 政策检索</a> · <a href="8%20permission-matrix.html">第 08 步 权限和审计</a> · <a href="9%20read-services.html">← 上一步：第 09 步 三个只读 service</a> · <a href="W8_map.html">W8 全景图</a> · <a href="../README.md">W8 README</a></p>
+</footer>
+</main>
+<script type="application/json" id="page-data">
+{"snapshot": "308 项自动检查通过（4 项按设计跳过），其中 37 项是本步新增；8 个演示（12 条命令）按 README 实际运行，退出码都与预期一致。演示库读回 1 个 Draft、1 个版本、1 条防重复提交记录、8 行审计；两个故障库都没有业务记录、各 1 行 failed。fixtures/ 快照编号 cfd3be3b4a628c66 与第 09 步相同，没有改动。没有加载任何模型。下面的输出来自同一次运行；本机路径已换成 <W8>。", "browser_note": "浏览器检查：本页只在 Chromium（Playwright，1920 / 1280 / 1024 / 375 宽）里检查过链接、按钮、复制和文件图；Safari、Firefox、投屏和打印效果没有看。", "words": [["业务服务", "use-case service", "办事窗口：先看你能不能办，再把手续一次办完。", "CreateDraftService：检查身份、防重复、来源，再一起保存四类记录。"], ["幂等", "idempotency", "同一张取号单再按一次，还是原来的号。", "同一个 key、同样内容再来：返回原来的 DRAFT-DB-0001，is_replay=true。"], ["重放", "replay", "回执丢了，凭单号补打一张，不是再办一次。", "第一次的结果原样返回，只有 is_replay 变成 true；审计带 idempotent-replay 标记。"], ["指纹", "request fingerprint", "把申请表内容拍成一张照片，用来比对两张表是否一样。", "四个字段（住户、任务、转录、期望版本）的 SHA-256，不含 key。"], ["原子保存", "atomic commit", "四份文件装进同一个信封寄出：要么都到，要么都没寄。", "DraftUnitOfWork：Draft、版本、防重复提交记录、成功审计一起提交或一起撤销。"], ["待人工审核", "review required", "老师批改前的作业草稿，不算成绩。", "status=draft、review_required=true；本步不做确认或发布。"]], "split": [["回答的问题", "给我的四类记录能不能一起保存？", "这个人现在能不能依据这份转录创建草稿？能的话保存什么？"], ["知道谁在调用吗", "不知道", "知道：TrustedIdentity 由受控入口给出"], ["检查角色、范围、确认状态、版本", "不检查", "检查（复用第 08 步的 data_scope_for、check_draft_sources）"], ["防重复提交", "只靠主键保证同一个 key 不会存两条", "决定是重放、冲突还是新建"], ["生成正文", "不生成", "固定模板（draft_body.py）"], ["审计", "提供写入通道", "决定写 allowed、denied 还是 failed，什么时候写"]], "chain": [["受控入口建立身份并组装对象", "wiring.build_draft_session"], ["输入与角色检查", "parse_*_input → family 拒绝"], ["防重复提交判断", "机构 + 主体 + 用例 + key"], ["读取并检查来源", "可见 → 关联 → 版本 → 已确认"], ["确定性生成正文", "draft_body 固定模板"], ["原子保存", "四类记录一起提交"], ["返回创建结果", "respond 包成响应"]], "order_note": "同一个 key 已有记录时，不再去读新请求里的来源（契约 D3）。所以\"同 key、不同内容\"即使新内容指向看不到的转录，也只报 IDEMPOTENCY_CONFLICT，不透露别的。", "chain_out": "$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0001\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0001\",\n  \"ok\": true,\n  \"result\": {\n    \"draft_id\": \"DRAFT-DB-0001\",\n    \"draft_version\": 1,\n    \"status\": \"draft\",\n    \"review_required\": true,\n    \"source\": {\n      \"transcript_id\": \"TR-A01\",\n      \"transcript_version\": 1,\n      \"task_id\": \"TASK-A01\",\n      \"resident_id\": \"RES-A01\"\n    },\n    \"created_by\": \"STAFF-A1\",\n    \"created_at\": \"2026-12-14T18:23:07+11:00\",\n    \"is_replay\": false\n  }\n}\ndraft_id=DRAFT-DB-0001 · is_replay=False\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：0 → 1（+1）\n  Draft 版本：0 → 1（+1）\n  防重复提交记录：0 → 1（+1）\n  审计行：0 → 1（+1）\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:07+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01']\n[退出码 0]", "concept": [["TR-A01，当前版本 1，第 1 版有 STAFF-A1 的确认", "DRAFT-DB-0001，status=draft，review_required=true，草稿版本 1"], ["第 1 版原文", "正文：固定标题 + 来源信息 + 原文 SHA-256 + 原文逐字照录"], ["任务 TASK-A01、住户 RES-A01", "正文只写它们的 ID，不写任务标题或住户资料"]], "concept_note": "正文不加诊断、推断、建议或原文没有的事实；任务是\"要做的事\"，不能被写成\"已经做过的护理动作\"，所以任务标题和说明都不进正文。", "stored_body": "【待人工审核的 Progress Note 草稿 · 不是正式护理记录】\n本草稿由固定模板生成，没有调用模型；只照录下方已确认的转录原文，没有加入诊断、推断或建议。\n\n来源信息：\n- 住户：RES-A01\n- 任务：TASK-A01\n- 转录：TR-A01 第 1 版（当前版本）\n- 这一版的确认：STAFF-A1，2026-12-11T08:45:00+11:00\n- 转录原文 SHA-256（UTF-8）：df034289cff13d69ac67a211a844d152b0466190d7cf3018c40bdfbf5ba0323e\n\n已确认的转录原文（逐字照录，未改写）：\n示例住户 A01 早餐吃了吐司，喝了一杯温水，说九点半想去活动室听音乐。", "versions": ["转录版本（transcript_version）：转录被修改了几次。TR-A03 当前是第 2 版，只有第 1 版确认过 → 需要重新确认。请求里的 expected_transcript_version 必须等于当前版本，否则 VERSION_CONFLICT。", "草稿版本（draft_version）：草稿自己的版本。本步只创建第 1 版；以后人工修改才会有第 2 版（不在本步）。"], "keys": [["idempotency_key", "请求里的一个字符串", "调用方自己起名，例如 idem-A1-TR-A01-0001", "标出\"这是同一次创建的重试\""], ["request_fingerprint", "请求内容的 SHA-256", "第 04 步 request_fingerprint()：只看四个字段（住户、任务、转录、期望版本），不含 key", "同一个 key 再来时判断内容是否相同"], ["转录原文 SHA-256", "转录当前版本原文（UTF-8）的 SHA-256", "draft_body.transcript_text_sha256", "写进正文的来源信息里，以后可以拿原文重新算一遍核对\"照录的是哪段原文\""]], "key_values": [["idempotency_key", "idem-A1-TR-A01-0001", "作用域：ORG-A + STAFF-A1 + createProgressNoteDraft"], ["request_fingerprint", "ed7d4b594281bc32f839d7e4976201bdf1ca991b03e87d28276464a7cd357784", "存在防重复提交记录里；不出现在正文里"], ["转录原文 SHA-256（UTF-8）", "df034289cff13d69ac67a211a844d152b0466190d7cf3018c40bdfbf5ba0323e", "写在正文的来源信息里；拿 TR-A01 第 1 版原文重新计算，结果相同"]], "cases": [["首次创建", "这个作用域里没有这个 key", "新的 draft_id，is_replay=false", "Draft、版本、防重复提交记录各 +1", "allowed（随草稿事务提交）"], ["重放", "key 已有记录，指纹相同", "第一次的结果（draft_id、created_at、来源、版本都一样），只有 is_replay=true", "0", "allowed，resources 末尾有 idempotent-replay 标记：表示\"不是第二次创建\""], ["冲突", "key 已有记录，指纹不同", "IDEMPOTENCY_CONFLICT（field idempotency_key）", "0", "denied"], ["另一个主体用了同样的 key", "作用域包含 principal_id", "互不影响，各自按自己的请求判断", "—", "—"]], "race_note": "两边都查过 key（都还没有），各自读来源、生成正文，然后提交。先提交的成功；后提交的那一次被数据库主键挡住（IdempotencyKeyTaken），它的整个事务已经撤销。service 在新的读取边界里读回那条已提交的记录，只读一次，再按指纹决定是重放还是冲突。不无限重试；只有主键冲突才这样处理，其他数据库错误一律是故障（DEPENDENCY_UNAVAILABLE）。", "case_outs": [["首次创建", "$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0001\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0001\",\n  \"ok\": true,\n  \"result\": {\n    \"draft_id\": \"DRAFT-DB-0001\",\n    \"draft_version\": 1,\n    \"status\": \"draft\",\n    \"review_required\": true,\n    \"source\": {\n      \"transcript_id\": \"TR-A01\",\n      \"transcript_version\": 1,\n      \"task_id\": \"TASK-A01\",\n      \"resident_id\": \"RES-A01\"\n    },\n    \"created_by\": \"STAFF-A1\",\n    \"created_at\": \"2026-12-14T18:23:07+11:00\",\n    \"is_replay\": false\n  }\n}\ndraft_id=DRAFT-DB-0001 · is_replay=False\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：0 → 1（+1）\n  Draft 版本：0 → 1（+1）\n  防重复提交记录：0 → 1（+1）\n  审计行：0 → 1（+1）\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:07+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01']\n[退出码 0]"], ["重放", "$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0002\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0002\",\n  \"ok\": true,\n  \"result\": {\n    \"draft_id\": \"DRAFT-DB-0001\",\n    \"draft_version\": 1,\n    \"status\": \"draft\",\n    \"review_required\": true,\n    \"source\": {\n      \"transcript_id\": \"TR-A01\",\n      \"transcript_version\": 1,\n      \"task_id\": \"TASK-A01\",\n      \"resident_id\": \"RES-A01\"\n    },\n    \"created_by\": \"STAFF-A1\",\n    \"created_at\": \"2026-12-14T18:23:07+11:00\",\n    \"is_replay\": true\n  }\n}\ndraft_id=DRAFT-DB-0001 · is_replay=True\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：1 → 2（+1）\n审计行：REQ-DRAFT-0002 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01', 'idempotent-replay']\n[退出码 0]"], ["冲突", "$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0003\n请求：{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0003\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"IDEMPOTENCY_CONFLICT\",\n    \"message\": \"这个 idempotency_key 已用于内容不同的创建请求。\",\n    \"retryable\": false,\n    \"caller_action\": \"新的创建请求要用新的 idempotency_key；重试旧请求时内容必须完全相同\",\n    \"field\": \"idempotency_key\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：2 → 3（+1）\n审计行：REQ-DRAFT-0003 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=denied · error_code=IDEMPOTENCY_CONFLICT · resources=['RES-A02', 'TASK-A02', 'TR-A02']\n[退出码 1]"]], "four": ["DraftRecord（status=draft、review_required=true、current_version=1、created_by 来自身份、created_at 来自 Clock）", "DraftVersionRecord（版本 1 的正文）", "IdempotencyRecord（作用域、指纹、创建结果）", "成功审计（AuditRecorder.draft_success_event → unit.add_success_audit）"], "outcomes": [["成功", "STAFF-A1 依据 TR-A01 v1", "+1 / +1 / +1", "1 行 allowed，随草稿事务一起提交"], ["重放", "同一个请求再来一次", "+0", "1 行 allowed（带重放标记）"], ["拒绝", "未确认、版本过期、看不到、家属、冲突、格式不对", "+0", "草稿事务结束后，经独立 AuditPort 写 1 行 denied"], ["故障", "存储、仓库或防重复提交记录查询失败", "+0", "草稿事务结束后，写 1 行 failed"], ["审计写不进去", "拒绝或故障时审计也失败", "+0", "0 行；对外 DEPENDENCY_UNAVAILABLE，原错误代码只留在内部原因里（第 08、09 步规则）"]], "code_stage": "\tdef _stage(self, unit: DraftUnitOfWork, identity: TrustedIdentity, request_id: str,\n\t\t\tquery: CreateProgressNoteDraftInput, key_scope: IdempotencyScope, source: TranscriptSourceRef,\n\t\t\tbody: str) -> ProgressNoteDraftCreated:\n\t\t\"\"\"四类写入只暂存；unit.commit() 时一起提交。status、review_required、版本 1 固定，不设审核人。\"\"\"\n\t\tnow = self._clock.now()\n\t\tdraft_id = unit.next_draft_id()\n\t\tcreated = ProgressNoteDraftCreated(draft_id, FIRST_DRAFT_VERSION, DRAFT_STATUS, True, source,\n\t\t\tidentity.principal_id, now, False)\n\t\tunit.add_draft(DraftRecord(draft_id, identity.organisation_id, source, DRAFT_STATUS, True, FIRST_DRAFT_VERSION,\n\t\t\tidentity.principal_id, now))\n\t\tunit.add_draft_version(DraftVersionRecord(draft_id, FIRST_DRAFT_VERSION, body, identity.principal_id, now))\n\t\tunit.add_idempotency_record(IdempotencyRecord(key_scope, query.request_fingerprint(), created))\n\t\tunit.add_success_audit(self._audit.draft_success_event(identity, request_id, draft_id, source.transcript_id))\n\t\treturn created", "fault_out": "$ .venv/bin/python -m carekind_w8.cli.draft_demo fault --point add_success_audit --principal STAFF-A1 --run-dir var/draft-fault-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n已新建独立的故障库：<W8>/var/draft-fault-01/drafts.sqlite3；故障：add_success_audit 这一步写不进去\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0001\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0001\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"DEPENDENCY_UNAVAILABLE\",\n    \"message\": \"依赖的存储或检索服务暂时不可用。\",\n    \"retryable\": true,\n    \"caller_action\": \"稍后重试；创建 Draft 时用同一个 idempotency_key 重试，避免重复创建\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-fault-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：0 → 0（+0）\n  Draft 版本：0 → 0（+0）\n  防重复提交记录：0 → 0（+0）\n  审计行：0 → 1（+1）\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=failed · error_code=DEPENDENCY_UNAVAILABLE · resources=['RES-A01', 'TASK-A01', 'TR-A01']\n看点：DEPENDENCY_UNAVAILABLE；Draft、版本、防重复提交记录都是 +0（成功审计也随事务撤销），只多了一行草稿事务结束后单独写的 failed 审计\n[退出码 0]", "code_files": [["src/carekind_w8/services/create_draft.py", "CreateDraftService.create_progress_note_draft(identity, request_id, request)：构造函数注入 repositories、DraftStore、AuditRecorder、Clock；按上面的顺序检查、生成、保存；处理重放、冲突和提交时的 key 竞争"], ["src/carekind_w8/services/draft_body.py", "render_draft_body(transcript, source)：固定模板正文；transcript_text_sha256(text)"], ["src/carekind_w8/access/audit.py", "新增 REPLAY_MARK 和 AuditRecorder.record_draft_replay：重放的 allowed 审计带\"不是第二次创建\"标记；写不进去 → DEPENDENCY_UNAVAILABLE"], ["src/carekind_w8/wiring.py", "新增 DraftSession、build_draft_session(principal_id, store, ...)：身份和住户、任务、转录共用一个 JsonFixtureStore；Draft 时间和审计时间用同一个 Clock；不创建 W7"], ["src/carekind_w8/cli/draft_demo.py", "课堂演示：create、show（只读取证视图，不是新的业务接口）、fault"]], "reuse_note": "输入解析（第 04 步）、角色和范围（data_scope_for）、来源检查（check_draft_sources）、SQL 事务（SqliteDraftStore 的 unit of work）、审计规则（AuditRecorder.reject、abandon_draft_and_reject、draft_success_event）、响应格式（respond）都是前几步的。", "code_service": "\tdef create_progress_note_draft(self, identity: TrustedIdentity, request_id: str,\n\t\t\trequest: object) -> ProgressNoteDraftCreated:\n\t\t\"\"\"成功返回 ProgressNoteDraftCreated（新建 is_replay=false，重放 true）；失败抛 ContractError（审计已写）。\"\"\"\n\t\taudited: list[str] = []\n\t\ttry:\n\t\t\tquery = parse_create_progress_note_draft_input(request)\n\t\t\taudited.extend((query.resident_id, query.task_id, query.transcript_id))\n\t\t\tscope = data_scope_for(identity, USE_CASE_CREATE_DRAFT)\n\t\texcept ContractError as error:\n\t\t\traise self._audit.reject(identity, USE_CASE_CREATE_DRAFT, request_id, audited, error)\n\t\tkey_scope = IdempotencyScope(identity.organisation_id, identity.principal_id, USE_CASE_CREATE_DRAFT,\n\t\t\tquery.idempotency_key)\n\t\tattempt = self._attempt(identity, request_id, query, scope, key_scope, audited)\n\t\tif attempt.created is not None:\n\t\t\treturn attempt.created\n\t\treturn self._answer_existing(identity, request_id, query, attempt.existing, audited)\n\n\t# ……（_attempt：草稿事务的 with，以及 IdempotencyKeyTaken 的处理）\n\n\tdef _create_in(self, unit: DraftUnitOfWork, identity: TrustedIdentity, request_id: str,\n\t\t\tquery: CreateProgressNoteDraftInput, scope: AccessScope, key_scope: IdempotencyScope) -> Attempt:\n\t\texisting = unit.find_idempotency_record(key_scope)\n\t\tif existing is not None:\n\t\t\t# 同 key 已有记录：不读来源、不写任何东西，结束事务后再比较指纹\n\t\t\tunit.rollback()\n\t\t\treturn Attempt(None, existing)\n\t\ttranscript = self._transcripts.get_transcript(query.transcript_id, scope)\n\t\tsource = check_draft_sources(query, self._residents.get_resident(query.resident_id, scope),\n\t\t\tself._tasks.get_task(query.task_id, scope), transcript)\n\t\t# 正文和来源版本来自同一份通过检查的 transcript 记录\n\t\tbody = render_draft_body(transcript, source)\n\t\tcreated = self._stage(unit, identity, request_id, query, key_scope, source, body)\n\t\tunit.commit()\n\t\treturn Attempt(created, None)", "code_wiring": "def build_draft_session(principal_id: str, store: SqliteDraftStore, *, fixtures: JsonFixtureStore | None = None,\n\t\tclock: Clock | None = None) -> DraftSession:\n\t\"\"\"身份和住户、任务、转录共用一个 JsonFixtureStore（同一份固定快照）；Draft 时间和审计时间用同一个 Clock。\"\"\"\n\tsnapshot = fixtures or JsonFixtureStore()\n\tidentity = build_trusted_identity(principal_id, JsonPersonnelSource(snapshot).load_personnel())\n\tshared_clock = clock or SystemClock()\n\tservice = CreateDraftService(JsonResidentRepository(snapshot), JsonTaskRepository(snapshot),\n\t\tJsonTranscriptRepository(snapshot), store, AuditRecorder(store, shared_clock), shared_clock)\n\treturn DraftSession(identity, service)", "snapshot_limit": "转录的\"当前版本\"来自进程启动时读到的 JSON 快照。SQLite 事务只保护四类草稿记录，不保护 JSON；本步的竞争测试只针对防重复提交记录，不代表解决了生产环境里转录被实时修改时的并发问题（第 06 步 §7）。", "tests": [["tests/drafts/test_minimal.py", "STAFF-A1 依据 TR-A01 v1 创建成功；TR-A02 未确认被拒绝", "2", "内存实现 + 固定时钟"], ["tests/drafts/test_idempotency.py", "同请求返回第一次的结果并带重放标记；重放不重新读来源；同 key 不同内容冲突且不读新来源；冲突不透露看不到的来源；不同主体隔离；提交时 key 已被另一个调用占用 → 重放或冲突", "7", "同上（竞争用 HookedStore 在查完 key 后插入另一次提交）"], ["tests/drafts/test_sources.py", "TR-A03 需要重新确认；按旧版本 VERSION_CONFLICT（带当前版本）；看不到的转录 RESOURCE_UNAVAILABLE；能看到但对不上；家属；伪造 confirmed / role / status / reviewer 等字段；布尔版本号；不是对象的请求；每种拒绝都没有业务写入、只有一行 denied", "8", "同上"], ["tests/drafts/test_body.py", "模板逐行；哈希能用原文重新算出来；哈希不是指纹；模板部分不含任务标题和住户资料；确定性；来源和转录对不上时拒绝生成", "6", "同上"], ["tests/drafts/test_failures.py", "草稿事务里每个写入点失败四类都不留下、只有一行 failed；仓库故障；拒绝审计写不进去；已有草稿不受后来的故障影响；重放审计写不进去时草稿保留；回滚后编号不复用", "6", "内存实现的 fail_at"], ["tests/drafts/test_sqlite_integration.py", "新进程读回；重启后重放和冲突；真实触发器故障没有半份草稿、只有 failed 审计；已有草稿不受影响；两个独立连接同请求竞争 → 一次新建一次重放；不同内容竞争 → 一次新建一次冲突；两个进程同请求竞争", "8", "真实 fixtures JSON（只读）+ 临时 SQLite"], ["tests/services/test_services_boundaries.py（修改）", "新的两个 service 文件也只依赖 domain、ports、access；导入它们不加载 sqlite3、W7、MCP", "3", "静态检查 + 子进程"]], "test_total": "本步 37 项 OK；全部 308 项 OK（skipped=4）。数量取自 14/12/2026 18:23 AEDT 的 unittest -v 输出。没有加载 W7 模型。", "demos": [{"title": "演示 1 · STAFF-A1 依据已确认的 TR-A01 第 1 版创建草稿", "label": "直接调用", "label_kind": "check", "goal": "一次成功创建走完整条链：输入与角色 → 防重复提交判断 → 读来源并检查 → 生成正文 → 四类记录一起提交 → 返回。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0001\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0001\",\n  \"ok\": true,\n  \"result\": {\n    \"draft_id\": \"DRAFT-DB-0001\",\n    \"draft_version\": 1,\n    \"status\": \"draft\",\n    \"review_required\": true,\n    \"source\": {\n      \"transcript_id\": \"TR-A01\",\n      \"transcript_version\": 1,\n      \"task_id\": \"TASK-A01\",\n      \"resident_id\": \"RES-A01\"\n    },\n    \"created_by\": \"STAFF-A1\",\n    \"created_at\": \"2026-12-14T18:23:07+11:00\",\n    \"is_replay\": false\n  }\n}\ndraft_id=DRAFT-DB-0001 · is_replay=False\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：0 → 1（+1）\n  Draft 版本：0 → 1（+1）\n  防重复提交记录：0 → 1（+1）\n  审计行：0 → 1（+1）\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:07+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01']\n[退出码 0]"], "does": ["在 var/draft-demo-01 里新建 drafts.sqlite3；wiring 建立 STAFF-A1 的身份、创建 JSON repository 和 SqliteDraftStore 并注入；调用 createProgressNoteDraft。"], "look": "对外响应的 result、draft_id 和 is_replay、四类记录数的变化、审计行、数据库的绝对路径。", "checks": [["status draft、review_required true、draft_version 1、is_replay false", "只创建待人工审核的草稿；没有审核人"], ["Draft、版本、防重复提交记录、审计行都是 +1", "四类记录在同一个事务里提交"], ["响应里没有正文或哈希", "对外格式和第 04 步一样；正文要用演示 2 只读查看"], ["数据库路径 <W8>/var/draft-demo-01/drafts.sqlite3，退出码 0", "网页把本机路径换成了 <W8>；你的终端会显示完整的绝对路径"]], "if_not": "如果出现“身份无法建立”，先运行第 08 步的 access_demo identity --principal STAFF-A1。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'"]}, {"title": "演示 2 · 查看库里存了什么", "label": "教学取证视图", "label_kind": "check", "goal": "看存下的正文、来源、状态和四类记录数。这是只读的取证视图，不是新的业务接口。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo show --run-dir var/draft-demo-01\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3（只读打开）\n四类记录数：Draft 1 · Draft 版本 1 · 防重复提交记录 1 · 审计行 1\n\n== DRAFT-DB-0001 · status=draft · review_required=True · current_version=1 · created_by=STAFF-A1 · created_at=2026-12-14T18:23:07+11:00\n来源：RES-A01 / TASK-A01 / TR-A01 第 1 版\n正文（版本 1，原样打印）：\n【待人工审核的 Progress Note 草稿 · 不是正式护理记录】\n本草稿由固定模板生成，没有调用模型；只照录下方已确认的转录原文，没有加入诊断、推断或建议。\n\n来源信息：\n- 住户：RES-A01\n- 任务：TASK-A01\n- 转录：TR-A01 第 1 版（当前版本）\n- 这一版的确认：STAFF-A1，2026-12-11T08:45:00+11:00\n- 转录原文 SHA-256（UTF-8）：df034289cff13d69ac67a211a844d152b0466190d7cf3018c40bdfbf5ba0323e\n\n已确认的转录原文（逐字照录，未改写）：\n示例住户 A01 早餐吃了吐司，喝了一杯温水，说九点半想去活动室听音乐。\n\n防重复提交记录：STAFF-A1 · key=idem-A1-TR-A01-0001 → DRAFT-DB-0001 · fingerprint=ed7d4b594281bc32…\n\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:07+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01']\n[退出码 0]"], "does": ["用只读连接打开演示 1 的库，原样打印。不经过 service，不改任何东西。"], "look": "正文的来源信息和最后的原文；四类记录数。", "checks": [["正文开头是“待人工审核……不是正式护理记录”", "固定模板，没有调用模型"], ["来源信息只有 ID、确认人和时间、原文 SHA-256", "不写任务标题或住户资料，不把任务写成已做的护理动作"], ["最后一段和 TR-A01 第 1 版原文一字不差", "逐字照录；哈希可以用原文重新算出来核对"]], "if_not": "如果正文里出现了诊断、建议或原文没有的事实，要停下来查模板。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo show --run-dir var/draft-demo-01"]}, {"title": "演示 3 · 另一个进程重放同一个请求", "label": "直接调用", "label_kind": "check", "goal": "同一个 key、同样的内容再来一次：返回第一次的结果，不创建第二份。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0002\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0002\",\n  \"ok\": true,\n  \"result\": {\n    \"draft_id\": \"DRAFT-DB-0001\",\n    \"draft_version\": 1,\n    \"status\": \"draft\",\n    \"review_required\": true,\n    \"source\": {\n      \"transcript_id\": \"TR-A01\",\n      \"transcript_version\": 1,\n      \"task_id\": \"TASK-A01\",\n      \"resident_id\": \"RES-A01\"\n    },\n    \"created_by\": \"STAFF-A1\",\n    \"created_at\": \"2026-12-14T18:23:07+11:00\",\n    \"is_replay\": true\n  }\n}\ndraft_id=DRAFT-DB-0001 · is_replay=True\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：1 → 2（+1）\n审计行：REQ-DRAFT-0002 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01', 'idempotent-replay']\n[退出码 0]"], "does": ["命令和演示 1 完全一样；这是一个新的进程，状态只在数据库文件里。"], "look": "draft_id、created_at、is_replay；四类记录数；审计行的 resources。", "checks": [["同一个 DRAFT-DB-0001 和 created_at，只有 is_replay 变成 true", "返回的是第一次存下的结果"], ["Draft、版本、防重复提交记录都是 +0，审计 +1", "重放不增加业务记录，但留一行审计"], ["resources 末尾是 idempotent-replay", "审计标明这不是第二次创建"]], "if_not": "如果出现 DRAFT-DB-0002，说明防重复提交判断没有生效。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'"]}, {"title": "演示 4 · 同一个 key、不同内容", "label": "直接调用", "label_kind": "check", "goal": "key 沿用演示 1，内容换成 TR-A02：报冲突，不再检查新来源。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0003\n请求：{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0003\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"IDEMPOTENCY_CONFLICT\",\n    \"message\": \"这个 idempotency_key 已用于内容不同的创建请求。\",\n    \"retryable\": false,\n    \"caller_action\": \"新的创建请求要用新的 idempotency_key；重试旧请求时内容必须完全相同\",\n    \"field\": \"idempotency_key\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：2 → 3（+1）\n审计行：REQ-DRAFT-0003 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=denied · error_code=IDEMPOTENCY_CONFLICT · resources=['RES-A02', 'TASK-A02', 'TR-A02']\n[退出码 1]"], "does": ["STAFF-A1 用演示 1 的 key 请求 TR-A02。"], "look": "错误代码和 field；四类记录数。", "checks": [["IDEMPOTENCY_CONFLICT，field idempotency_key", "同一个 key 只能代表一次创建"], ["不是 CONFIRMATION_REQUIRED", "TR-A02 其实没确认，但冲突判断在读取来源之前，不去看它"], ["业务记录 +0，审计 denied", "拒绝也留审计"]], "if_not": "如果报的是 CONFIRMATION_REQUIRED，说明重放判断被放到了来源检查之后。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'"]}, {"title": "演示 5 · 未确认、需要重新确认、旧版本", "label": "直接调用", "label_kind": "check", "goal": "只有当前版本已确认的转录才能创建草稿；版本对不上要说明当前版本。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A02-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0004\n请求：{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A02-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0004\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFIRMATION_REQUIRED\",\n    \"message\": \"转录的当前版本尚未经人工确认，不能创建 Draft。\",\n    \"retryable\": false,\n    \"caller_action\": \"请员工先检查并确认当前版本的转录，再重新发起\",\n    \"field\": \"transcript_id\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：3 → 4（+1）\n审计行：REQ-DRAFT-0004 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=denied · error_code=CONFIRMATION_REQUIRED · resources=['RES-A02', 'TASK-A02', 'TR-A02']\n[退出码 1]", "$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A2 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 2, \"idempotency_key\": \"idem-A2-TR-A03-v2\"}'\n身份：STAFF-A2 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0005\n请求：{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 2, \"idempotency_key\": \"idem-A2-TR-A03-v2\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0005\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFIRMATION_REQUIRED\",\n    \"message\": \"转录的当前版本尚未经人工确认，不能创建 Draft。\",\n    \"retryable\": false,\n    \"caller_action\": \"请员工先检查并确认当前版本的转录，再重新发起\",\n    \"field\": \"transcript_id\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：4 → 5（+1）\n审计行：REQ-DRAFT-0005 · 2026-12-14T18:23:08+11:00 · STAFF-A2 · createProgressNoteDraft · outcome=denied · error_code=CONFIRMATION_REQUIRED · resources=['RES-A03', 'TASK-A03', 'TR-A03']\n[退出码 1]", "$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A2 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A2-TR-A03-v1\"}'\n身份：STAFF-A2 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0006\n请求：{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A2-TR-A03-v1\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0006\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"VERSION_CONFLICT\",\n    \"message\": \"预期的转录版本不是当前版本。\",\n    \"retryable\": false,\n    \"caller_action\": \"由人查看 details 里的当前版本并重新确认后，再决定是否用当前版本号重新发起\",\n    \"field\": \"expected_transcript_version\",\n    \"details\": {\n      \"current_transcript_version\": 2\n    }\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：5 → 6（+1）\n审计行：REQ-DRAFT-0006 · 2026-12-14T18:23:08+11:00 · STAFF-A2 · createProgressNoteDraft · outcome=denied · error_code=VERSION_CONFLICT · resources=['RES-A03', 'TASK-A03', 'TR-A03']\n[退出码 1]"], "does": ["STAFF-A1 请求 TR-A02（第 1 版没有确认）。", "STAFF-A2 请求 TR-A03 第 2 版（只有第 1 版确认过）。", "STAFF-A2 按旧的第 1 版请求 TR-A03。"], "look": "三个错误代码；旧版本那次的 details。", "checks": [["TR-A02、TR-A03 第 2 版：CONFIRMATION_REQUIRED", "改过的转录要重新确认才能用"], ["按第 1 版：VERSION_CONFLICT，current_transcript_version 2", "STAFF-A2 看得到 TR-A03，所以可以告诉它当前版本"], ["业务记录都是 +0", "被拒绝时什么都不写"]], "if_not": "如果按第 1 版创建成功了，说明版本检查被跳过。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A02\", \"task_id\": \"TASK-A02\", \"transcript_id\": \"TR-A02\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A02-0001\"}'", ".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A2 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 2, \"idempotency_key\": \"idem-A2-TR-A03-v2\"}'", ".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A2 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A2-TR-A03-v1\"}'"]}, {"title": "演示 6 · 不是本人的任务、家属", "label": "直接调用", "label_kind": "check", "goal": "看不到的来源不透露任何信息；家属不能创建草稿。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 2, \"idempotency_key\": \"idem-A1-TR-A03-0001\"}'\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0007\n请求：{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 2, \"idempotency_key\": \"idem-A1-TR-A03-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0007\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"RESOURCE_UNAVAILABLE\",\n    \"message\": \"请求的对象不存在，或当前身份无权查看。\",\n    \"retryable\": false,\n    \"caller_action\": \"核对 ID 和班次分配；不要逐个试探其他 ID\",\n    \"field\": \"resident_id\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：6 → 7（+1）\n审计行：REQ-DRAFT-0007 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=denied · error_code=RESOURCE_UNAVAILABLE · resources=['RES-A03', 'TASK-A03', 'TR-A03']\n[退出码 1]", "$ .venv/bin/python -m carekind_w8.cli.draft_demo create --principal FAMILY-A01 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n身份：FAMILY-A01 · role=family · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0008\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0008\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"ACCESS_DENIED\",\n    \"message\": \"当前身份不能执行此类操作。\",\n    \"retryable\": false,\n    \"caller_action\": \"不要换参数重试；需要时由有相应角色的人操作\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：1 → 1（+0）\n  Draft 版本：1 → 1（+0）\n  防重复提交记录：1 → 1（+0）\n  审计行：7 → 8（+1）\n审计行：REQ-DRAFT-0008 · 2026-12-14T18:23:08+11:00 · FAMILY-A01 · createProgressNoteDraft · outcome=denied · error_code=ACCESS_DENIED · resources=['RES-A01', 'TASK-A01', 'TR-A01']\n[退出码 1]"], "does": ["STAFF-A1 请求 TR-A03（TASK-A03 分给了 STAFF-A2）。", "FAMILY-A01 用演示 1 的请求。"], "look": "错误代码和 details。", "checks": [["STAFF-A1：RESOURCE_UNAVAILABLE，没有 current_transcript_version", "看不到时不透露版本或确认状态"], ["家属：ACCESS_DENIED", "第一层按角色拒绝"], ["业务记录 +0", "—"]], "if_not": "如果 STAFF-A1 的响应里出现了版本号，说明可见性检查顺序错了。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A03\", \"task_id\": \"TASK-A03\", \"transcript_id\": \"TR-A03\", \"expected_transcript_version\": 2, \"idempotency_key\": \"idem-A1-TR-A03-0001\"}'", ".venv/bin/python -m carekind_w8.cli.draft_demo create --principal FAMILY-A01 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'"]}, {"title": "演示 7 · 再看一次库", "label": "教学取证视图", "label_kind": "check", "goal": "前面八次调用之后，库里仍然只有一份草稿。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo show --run-dir var/draft-demo-01\n数据库（绝对路径）：<W8>/var/draft-demo-01/drafts.sqlite3（只读打开）\n四类记录数：Draft 1 · Draft 版本 1 · 防重复提交记录 1 · 审计行 8\n\n== DRAFT-DB-0001 · status=draft · review_required=True · current_version=1 · created_by=STAFF-A1 · created_at=2026-12-14T18:23:07+11:00\n来源：RES-A01 / TASK-A01 / TR-A01 第 1 版\n正文（版本 1，原样打印）：\n【待人工审核的 Progress Note 草稿 · 不是正式护理记录】\n本草稿由固定模板生成，没有调用模型；只照录下方已确认的转录原文，没有加入诊断、推断或建议。\n\n来源信息：\n- 住户：RES-A01\n- 任务：TASK-A01\n- 转录：TR-A01 第 1 版（当前版本）\n- 这一版的确认：STAFF-A1，2026-12-11T08:45:00+11:00\n- 转录原文 SHA-256（UTF-8）：df034289cff13d69ac67a211a844d152b0466190d7cf3018c40bdfbf5ba0323e\n\n已确认的转录原文（逐字照录，未改写）：\n示例住户 A01 早餐吃了吐司，喝了一杯温水，说九点半想去活动室听音乐。\n\n防重复提交记录：STAFF-A1 · key=idem-A1-TR-A01-0001 → DRAFT-DB-0001 · fingerprint=ed7d4b594281bc32…\n\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:07+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01']\n审计行：REQ-DRAFT-0002 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=allowed · error_code=- · resources=['DRAFT-DB-0001', 'TR-A01', 'idempotent-replay']\n审计行：REQ-DRAFT-0003 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=denied · error_code=IDEMPOTENCY_CONFLICT · resources=['RES-A02', 'TASK-A02', 'TR-A02']\n审计行：REQ-DRAFT-0004 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=denied · error_code=CONFIRMATION_REQUIRED · resources=['RES-A02', 'TASK-A02', 'TR-A02']\n审计行：REQ-DRAFT-0005 · 2026-12-14T18:23:08+11:00 · STAFF-A2 · createProgressNoteDraft · outcome=denied · error_code=CONFIRMATION_REQUIRED · resources=['RES-A03', 'TASK-A03', 'TR-A03']\n审计行：REQ-DRAFT-0006 · 2026-12-14T18:23:08+11:00 · STAFF-A2 · createProgressNoteDraft · outcome=denied · error_code=VERSION_CONFLICT · resources=['RES-A03', 'TASK-A03', 'TR-A03']\n审计行：REQ-DRAFT-0007 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=denied · error_code=RESOURCE_UNAVAILABLE · resources=['RES-A03', 'TASK-A03', 'TR-A03']\n审计行：REQ-DRAFT-0008 · 2026-12-14T18:23:08+11:00 · FAMILY-A01 · createProgressNoteDraft · outcome=denied · error_code=ACCESS_DENIED · resources=['RES-A01', 'TASK-A01', 'TR-A01']\n[退出码 0]"], "does": ["只读打开同一个库。"], "look": "四类记录数和全部审计行。", "checks": [["Draft 1 · 版本 1 · 防重复提交记录 1 · 审计行 8", "只有演示 1 写了业务记录"], ["2 行 allowed（1 行带重放标记）、6 行 denied", "每次调用恰好一行审计"]], "if_not": "如果 Draft 多于 1，说明某次拒绝或重放留下了记录。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo show --run-dir var/draft-demo-01"]}, {"title": "演示 8 · 草稿事务里某一步写不进去", "label": "故障演示", "label_kind": "fault", "goal": "任何一步失败，四类记录都不留下；失败审计在草稿事务结束后单独写。", "outs": ["$ .venv/bin/python -m carekind_w8.cli.draft_demo fault --point add_success_audit --principal STAFF-A1 --run-dir var/draft-fault-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n已新建独立的故障库：<W8>/var/draft-fault-01/drafts.sqlite3；故障：add_success_audit 这一步写不进去\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0001\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0001\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"DEPENDENCY_UNAVAILABLE\",\n    \"message\": \"依赖的存储或检索服务暂时不可用。\",\n    \"retryable\": true,\n    \"caller_action\": \"稍后重试；创建 Draft 时用同一个 idempotency_key 重试，避免重复创建\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-fault-01/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：0 → 0（+0）\n  Draft 版本：0 → 0（+0）\n  防重复提交记录：0 → 0（+0）\n  审计行：0 → 1（+1）\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=failed · error_code=DEPENDENCY_UNAVAILABLE · resources=['RES-A01', 'TASK-A01', 'TR-A01']\n看点：DEPENDENCY_UNAVAILABLE；Draft、版本、防重复提交记录都是 +0（成功审计也随事务撤销），只多了一行草稿事务结束后单独写的 failed 审计\n[退出码 0]", "$ .venv/bin/python -m carekind_w8.cli.draft_demo fault --point add_draft --principal STAFF-A1 --run-dir var/draft-fault-02 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'\n已新建独立的故障库：<W8>/var/draft-fault-02/drafts.sqlite3；故障：add_draft 这一步写不进去\n身份：STAFF-A1 · role=staff · organisation_id=ORG-A · snapshot_id=cfd3be3b4a628c66（由受控入口 --principal 指定，从 fixtures 算出；不来自请求）\n用例：createProgressNoteDraft · request_id=REQ-DRAFT-0001\n请求：{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}\n对外响应：\n{\n  \"request_id\": \"REQ-DRAFT-0001\",\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"DEPENDENCY_UNAVAILABLE\",\n    \"message\": \"依赖的存储或检索服务暂时不可用。\",\n    \"retryable\": true,\n    \"caller_action\": \"稍后重试；创建 Draft 时用同一个 idempotency_key 重试，避免重复创建\"\n  }\n}\n数据库（绝对路径）：<W8>/var/draft-fault-02/drafts.sqlite3\n四类记录数（调用前 → 调用后）：\n  Draft：0 → 0（+0）\n  Draft 版本：0 → 0（+0）\n  防重复提交记录：0 → 0（+0）\n  审计行：0 → 1（+1）\n审计行：REQ-DRAFT-0001 · 2026-12-14T18:23:08+11:00 · STAFF-A1 · createProgressNoteDraft · outcome=failed · error_code=DEPENDENCY_UNAVAILABLE · resources=['RES-A01', 'TASK-A01', 'TR-A01']\n看点：DEPENDENCY_UNAVAILABLE；Draft、版本、防重复提交记录都是 +0（成功审计也随事务撤销），只多了一行草稿事务结束后单独写的 failed 审计\n[退出码 0]"], "does": ["新目录里新建一个库，装上“成功审计写不进去”的触发器，再创建演示 1 的草稿。", "另一个新目录，装上“Draft 写不进去”的触发器。"], "look": "错误代码、四类记录数、审计行。", "checks": [["DEPENDENCY_UNAVAILABLE", "存储故障，可以稍后重试"], ["Draft、版本、防重复提交记录都是 +0", "成功审计写不进去，草稿也一起撤销：没有“半份草稿”"], ["审计只有 1 行 failed，退出码 0", "故障按预期出现就算演示成功；故障库在演示自己新建的目录里"]], "if_not": "同一个 --run-dir 再运行会提示已有文件（退出码 2）；换一个新目录。", "cmds": [".venv/bin/python -m carekind_w8.cli.draft_demo fault --point add_success_audit --principal STAFF-A1 --run-dir var/draft-fault-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'", ".venv/bin/python -m carekind_w8.cli.draft_demo fault --point add_draft --principal STAFF-A1 --run-dir var/draft-fault-02 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'"]}, {"title": "最后 · 运行本步测试和全部测试", "label": "自动测试", "label_kind": "test", "goal": "createProgressNoteDraft 在内存实现、真实 JSON 和临时 SQLite 上都按约定工作，前几步也没有被改坏。", "cmds": [".venv/bin/python -m unittest discover -s tests/drafts -t . -v", ".venv/bin/python -m unittest discover -s tests -v"], "does": ["只运行 tests/drafts/ 下本步新增的 37 项（含真实 SQLite 的两个连接、两个进程竞争）。", "运行 tests/ 下的全部测试，共 308 项。都不加载向量模型。"], "outs": ["Ran 37 tests in 0.171s\n\nOK\n[退出码 0]", "Ran 308 tests in 0.950s\n\nOK (skipped=4)\n[退出码 0]"], "look": "最后的 Ran … 和 OK。", "checks": [["第一条：Ran 37 tests、OK", "本步全部通过"], ["第二条：Ran 308 tests、OK (skipped=4)", "跳过的 4 项是第 07 步只适用于 fake 的题和第 09 步的真实 W7 冒烟测试"]], "if_not": "看到 FAILED 或 ERROR 说明有回归，按列出的测试名去查。"}], "demo_cd": "cd 06-app-development/engineering/w8-data-service-mcp", "demo_parts": [[".venv/bin/python -m carekind_w8.cli.draft_demo", "运行演示程序 src/carekind_w8/cli/draft_demo.py（W8 自己的 Python 3.12）"], ["create / show / fault", "子命令：创建草稿 / 只读查看库 / 草稿事务里某一步写不进去"], ["--principal STAFF-A1", "受控入口：这次是谁。本地教学身份注入，不是登录"], ["--request '{\"resident_id\": …, \"idempotency_key\": …}'", "请求 JSON：住户、任务、转录、期望的转录版本、防重复提交 key；单引号让终端把整段当成一个参数"], ["--run-dir var/draft-demo-01", "数据库放在哪个目录。create 已有就接着写；fault 只接受全新目录（否则退出码 2）"], ["--point add_success_audit", "fault 用：让哪一步写不进去（add_draft / add_draft_version / add_success_audit）"], ["退出码 0 / 1 / 2", "0 成功或故障按预期出现；1 被拒绝或出错；2 身份无法建立或目录已有文件"]], "done": ["已完成：createProgressNoteDraft service、固定模板正文、重放和冲突、提交时 key 竞争的处理、组装入口、课堂演示和上面的测试。", "重放、冲突、提交时 key 竞争（两个连接、两个进程）都有测试", "课堂演示 8 个场景；本步测试 37 项"], "unverified": ["生产环境里转录被实时修改时的并发（固定 JSON 快照的限制）", "多于两个调用同时竞争", "性能", "只在 macOS arm64 + Python 3.12、Chromium 上运行和检查过"], "later": ["MCP server", "人工审核、确认、发布（本课程不在这里做）", "登录认证或生产身份系统（本课不做）"], "files": [["src/carekind_w8/services/create_draft.py", "CreateDraftService：检查顺序、重放、冲突、提交时的 key 竞争"], ["src/carekind_w8/services/draft_body.py", "固定模板正文和原文 SHA-256"], ["src/carekind_w8/access/audit.py（修改）", "新增 REPLAY_MARK、record_draft_replay"], ["src/carekind_w8/wiring.py（修改）", "新增 DraftSession、build_draft_session"], ["src/carekind_w8/cli/draft_demo.py", "课堂演示：create、show、fault"], ["tests/drafts/", "本步 37 项测试、support.py、sqlite_race.py"], ["tests/services/test_services_boundaries.py（修改）", "依赖边界也检查 create_draft、draft_body"], ["docs/create-draft-service.md", "本步完整说明（本页的内容来源）"], ["docs/10 create-draft-service.html", "本页"], ["docs/page-build/capture10.sh、build10.py、check10.py、page10.*、spec10.py", "本页的取数、生成和浏览器检查"]]}
+</script>
+<script type="application/json" id="filemap-spec">
+{
+ "where": {
+  "before": "在 ",
+  "after": " 里，这一步是第一个会写数据的 service：还没有 MCP。图片里的进度图例可能还停在更早的步骤，以本页为准。"
+ },
+ "columns": [
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "取数据和保存（第 06、09 步）",
+     "nodes": [
+      {
+       "key": "json",
+       "name": "json_fixtures.py（第 06 步）",
+       "sub": "住户、任务、转录的固定快照",
+       "kind": "old",
+       "path": "src/carekind_w8/adapters/json_fixtures.py",
+       "role": "JsonResidentRepository、JsonTaskRepository、JsonTranscriptRepository 和身份共用一个 JsonFixtureStore：来自同一份快照。本步没改。",
+       "who": "wiring.py 创建",
+       "href": "../src/carekind_w8/adapters/json_fixtures.py",
+       "href_text": "打开 json_fixtures.py"
+      },
+      {
+       "key": "sqlite",
+       "name": "sqlite_store.py（第 06 步）",
+       "sub": "四类记录一个事务",
+       "kind": "old",
+       "path": "src/carekind_w8/adapters/sqlite_store.py",
+       "role": "SqliteDraftStore：unit of work 在一个 BEGIN IMMEDIATE 里写 Draft、版本、防重复提交记录、成功审计；主键冲突 → IdempotencyKeyTaken。本步没改。",
+       "who": "wiring.py 打开",
+       "href": "../src/carekind_w8/adapters/sqlite_store.py",
+       "href_text": "打开 sqlite_store.py"
+      },
+      {
+       "key": "clock",
+       "name": "system_clock.py（第 09 步）",
+       "sub": "本机时间",
+       "kind": "old",
+       "path": "src/carekind_w8/adapters/system_clock.py",
+       "role": "created_at 和审计时间都来自同一个 Clock；测试用固定时钟。本步没改。",
+       "who": "wiring.py",
+       "href": "../src/carekind_w8/adapters/system_clock.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "规则和约定（第 04、08 步）",
+     "nodes": [
+      {
+       "key": "domain",
+       "name": "domain/models.py（第 04 步）",
+       "sub": "输入解析、指纹、结果类型",
+       "kind": "old",
+       "path": "src/carekind_w8/domain/models.py",
+       "role": "parse_create_progress_note_draft_input（拒绝 role、confirmed 等字段和布尔版本号）、request_fingerprint、ProgressNoteDraftCreated。本步没改。",
+       "who": "create_draft.py",
+       "href": "../src/carekind_w8/domain/models.py"
+      },
+      {
+       "key": "checks",
+       "name": "access/（第 08 步）",
+       "sub": "角色、范围、来源检查",
+       "kind": "old",
+       "path": "src/carekind_w8/access/permissions.py、source_checks.py",
+       "role": "data_scope_for（family → ACCESS_DENIED）、check_draft_sources（可见 → 关联 → 版本 → 已确认）。本步没改，直接复用。",
+       "who": "create_draft.py",
+       "href": "../src/carekind_w8/access/README.md"
+      },
+      {
+       "key": "audit",
+       "name": "access/audit.py（修改）",
+       "sub": "新增重放审计",
+       "kind": "mod",
+       "path": "src/carekind_w8/access/audit.py",
+       "role": "新增 REPLAY_MARK 和 record_draft_replay：重放写一行带 idempotent-replay 标记的 allowed；写不进去 → DEPENDENCY_UNAVAILABLE。其余（reject、abandon_draft_and_reject、draft_success_event）是第 08 步的。",
+       "who": "create_draft.py",
+       "href": "../src/carekind_w8/access/audit.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "创建 Draft service（正式代码）",
+     "nodes": [
+      {
+       "key": "service",
+       "name": "services/create_draft.py",
+       "sub": "createProgressNoteDraft",
+       "kind": "new",
+       "path": "src/carekind_w8/services/create_draft.py",
+       "role": "输入与角色 → 防重复提交判断 → 读来源并检查 → 生成正文 → 四类记录一起提交；处理重放、冲突和提交时的 key 竞争。",
+       "who": "wiring.py 组装",
+       "href": "../src/carekind_w8/services/create_draft.py"
+      },
+      {
+       "key": "body",
+       "name": "services/draft_body.py",
+       "sub": "固定模板正文",
+       "kind": "new",
+       "path": "src/carekind_w8/services/draft_body.py",
+       "role": "render_draft_body：来源 ID、确认记录、原文 SHA-256、逐字照录的原文。不调用模型，不写任务标题或住户资料。",
+       "who": "create_draft.py",
+       "href": "../src/carekind_w8/services/draft_body.py"
+      },
+      {
+       "key": "respond",
+       "name": "services/responses.py（第 09 步）",
+       "sub": "响应包装",
+       "kind": "old",
+       "path": "src/carekind_w8/services/responses.py",
+       "role": "respond：成功 → success_response，ContractError → error_response。本步没改。",
+       "who": "draft_demo.py",
+       "href": "../src/carekind_w8/services/responses.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "组装入口和课堂演示",
+     "nodes": [
+      {
+       "key": "wiring",
+       "name": "wiring.py（修改）",
+       "sub": "新增 build_draft_session",
+       "kind": "mod",
+       "path": "src/carekind_w8/wiring.py",
+       "role": "build_draft_session：受控入口的 principal_id → 可信身份；创建 JSON repository 和 SqliteDraftStore 注入 CreateDraftService。不创建 W7。",
+       "who": "draft_demo.py、集成测试",
+       "href": "../src/carekind_w8/wiring.py"
+      },
+      {
+       "key": "demo",
+       "name": "cli/draft_demo.py",
+       "sub": "课堂演示",
+       "kind": "new",
+       "path": "src/carekind_w8/cli/draft_demo.py",
+       "role": "create、show（只读取证视图，不是业务接口）、fault；打印身份、请求、响应、draft_id / is_replay、四类记录数的变化、审计行和数据库的绝对路径。",
+       "who": "老师",
+       "run": ".venv/bin/python -m carekind_w8.cli.draft_demo create --principal STAFF-A1 --run-dir var/draft-demo-01 --request '{\"resident_id\": \"RES-A01\", \"task_id\": \"TASK-A01\", \"transcript_id\": \"TR-A01\", \"expected_transcript_version\": 1, \"idempotency_key\": \"idem-A1-TR-A01-0001\"}'",
+       "href": "../src/carekind_w8/cli/draft_demo.py"
+      },
+      {
+       "key": "var",
+       "name": "var/draft-demo-01/ 等",
+       "sub": "演示时才生成",
+       "kind": "local",
+       "path": "var/draft-demo-01/drafts.sqlite3",
+       "role": "演示的数据库（以及两个故障库），只在你的电脑上（var/ 已被 .gitignore 忽略）。课程维护人取数后已移进 var/page10-capture/run-dirs/。",
+       "who": "老师",
+       "run": ".venv/bin/python -m carekind_w8.cli.draft_demo show --run-dir var/draft-demo-01"
+      },
+      {
+       "key": "later",
+       "name": "MCP server",
+       "sub": "后续步骤",
+       "kind": "later",
+       "path": "后续步骤",
+       "role": "把四个 service 通过 MCP 暴露成工具。本步没有提前写；人工审核、确认、发布不在本课程这里做。",
+       "who": "—"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "groups": [
+    {
+     "t": "谁来验收？",
+     "nodes": [
+      {
+       "key": "tsupport",
+       "name": "tests/drafts/support.py、sqlite_race.py",
+       "sub": "组装和竞争设施",
+       "kind": "new",
+       "path": "tests/drafts/support.py、tests/drafts/sqlite_race.py",
+       "role": "内存实现 + 固定时钟组装 service；HookedStore 在查完 key 之后插入另一次提交；真实 SQLite 的线程 / 进程竞争。",
+       "who": "本步测试",
+       "href": "../tests/drafts/support.py"
+      },
+      {
+       "key": "tests",
+       "name": "tests/drafts/test_*.py",
+       "sub": "本步测试",
+       "kind": "new",
+       "path": "tests/drafts/",
+       "role": "最小场景、防重复提交、来源检查、正文、故障、真实 JSON + SQLite 集成和竞争。",
+       "who": "老师和学员",
+       "run": ".venv/bin/python -m unittest discover -s tests/drafts -t . -v",
+       "href": "../tests/drafts/README.md"
+      }
+     ]
+    },
+    {
+     "t": "说明写在哪？",
+     "nodes": [
+      {
+       "key": "md",
+       "name": "create-draft-service.md",
+       "sub": "本步的完整说明",
+       "kind": "new",
+       "path": "docs/create-draft-service.md",
+       "role": "本页的内容来源：分工、调用链、三组概念、重放和冲突、提交和撤销、代码、演示、测试。",
+       "who": "老师和学员",
+       "href": "create-draft-service.md"
+      },
+      {
+       "key": "html",
+       "name": "10 create-draft-service.html",
+       "sub": "本页：阅读版",
+       "kind": "new",
+       "path": "docs/10 create-draft-service.html",
+       "role": "阅读版。输出是一次实际运行的静态快照；浏览器不能运行 Python。",
+       "who": "老师和学员"
+      },
+      {
+       "key": "build",
+       "name": "docs/page-build/*10*",
+       "sub": "网页生成脚本",
+       "kind": "new",
+       "path": "docs/page-build/",
+       "role": "capture10.sh 按 README 运行演示和测试取数，build10.py 生成本页，check10.py 用浏览器检查。代码改了要重新运行。",
+       "who": "课程维护人",
+       "href": "page-build/README.md"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "label": "看全部",
+   "desc": "从左往右：取数据和保存 → 规则 → service → 组装入口和演示 → 验收和说明。蓝色虚线框是后续步骤才有的。"
+  },
+  {
+   "label": "一次首次创建",
+   "order": [
+    "demo",
+    "wiring",
+    "domain",
+    "checks",
+    "json",
+    "service",
+    "body",
+    "sqlite",
+    "clock",
+    "audit",
+    "respond",
+    "var"
+   ],
+   "desc": "draft_demo create → wiring 建立身份并注入 → 解析输入、检查角色 → 查 key（没有）→ 读住户、任务、转录并检查 → 生成正文 → 四类记录一起提交 → respond（本页 §3、§6）。"
+  },
+  {
+   "label": "一次重放",
+   "order": [
+    "demo",
+    "wiring",
+    "domain",
+    "service",
+    "sqlite",
+    "audit",
+    "respond",
+    "var"
+   ],
+   "desc": "查到同一个 key、指纹相同 → 不读来源、不写业务记录 → 写一行带重放标记的 allowed → 返回第一次的结果，is_replay=true（本页 §5）。"
+  },
+  {
+   "label": "service 依赖什么",
+   "order": [
+    "service",
+    "body",
+    "domain",
+    "checks",
+    "audit"
+   ],
+   "desc": "service 只导入标准库、domain、ports、access；具体实现只在 wiring.py 里创建（本页 §7）。"
+  },
+  {
+   "label": "验收",
+   "order": [
+    "tsupport",
+    "tests",
+    "service",
+    "body",
+    "wiring",
+    "sqlite"
+   ],
+   "desc": "单元测试用内存实现和固定时钟；集成测试经 wiring 读真实 JSON、写临时 SQLite，含两个连接和两个进程的竞争（本页 §8）。"
+  }
+ ]
+}
+</script>
+<script>
+"use strict";
+// 第 10 步页面：所有内容来自 #page-data（build10.py 从实际运行输出、create-draft-service.md、演示库只读读回和源码生成），一律用 textContent 写入。
+const PAGE = JSON.parse(document.getElementById("page-data").textContent);
+
+function el(tag, attrs, children) {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(attrs || {})) {
+		if (key === "text") node.textContent = value;
+		else node.setAttribute(key, value);
+	}
+	for (const child of children || []) node.append(child);
+	return node;
+}
+function code(text) { return el("code", {text}); }
+function byId(id) { return document.getElementById(id); }
+function fillList(id, items) { byId(id).replaceChildren(...items.map((text) => el("li", {text}))); }
+function fillRows(id, rows) {
+	byId(id).replaceChildren(...rows.map((row) => el("tr", {}, row.map((cell) => el("td", {text: cell})))));
+}
+function copyButton(text) {
+	const button = el("button", {type: "button", class: "copy", text: "复制"});
+	button.addEventListener("click", () => {
+		navigator.clipboard.writeText(text).then(() => { button.textContent = "已复制"; button.classList.add("done"); },
+			() => { button.textContent = "请手动复制"; });
+	});
+	return button;
+}
+function cmdLine(text) { return el("div", {class: "cmdline"}, [code(text), copyButton(text)]); }
+function label(kind, text) { return el("span", {class: "s8-label " + kind, text}); }
+
+function fillCells(id, rows) {
+	byId(id).replaceChildren(...rows.map((row) => el("tr", {}, row.map((cell, i) => i === 0 ? el("th", {scope: "row", text: cell}) : el("td", {text: cell})))));
+}
+
+byId("snap-text").textContent = PAGE.snapshot;
+byId("browser-note").textContent = PAGE.browser_note;
+
+// ---- 1 词 ----
+for (const [word, en, like, here] of PAGE.words) {
+	byId("word-list").append(el("div", {class: "word"}, [
+		el("h3", {}, [document.createTextNode(word + " "), el("span", {class: "en", text: en})]),
+		el("p", {class: "like", text: "像：" + like}), el("p", {class: "here", text: "本课：" + here})]));
+}
+
+// ---- 2 分工 ----
+fillCells("split-rows", PAGE.split);
+
+// ---- 3 调用链 ----
+for (const [title, text] of PAGE.chain) {
+	byId("flow-chain").append(el("div", {class: "stage"}, [el("strong", {text: title}), el("span", {text})]));
+}
+byId("order-note").textContent = PAGE.order_note;
+byId("chain-out").textContent = PAGE.chain_out;
+
+// ---- 4 概念 ----
+fillRows("concept-rows", PAGE.concept);
+byId("concept-note").textContent = PAGE.concept_note;
+byId("stored-body").textContent = PAGE.stored_body;
+fillList("version-list", PAGE.versions);
+fillCells("key-rows", PAGE.keys);
+for (const [name, value, note] of PAGE.key_values) {
+	byId("key-values").append(el("div", {}, [el("strong", {text: name}), code(value), el("p", {class: "muted", text: note})]));
+}
+
+// ---- 5 首次、重放、冲突 ----
+fillCells("case-rows", PAGE.cases);
+byId("race-note").textContent = PAGE.race_note;
+(function drawCases() {
+	const buttons = [];
+	function show(index) {
+		buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+		byId("case-out").textContent = PAGE.case_outs[index][1];
+	}
+	PAGE.case_outs.forEach(([name], index) => {
+		const button = el("button", {type: "button", class: "case-btn", "data-key": name, "aria-pressed": "false", text: name});
+		button.addEventListener("click", () => show(index));
+		buttons.push(button);
+		byId("case-buttons").append(button);
+	});
+	show(0);
+})();
+
+// ---- 6 提交或撤销 ----
+fillList("four-list", PAGE.four);
+fillCells("outcome-rows", PAGE.outcomes);
+byId("code-stage").textContent = PAGE.code_stage;
+byId("fault-out").textContent = PAGE.fault_out;
+
+// ---- 7 代码 ----
+for (const [path, what] of PAGE.code_files) {
+	byId("file-role-rows").append(el("tr", {}, [el("td", {}, [code(path)]), el("td", {text: what})]));
+}
+byId("reuse-note").textContent = PAGE.reuse_note;
+byId("code-service").textContent = PAGE.code_service;
+byId("code-wiring").textContent = PAGE.code_wiring;
+byId("snapshot-limit").textContent = PAGE.snapshot_limit;
+
+// ---- 8 测试 ----
+for (const [file, what, count, uses] of PAGE.tests) {
+	byId("test-rows").append(el("tr", {}, [el("td", {}, [code(file)]), el("td", {text: what}), el("td", {text: count}), el("td", {text: uses})]));
+}
+byId("test-total").textContent = PAGE.test_total;
+
+// ---- 9 演示 ----
+(function drawDemos() {
+	for (const [part, meaning] of PAGE.demo_parts) {
+		byId("demo-parts").append(el("tr", {}, [el("td", {}, [code(part)]), el("td", {text: meaning})]));
+	}
+	const list = byId("demo-list");
+	list.append(el("div", {class: "s6-demo"}, [el("h3", {text: "先进入 W8 目录（从仓库根目录）"}), cmdLine(PAGE.demo_cd)]));
+	for (const demo of PAGE.demos) {
+		const box = el("div", {class: "s6-demo"}, [el("h3", {}, [label(demo.label_kind, demo.label), document.createTextNode(demo.title)])]);
+		box.append(el("p", {class: "s8-goal"}, [el("strong", {text: "这个演示要说明："}), document.createTextNode(demo.goal)]));
+		demo.cmds.forEach((cmd, index) => {
+			box.append(cmdLine(cmd));
+			box.append(el("p", {class: "s8-does"}, [el("strong", {text: "这条命令做什么："}), document.createTextNode(demo.does[index])]));
+		});
+		box.append(el("p", {class: "muted", text: "看哪里：" + demo.look}));
+		for (const output of demo.outs) box.append(el("pre", {class: "s6-out", text: output}));
+		const judge = el("div", {class: "s6-ok s8-judge"}, [el("strong", {text: "怎样判断（逐条对照输出）"})]);
+		const items = el("ol", {});
+		for (const [see, means] of demo.checks) {
+			items.append(el("li", {}, [el("span", {class: "see", text: "应该看到：" + see}), el("span", {class: "means", text: "说明：" + means})]));
+		}
+		judge.append(items, el("p", {class: "ifnot", text: "如果不一样：" + demo.if_not}));
+		box.append(judge);
+		list.append(box);
+	}
+})();
+
+// ---- 10 范围 ----
+fillList("done-list", PAGE.done);
+fillList("unverified-list", PAGE.unverified);
+fillList("later-list", PAGE.later);
+
+// ---- 11 文件 ----
+for (const [path, what] of PAGE.files) {
+	byId("file-rows").append(el("tr", {}, [el("td", {}, [code(path)]), el("td", {text: what})]));
+}
+
+</script>
+<script>
+// filemap:start 本步文件图（各步页面共用；仓库内副本 docs/page-build/filemap.js，第 07 步起由 build7.py 嵌入页面）
+// 数据在 #filemap-spec（JSON）；全部文字用 textContent 写入，不把文本当 HTML。
+(function () {
+	"use strict";
+	var KINDS = {
+		"new": ["本步新增", "k-new"],
+		"mod": ["本步修改", "k-mod"],
+		"old": ["前几步已有", "k-old"],
+		"ro": ["课程开始前就有（只读）", "k-old"],
+		"local": ["只在你的电脑上，不提交", "k-local"],
+		"later": ["还没有，后续步骤", "k-later"]
+	};
+
+	function el(tag, cls, text) {
+		var node = document.createElement(tag);
+		if (cls) node.className = cls;
+		if (text !== undefined && text !== null) node.textContent = text;
+		return node;
+	}
+
+	// 第 03 步页面：fixtures 各文件的副标题从页面内嵌的 manifest 副本生成，不另写数字。
+	function fixtureSubs() {
+		var source = document.getElementById("fixtures-data");
+		if (!source) return {};
+		var manifest = JSON.parse(source.textContent).manifest;
+		var subs = {};
+		manifest.files.forEach(function (file) {
+			subs["fx:" + file.file] = file.purpose + " · " + file.record_count + " 条";
+		});
+		subs["fx:manifest.json"] = "文件清单 · synthetic=" + manifest.synthetic + "（全是合成数据）";
+		return subs;
+	}
+
+	function render(root, spec) {
+		var subs = spec.fixture_subs ? fixtureSubs() : {};
+		var items = {};
+		var usedKinds = {};
+		var routeButtons = [];
+		var info = el("div", "fm-info");
+		info.setAttribute("aria-live", "polite");
+
+		if (spec.where) {
+			var where = el("p", "fm-where", spec.where.before);
+			var link = el("a", null, "W8 全景图");
+			link.href = "W8_map.html";
+			where.appendChild(link);
+			where.appendChild(document.createTextNode(spec.where.after));
+			root.appendChild(where);
+		}
+
+		var bar = el("div", "fm-bar");
+		bar.setAttribute("role", "group");
+		bar.setAttribute("aria-label", "按一条线索看");
+		bar.appendChild(el("span", "fm-bar-t", "按线索看："));
+		root.appendChild(bar);
+
+		var legend = el("ul", "fm-legend");
+		legend.setAttribute("aria-label", "图例");
+		root.appendChild(legend);
+
+		var board = el("div", "fm-board");
+		var template = [];
+		spec.columns.forEach(function (column) {
+			var col = el("div", "fm-col");
+			column.groups.forEach(function (group) {
+				var box = el("div", "fm-group");
+				if (group.t) box.appendChild(el("p", "fm-q", group.t));
+				group.nodes.forEach(function (node) {
+					usedKinds[node.kind] = true;
+					var button = el("button", "fm-node " + KINDS[node.kind][1]);
+					button.type = "button";
+					button.setAttribute("aria-pressed", "false");
+					var order = el("span", "fm-ord");
+					order.hidden = true;
+					button.appendChild(order);
+					button.appendChild(el("span", "fm-name", node.name));
+					button.appendChild(el("span", "fm-sub", subs[node.key] || node.sub));
+					button.appendChild(el("span", "fm-kind", KINDS[node.kind][0]));
+					button.addEventListener("click", function () { selectNode(node.key); });
+					items[node.key] = {node: node, button: button, order: order};
+					box.appendChild(button);
+				});
+				col.appendChild(box);
+			});
+			board.appendChild(col);
+			template.push("minmax(0, 1fr)");
+			if (column.arrow) {
+				var arrow = el("div", "fm-arrow", "→");
+				arrow.setAttribute("aria-hidden", "true");
+				board.appendChild(arrow);
+				template.push("36px");
+			}
+		});
+		board.style.gridTemplateColumns = template.join(" ");
+		root.appendChild(board);
+		root.appendChild(info);
+
+		Object.keys(KINDS).forEach(function (kind) {
+			if (!usedKinds[kind]) return;
+			var entry = el("li");
+			entry.appendChild(el("i", KINDS[kind][1]));
+			entry.appendChild(document.createTextNode(KINDS[kind][0]));
+			legend.appendChild(entry);
+		});
+
+		function showRoute(route) {
+			info.replaceChildren(el("h4", null, route.label), el("p", null, route.desc));
+			info.appendChild(el("p", "fm-hint", "点图中的任意文件，看它的作用。"));
+		}
+
+		function selectNode(key) {
+			var node = items[key].node;
+			Object.keys(items).forEach(function (other) {
+				items[other].button.setAttribute("aria-pressed", String(other === key));
+			});
+			var heading = el("h4", null, node.path || node.name);
+			var list = el("dl");
+			function row(label, value, asCode) {
+				if (!value) return;
+				list.appendChild(el("dt", null, label));
+				var cell = el("dd");
+				cell.appendChild(asCode ? el("code", null, value) : document.createTextNode(value));
+				list.appendChild(cell);
+			}
+			row("状态", KINDS[node.kind][0]);
+			row("作用", node.role);
+			row("谁会用到", node.who);
+			row("怎么运行", node.run, true);
+			if (node.href) {
+				list.appendChild(el("dt", null, "打开"));
+				var cell = el("dd");
+				var link = el("a", null, node.href_text || "打开这个文件");
+				link.href = node.href;
+				cell.appendChild(link);
+				list.appendChild(cell);
+			}
+			info.replaceChildren(heading, list);
+			// 图很高时（尤其是手机竖排），解释框可能完全在屏幕外：只在这种情况下滚过去，避免桌面上来回跳。
+			var box = info.getBoundingClientRect();
+			if (box.top > window.innerHeight || box.bottom < 0) info.scrollIntoView({block: "nearest", behavior: "smooth"});
+		}
+
+		function chooseRoute(index) {
+			var route = spec.routes[index];
+			routeButtons.forEach(function (button, i) { button.setAttribute("aria-pressed", String(i === index)); });
+			var positions = {};
+			(route.order || []).forEach(function (key, i) {
+				(positions[key] = positions[key] || []).push(i + 1);
+			});
+			Object.keys(items).forEach(function (key) {
+				var item = items[key];
+				var inRoute = !route.order || positions[key];
+				item.button.classList.toggle("fm-dim", !inRoute);
+				item.button.setAttribute("aria-pressed", "false");
+				item.order.hidden = !(route.order && positions[key]);
+				item.order.textContent = positions[key] ? positions[key].join("、") : "";
+			});
+			showRoute(route);
+		}
+
+		spec.routes.forEach(function (route, index) {
+			var button = el("button", null, route.label);
+			button.type = "button";
+			button.addEventListener("click", function () { chooseRoute(index); });
+			routeButtons.push(button);
+			bar.appendChild(button);
+		});
+		chooseRoute(0);
+	}
+
+	var spec = JSON.parse(document.getElementById("filemap-spec").textContent);
+	render(document.getElementById("filemap"), spec);
+})();
+// filemap:end
+</script>
+</body>
+</html>

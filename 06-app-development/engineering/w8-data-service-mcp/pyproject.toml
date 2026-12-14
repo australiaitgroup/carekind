@@ -1,0 +1,24 @@
+# W8 课程练习的项目配置。依赖选择理由见 docs/scope-and-decisions.md §4。
+# 直接依赖在这里精确固定；完整的解析结果（含间接依赖）在 requirements.lock。
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "carekind-w8"
+version = "0.2.0"
+description = "careKind W8 课程练习：合成数据的数据层、service 和 MCP（教学用，不是产品代码）"
+readme = "README.md"
+# 只在 Python 3.12 上解析并验证过依赖锁；其他版本未验证
+requires-python = ">=3.12,<3.13"
+dependencies = [
+	# 官方 MCP Python SDK：2026-10-02 发布的稳定版（非预发布）
+	"mcp==2.3.0",
+	# 下面三项与 W7 requirements.txt 和 index.v2 清单记录的版本一致，不能单独升级，否则问题向量与已建索引可能不在同一空间
+	"sentence-transformers==5.1.2",
+	"transformers==4.57.6",
+	"torch==2.8.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/carekind_w8"]

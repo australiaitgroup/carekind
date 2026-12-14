@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 10 步 · createProgressNoteDraft 业务服务</title>
+<style>
+__STYLE__
+	/* ---- 第 10 步页面专用（其余沿用第 06 步的 s6-* 组件；s8-* 与第 08 步页面同样的写法） ---- */
+	.s8-label { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.85rem; border: 1px solid var(--line); margin-right: 6px; }
+	.s8-label.check { background: #eef1ff; border-color: #9aa7e0; color: #303f8f; }
+	.s8-label.fault { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.s8-label.test { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s8-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+	.s8-goal { margin: 4px 0 8px; }
+	.s8-does { margin: 2px 0 10px; padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	.s8-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.s8-judge li { margin: 6px 0; }
+	.s8-judge .see { display: block; font-weight: 600; }
+	.s8-judge .means { display: block; }
+	.s8-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed var(--pass-line); }
+	.s9-readonly { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--pass-line); background: var(--pass-bg); overflow-wrap: anywhere; }
+	.s9-chain { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; counter-reset: stage; }
+	.s9-chain .stage { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; }
+	.s9-chain .stage strong { display: block; }
+	.s9-chain .stage strong::before { counter-increment: stage; content: counter(stage) " · "; color: var(--muted); }
+	.s9-chain .stage span { color: var(--muted); font-size: 0.92rem; }
+	#role-table, #relation-table, #stage-table { min-width: 620px; }
+	#role-table td:first-child, #relation-table td:first-child, #stage-table td:first-child { min-width: 150px; }
+	#test-table10 { min-width: 760px; }
+	#test-table10 td:first-child { min-width: 240px; }
+	#test-table10 td:nth-child(3) { white-space: nowrap; }
+	#file-table, #file-role-table { min-width: 680px; }
+	#file-table td:first-child, #file-role-table td:first-child { min-width: 260px; }
+	#demo-parts-table td:first-child { min-width: 220px; }
+	pre.s6-out { max-height: 32rem; overflow: auto; }
+	#split-table, #concept-table, #key-table, #case-table, #outcome-table { min-width: 680px; }
+	#split-table td:first-child, #concept-table td:first-child, #key-table td:first-child, #case-table td:first-child, #outcome-table td:first-child { min-width: 140px; }
+	#key-table td, #case-table td, #outcome-table td, #split-table td { min-width: 130px; }
+	#concept-note, #race-note, #reuse-note { margin-top: 12px; }
+	.s10-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+	.s10-values div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #fff; overflow-wrap: anywhere; }
+	.s10-values strong { display: block; }
+	.s10-values code { font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<p class="muted">careKind · W8 Data Service + MCP 课程练习 · 第 10 步</p>
+	<h1>createProgressNoteDraft 业务服务</h1>
+	<p class="lead">第 06 步证明<strong>存储能正确保存</strong>：四类记录要么全写进去，要么一条都不留。第 10 步的 service 先判断<strong>这次能不能创建</strong>，再把<strong>完整的一次保存</strong>组织好：根据一份已确认的转录版本，创建一份待人工审核的本地教学草稿。</p>
+	<p class="disclaimer"><strong>只创建待人工审核的草稿（status=draft、review_required=true）。</strong>不确认、不发布、不完成任务、不改转录，也不写入任何真实护理系统；正文用固定模板生成，不调用任何模型。本步没有接 MCP：演示经组装入口在本机直接调用。<code>--principal</code> 仍是本地教学身份注入，不是登录。页面里的结果是实际运行输出的<strong>静态快照</strong>：浏览器不能执行 Python。</p>
+	<div class="snapshot"><strong>检查快照（__TIME__，课程维护人的电脑）：</strong><span id="snap-text"></span></div>
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识几个词</a></li>
+			<li><a href="#split"><span class="num">2</span>存储负责什么，service 负责什么</a></li>
+			<li><a href="#flow"><span class="num">3</span>一次创建经过哪些环节</a></li>
+			<li><a href="#concepts"><span class="num">4</span>三组容易混的概念</a></li>
+			<li><a href="#cases"><span class="num">5</span>首次创建、重放、冲突</a></li>
+			<li><a href="#commit"><span class="num">6</span>四类记录一起提交或一起撤销</a></li>
+			<li><a href="#code"><span class="num">7</span>核心文件在链上的位置</a></li>
+			<li><a href="#tests"><span class="num">8</span>测试</a></li>
+			<li><a href="#demo"><span class="num">9</span>课堂演示</a></li>
+			<li><a href="#boundary"><span class="num">10</span>做了什么、没验证什么、留给后面</a></li>
+			<li><a href="#files"><span class="num">11</span>本步文件</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 11 节 →</a></p>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-h">
+	<h2 id="words-h">1. 先认识几个词</h2>
+	<p class="section-intro">每个词给一个生活里的比方，再给一个本课的例子。</p>
+	<div class="grid3" id="word-list"></div>
+</section>
+
+<section id="split" aria-labelledby="split-h">
+	<h2 id="split-h">2. 存储负责什么，service 负责什么</h2>
+	<p class="plain"><strong>这一节回答：</strong>第 06 步已经能把草稿存进 SQLite，为什么还要第 10 步？</p>
+	<div class="table-wrap"><table id="split-table"><thead><tr><th scope="col"></th><th scope="col">第 06 步 存储（SqliteDraftStore）</th><th scope="col">第 10 步 service（CreateDraftService）</th></tr></thead><tbody id="split-rows"></tbody></table></div>
+</section>
+
+<section id="flow" aria-labelledby="flow-h">
+	<h2 id="flow-h">3. 一次创建经过哪些环节</h2>
+	<p class="plain"><strong>这一节回答：</strong>从老师敲下命令，到屏幕上出现 draft_id，中间按什么顺序检查、生成、保存？</p>
+	<div class="s9-chain" aria-label="创建顺序" id="flow-chain"></div>
+	<p class="s9-readonly" id="order-note"></p>
+	<h3>对照一次真实创建（演示 1 的实际输出）</h3>
+	<pre class="s6-out" id="chain-out"></pre>
+</section>
+
+<section id="concepts" aria-labelledby="concepts-h">
+	<h2 id="concepts-h">4. 三组容易混的概念</h2>
+	<p class="plain"><strong>这一节回答：</strong>已确认的转录怎样变成草稿？转录版本和草稿版本有什么不同？key、指纹、正文哈希各管什么？</p>
+	<h3>4.1 一份已确认的转录怎样变成草稿</h3>
+	<div class="table-wrap"><table id="concept-table"><thead><tr><th scope="col">转录（fixtures，只读）</th><th scope="col">草稿（SQLite，新写入）</th></tr></thead><tbody id="concept-rows"></tbody></table></div>
+	<p id="concept-note"></p>
+	<details class="block" open><summary>演示库里存下的正文（版本 1，原样）</summary><pre class="s6-out" id="stored-body"></pre></details>
+	<h3>4.2 转录版本 vs 草稿版本</h3>
+	<ul class="s6-flow" id="version-list"></ul>
+	<h3>4.3 key、指纹、正文哈希</h3>
+	<div class="table-wrap"><table id="key-table"><thead><tr><th scope="col"></th><th scope="col">是什么</th><th scope="col">谁给 / 怎么算</th><th scope="col">用来做什么</th></tr></thead><tbody id="key-rows"></tbody></table></div>
+	<p class="muted">演示库里的实际值（只读读回）：</p>
+	<div class="s10-values" id="key-values"></div>
+</section>
+
+<section id="cases" aria-labelledby="cases-h">
+	<h2 id="cases-h">5. 首次创建、重放、冲突</h2>
+	<p class="plain"><strong>这一节回答：</strong>同一个 key 再来一次，什么时候返回原来的草稿，什么时候报冲突？两个调用同时提交会怎样？</p>
+	<div class="table-wrap"><table id="case-table"><thead><tr><th scope="col">情况</th><th scope="col">判断依据</th><th scope="col">结果</th><th scope="col">新增业务记录</th><th scope="col">审计</th></tr></thead><tbody id="case-rows"></tbody></table></div>
+	<p id="race-note"></p>
+	<div class="s6-toolbar" role="group" aria-label="选择情况" id="case-buttons"></div>
+	<pre class="s6-out" id="case-out"></pre>
+</section>
+
+<section id="commit" aria-labelledby="commit-h">
+	<h2 id="commit-h">6. 四类记录一起提交或一起撤销</h2>
+	<p class="plain"><strong>这一节回答：</strong>成功时保存哪四类记录？哪一步出错会怎样？成功、拒绝、故障各在数据库里留下什么？</p>
+	<ol class="s6-flow" id="four-list"></ol>
+	<div class="table-wrap"><table id="outcome-table"><thead><tr><th scope="col">结果</th><th scope="col">例子</th><th scope="col">Draft / 版本 / 防重复提交记录</th><th scope="col">审计</th></tr></thead><tbody id="outcome-rows"></tbody></table></div>
+	<div class="s8-two">
+		<div class="s6-card"><h3>只暂存，最后一起提交：<code>_stage</code></h3><pre class="s6-code" id="code-stage"></pre></div>
+		<div class="s6-card"><h3>故障演示的实际输出（成功审计写不进去）</h3><pre class="s6-out" id="fault-out"></pre></div>
+	</div>
+</section>
+
+<section id="code" aria-labelledby="code-h">
+	<h2 id="code-h">7. 核心文件在链上的位置</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个文件负责链上的哪一段？哪些是本步新写的，哪些是复用前几步的？</p>
+	<div class="table-wrap"><table id="file-role-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th></tr></thead><tbody id="file-role-rows"></tbody></table></div>
+	<p id="reuse-note"></p>
+	<div class="s8-two">
+		<div class="s6-card"><h3>检查顺序：<code>create_progress_note_draft</code> 和 <code>_create_in</code></h3><pre class="s6-code" id="code-service"></pre></div>
+		<div class="s6-card"><h3>组装入口：<code>wiring.build_draft_session</code></h3><pre class="s6-code" id="code-wiring"></pre></div>
+	</div>
+	<p class="s9-readonly" id="snapshot-limit"></p>
+</section>
+
+<section id="tests" aria-labelledby="tests-h">
+	<h2 id="tests-h">8. 测试</h2>
+	<p class="plain"><strong>这一节回答：</strong>怎么知道它是对的？多数测试用内存实现和固定时钟；真实 JSON + 临时 SQLite 的集成测试另外覆盖新进程读回、重启后重放、真实故障回滚，以及两个连接、两个进程同时提交同一个 key。</p>
+	<div class="table-wrap"><table id="test-table10"><thead><tr><th scope="col">测试文件</th><th scope="col">检查什么</th><th scope="col">数量</th><th scope="col">用什么</th></tr></thead><tbody id="test-rows"></tbody></table></div>
+	<p id="test-total"></p>
+</section>
+
+<section id="demo" aria-labelledby="demo-h">
+	<h2 id="demo-h">9. 课堂演示：运行命令、看哪里、怎样判断</h2>
+	<p class="plain"><strong>这一节回答：</strong>老师在自己电脑上怎么演示？每个命令后面是课程维护人实际运行的输出（本机路径换成了 <code>&lt;W8&gt;</code>）。<strong>按钮只复制命令，不会执行。</strong></p>
+	<p class="muted">前提：已经按第 02 步建好 W8 的 <code>.venv</code>。命令与 <a href="../README.md">W8 README</a>「运行第 10 步」一致。不加载任何模型。</p>
+	<h3>先认识命令的各个部分</h3>
+	<div class="table-wrap"><table id="demo-parts-table"><thead><tr><th scope="col">命令里的部分</th><th scope="col">意思</th></tr></thead><tbody id="demo-parts"></tbody></table></div>
+	<div id="demo-list"></div>
+</section>
+
+<section id="boundary" aria-labelledby="boundary-h">
+	<h2 id="boundary-h">10. 已完成、未验证、留给后面</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="status s-pass">已完成</span></h3><ul class="s6-flow" id="done-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">未验证</span></h3><ul class="s6-flow" id="unverified-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-later">后续</span></h3><ul class="s6-flow" id="later-list"></ul></div>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-h">
+	<h2 id="files-h">11. 本步生成了什么文件</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个新文件做什么？先看表格，再用文件图按线索看它们怎么配合。路径都相对 W8 目录。</p>
+	<div class="table-wrap"><table id="file-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+	<div class="fm" id="filemap"></div>
+	<div class="next"><strong>下一步：</strong>把四个 service 通过 MCP 暴露成工具。本步没有提前实现；人工审核、确认、发布也不在这里做。</div>
+</section>
+
+<footer>
+	<p>来源：<a href="create-draft-service.md">create-draft-service.md</a> 和 <code>src/carekind_w8/services/create_draft.py</code>、<code>draft_body.py</code>、<code>src/carekind_w8/wiring.py</code>、<code>src/carekind_w8/cli/draft_demo.py</code>、<code>tests/drafts/</code>。页面里的输出、测试数量和代码片段由 <code>docs/page-build/build10.py</code> 从实际运行结果和源码生成后嵌入，不会自动同步；代码改了要重新运行 <code>capture10.sh</code> 和 <code>build10.py</code>。</p>
+	<p id="browser-note"></p>
+	<p>其他步骤：<a href="1%20data-inventory.html">第 01 步 盘点</a> · <a href="2%20scope-and-decisions.html">第 02 步 边界</a> · <a href="3%20fixtures-guide.html">第 03 步 合成数据</a> · <a href="4%20contracts.html">第 04 步 调用约定</a> · <a href="5%20repository-contracts.html">第 05 步 数据访问接口</a> · <a href="6%20storage-adapters.html">第 06 步 JSON 和 SQLite</a> · <a href="7%20w7-policy-bridge.html">第 07 步 W7 政策检索</a> · <a href="8%20permission-matrix.html">第 08 步 权限和审计</a> · <a href="9%20read-services.html">← 上一步：第 09 步 三个只读 service</a> · <a href="W8_map.html">W8 全景图</a> · <a href="../README.md">W8 README</a></p>
+</footer>
+</main>
+<script type="application/json" id="page-data">
+__DATA__
+</script>
+<script type="application/json" id="filemap-spec">
+__SPEC__
+</script>
+<script>
+__PAGE_JS__
+</script>
+<script>
+__FILEMAP_JS__</script>
+</body>
+</html>

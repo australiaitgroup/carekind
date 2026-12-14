@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 08 步 · 共用的权限和审计规则</title>
+<style>
+__STYLE__
+	/* ---- 第 08 步页面专用（其余沿用第 06 步的 s6-* 组件） ---- */
+	.s8-label { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.85rem; border: 1px solid var(--line); margin-right: 6px; }
+	.s8-label.check { background: #eef1ff; border-color: #9aa7e0; color: #303f8f; }
+	.s8-label.fault { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.s8-label.test { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s8-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+	.s8-change { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.s8-change .s6-card.before { background: #f4f4f4; }
+	.s8-change .s6-card.after { background: var(--pass-bg); border-color: var(--pass-line); }
+	pre.s8-json { background: #fbfbf8; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.95rem; }
+	.s8-steps li { margin: 8px 0; }
+	.s8-steps .from { display: block; color: var(--muted); font-size: 0.92rem; }
+	.s8-result { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--pass-line); background: var(--pass-bg); overflow-wrap: anywhere; }
+	.s8-result.none { border-color: var(--warn-line); background: var(--warn-bg); }
+	#matrix-table, #layer-table, #outcome-table, #state-table, #fail-table { min-width: 640px; }
+	#matrix-table td:first-child, #outcome-table td:first-child { min-width: 180px; }
+	#matrix-table td:nth-child(2), #matrix-table td:nth-child(3) { white-space: nowrap; }
+	#fail-table { min-width: 860px; }
+	#fail-table td { min-width: 150px; }
+	#test-table8 { min-width: 640px; }
+	#test-table8 td:first-child { min-width: 230px; }
+	#test-table8 td:nth-child(3) { white-space: nowrap; }
+	#file-table { min-width: 760px; }
+	#file-table td:first-child { min-width: 250px; }
+	#demo-parts-table td:first-child { min-width: 220px; }
+	.s8-goal { margin: 4px 0 8px; }
+	.s8-does { margin: 2px 0 10px; padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	.s8-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.s8-judge li { margin: 6px 0; }
+	.s8-judge .see { display: block; font-weight: 600; }
+	.s8-judge .means { display: block; }
+	.s8-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed var(--pass-line); }
+	.s6-chain .box.computed { border-style: solid; border-width: 2px; border-color: var(--pass-line); background: var(--pass-bg); }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<p class="muted">careKind · W8 Data Service + MCP 课程练习 · 第 08 步</p>
+	<h1>共用的权限和审计规则</h1>
+	<p class="lead">从<strong>受控入口指定的 principal_id</strong>出发，读取真实的人员资料和班次分配，算出这个人的身份、角色允许的操作和数据范围；再加上统一的对象检查、来源检查和审计规则。第 09、10 步的 service 会直接复用这些规则。</p>
+	<p class="disclaimer"><strong>这是本地教学用的可信身份注入方式，不代表已经实现登录认证或生产身份系统。</strong>principal_id 只能来自老师的启动参数（演示里的 <code>--principal</code>）或受控配置，普通请求不能提交身份或角色。本页的演示都是<strong>权限 / 规则检查演示</strong>：三个只读 service（第 09 步）和创建 Draft service（第 10 步）<strong>还没有实现</strong>。页面里的结果是实际运行输出的<strong>静态快照</strong>：浏览器不能执行 Python。</p>
+	<div class="snapshot"><strong>检查快照（__TIME__，课程维护人的电脑）：</strong><span id="snap-text"></span></div>
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识几个词</a></li>
+			<li><a href="#flow"><span class="num">2</span>从 principal_id 到审计</a></li>
+			<li><a href="#scope"><span class="num">3</span>范围怎样从 JSON 算出来</a></li>
+			<li><a href="#matrix"><span class="num">4</span>权限矩阵和两层判断</a></li>
+			<li><a href="#confirm"><span class="num">5</span>为什么当前版本要单独确认</a></li>
+			<li><a href="#audit"><span class="num">6</span>权限通过 ≠ 业务成功 ≠ 审计</a></li>
+			<li><a href="#tests"><span class="num">7</span>测试</a></li>
+			<li><a href="#demo"><span class="num">8</span>课堂演示</a></li>
+			<li><a href="#boundary"><span class="num">9</span>做了什么、留给后面</a></li>
+			<li><a href="#files"><span class="num">10</span>本步文件</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 10 节 →</a></p>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-h">
+	<h2 id="words-h">1. 先认识几个词</h2>
+	<p class="section-intro">每个词给一个生活里的比方，再给一个本课的例子。</p>
+	<div class="grid3" id="word-list"></div>
+</section>
+
+<section id="flow" aria-labelledby="flow-h">
+	<h2 id="flow-h">2. 从 principal_id 到审计记录</h2>
+	<p class="plain"><strong>这一节回答：</strong>一次调用进来，"能不能做"是按什么顺序判断的？任何一步不通过，后面的步骤都不做，直接记审计、报错。</p>
+	<div class="s6-chain" aria-label="判断顺序" id="flow-chain"></div>
+	<h3>和第 05、06 步相比，变的是什么</h3>
+	<div class="s8-change">
+		<div class="s6-card before"><h3>第 05、06 步：范围是手写的</h3><pre class="s6-code" id="flow-before"></pre><p class="muted" id="flow-before-note"></p></div>
+		<div class="s6-card after"><h3>第 08 步：范围是算出来的</h3><pre class="s6-code" id="flow-after"></pre><p class="muted" id="flow-after-note"></p></div>
+	</div>
+</section>
+
+<section id="scope" aria-labelledby="scope-h">
+	<h2 id="scope-h">3. 范围怎样从 JSON 算出来</h2>
+	<p class="plain"><strong>这一节回答：</strong>选一个人，看程序依次读哪几个文件、核对什么、最后得到什么范围。下面的 JSON 是 <code>fixtures/</code> 原文的摘录。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择身份" id="scope-buttons"></div>
+	<div class="s8-two">
+		<div class="s6-card"><h3>principals.json 里这个人</h3><pre class="s8-json" id="scope-principal"></pre>
+			<h3>shifts.json 里这个班次的 assignments</h3><pre class="s8-json" id="scope-shift"></pre></div>
+		<div class="s6-card"><h3>依次核对</h3><ol class="s6-flow s8-steps" id="scope-steps"></ol><p class="s8-result" id="scope-result"></p></div>
+	</div>
+	<details class="block"><summary>看计算范围的代码（<code>access/identity.py</code> 的 <code>staff_assignments</code>）</summary><pre class="s6-code" id="code-identity"></pre></details>
+	<h3>数据对不上时：入口失败，不给默认权限</h3>
+	<ul class="s6-flow" id="scope-broken"></ul>
+</section>
+
+<section id="matrix" aria-labelledby="matrix-h">
+	<h2 id="matrix-h">4. 权限矩阵和两层判断</h2>
+	<p class="plain"><strong>这一节回答：</strong>staff 和 family 各能做什么？"不能做"为什么有两种错误代码？</p>
+	<div class="table-wrap"><table id="matrix-table"><thead><tr><th scope="col">操作</th><th scope="col">staff</th><th scope="col">family</th><th scope="col">对象还要满足</th></tr></thead><tbody id="matrix-rows"></tbody></table></div>
+	<h3>两层判断</h3>
+	<div class="table-wrap"><table id="layer-table"><thead><tr><th scope="col"></th><th scope="col">第一层：角色</th><th scope="col">第二层：具体对象</th></tr></thead><tbody id="layer-rows"></tbody></table></div>
+	<h3>实际输出：不存在和不可见，对外一字不差</h3>
+	<div class="s8-two">
+		<div class="s6-card"><h3>STAFF-A1 读 RES-A03（同机构，但没分给 STAFF-A1）</h3><pre class="s6-out" id="out-a03"></pre></div>
+		<div class="s6-card"><h3>STAFF-A1 读 RES-A99（不存在）</h3><pre class="s6-out" id="out-a99"></pre></div>
+	</div>
+	<p id="same-check"></p>
+	<details class="block"><summary>看 FAMILY-A01 读 RES-A01（第一层拒绝）的实际输出</summary><pre class="s6-out" id="out-family"></pre></details>
+	<p class="muted" id="policy-note"></p>
+</section>
+
+<section id="confirm" aria-labelledby="confirm-h">
+	<h2 id="confirm-h">5. 创建 Draft 前的检查：为什么当前版本要单独确认</h2>
+	<p class="plain"><strong>这一节回答：</strong>TR-A03 的 v1 已经确认过，为什么还是不能用？检查顺序为什么是"先可见性、后版本和确认"？本节只是<span class="s8-label check">规则检查</span>，没有创建 Draft。</p>
+	<ol class="s6-flow" id="confirm-order"></ol>
+	<div class="table-wrap"><table id="state-table"><thead><tr><th scope="col">转录</th><th scope="col">当前版本</th><th scope="col">确认记录</th><th scope="col">状态</th><th scope="col">检查结果</th></tr></thead><tbody id="state-rows"></tbody></table></div>
+	<p id="confirm-why"></p>
+	<p class="muted" id="confirm-limit"></p>
+</section>
+
+<section id="audit" aria-labelledby="audit-h">
+	<h2 id="audit-h">6. 权限通过 ≠ 业务成功 ≠ 审计</h2>
+	<p class="plain"><strong>这一节回答：</strong>审计里的 allowed 到底表示什么？审计自己写不进去时怎么办？</p>
+	<ul class="s6-flow" id="three-things"></ul>
+	<div class="table-wrap"><table id="outcome-table"><thead><tr><th scope="col">outcome</th><th scope="col">含义</th><th scope="col">什么时候写</th><th scope="col">写到哪</th></tr></thead><tbody id="outcome-rows"></tbody></table></div>
+	<p id="audit-fields"></p>
+	<h3>审计写不进去 <span class="s8-label fault">故障演示</span></h3>
+	<div class="table-wrap"><table id="fail-table"><thead><tr><th scope="col">情况</th><th scope="col">对外</th><th scope="col">内部</th><th scope="col">数据</th></tr></thead><tbody id="fail-rows"></tbody></table></div>
+	<div class="s8-two">
+		<div class="s6-card"><h3>读取已取到，但 allowed 审计写失败</h3><pre class="s6-out" id="out-fault-allowed"></pre></div>
+		<div class="s6-card"><h3>原本就被拒绝，拒绝审计也写失败</h3><pre class="s6-out" id="out-fault-denied"></pre></div>
+	</div>
+</section>
+
+<section id="tests" aria-labelledby="tests-h">
+	<h2 id="tests-h">7. 测试</h2>
+	<p class="plain"><strong>这一节回答：</strong>怎么知道这些规则是对的？规则测试只用内存数据和固定时钟；少量集成测试读真实 JSON、写临时 SQLite。<strong>没有用真实向量检索代替权限测试。</strong></p>
+	<div class="table-wrap"><table id="test-table8"><thead><tr><th scope="col">测试文件</th><th scope="col">检查什么</th><th scope="col">数量</th><th scope="col">结果</th></tr></thead><tbody id="test-rows"></tbody></table></div>
+	<p id="test-total"></p>
+</section>
+
+<section id="demo" aria-labelledby="demo-h">
+	<h2 id="demo-h">8. 课堂演示：运行命令、看哪里、怎样判断</h2>
+	<p class="plain"><strong>这一节回答：</strong>老师在自己电脑上怎么演示？每个命令后面是课程维护人实际运行的输出（本机路径换成了 <code>&lt;W8&gt;</code>）。<strong>按钮只复制命令，不会执行。</strong></p>
+	<p class="muted">前提：已经按第 02 步建好 W8 的 <code>.venv</code>。本步不加载向量模型。命令与 <a href="../README.md">W8 README</a>「运行第 08 步」一致。</p>
+	<h3>先认识命令的各个部分</h3>
+	<div class="table-wrap"><table id="demo-parts-table"><thead><tr><th scope="col">命令里的部分</th><th scope="col">意思</th></tr></thead><tbody id="demo-parts"></tbody></table></div>
+	<div id="demo-list"></div>
+</section>
+
+<section id="boundary" aria-labelledby="boundary-h">
+	<h2 id="boundary-h">9. 已完成、留给第 09 步、留给第 10 步</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="status s-pass">已完成</span></h3><ul class="s6-flow" id="done-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-later">第 09 步</span></h3><ul class="s6-flow" id="later9-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-later">第 10 步</span></h3><ul class="s6-flow" id="later10-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">限制 / 未验证</span></h3><ul class="s6-flow" id="limit-list"></ul></div>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-h">
+	<h2 id="files-h">10. 本步生成了什么文件</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个新文件做什么、和谁配合？先看表格，再用文件图按线索看它们怎么配合。路径都相对 W8 目录。</p>
+	<div class="table-wrap"><table id="file-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th><th scope="col">与谁配合</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+	<div class="fm" id="filemap"></div>
+	<div class="next"><strong>下一步（第 09 步）：</strong>三个只读 service：读住户、读任务、搜政策。它们复用本步的可信身份、<code>run_audited_read</code> 和审计规则。本步没有提前实现；第 09 步完成后见 <a href="9%20read-services.html">9 read-services.html</a>。</div>
+</section>
+
+<footer>
+	<p>来源：<a href="permission-matrix.md">permission-matrix.md</a> 和 <code>src/carekind_w8/access/</code>、<code>src/carekind_w8/cli/access_demo.py</code>、<code>tests/access/</code>。页面里的输出、测试数量和代码片段由 <code>docs/page-build/build8.py</code> 从实际运行结果和源码生成后嵌入，不会自动同步；代码改了要重新运行 <code>capture8.sh</code> 和 <code>build8.py</code>。</p>
+	<p id="browser-note"></p>
+	<p>其他步骤：<a href="1%20data-inventory.html">第 01 步 盘点</a> · <a href="2%20scope-and-decisions.html">第 02 步 边界</a> · <a href="3%20fixtures-guide.html">第 03 步 合成数据</a> · <a href="4%20contracts.html">第 04 步 调用约定</a> · <a href="5%20repository-contracts.html">第 05 步 数据访问接口</a> · <a href="6%20storage-adapters.html">第 06 步 JSON 和 SQLite</a> · <a href="7%20w7-policy-bridge.html">← 上一步：第 07 步 W7 政策检索</a> · <a href="9%20read-services.html">下一步：第 09 步 三个只读 service →</a> · <a href="W8_map.html">W8 全景图</a> · <a href="../README.md">W8 README</a></p>
+</footer>
+</main>
+<script type="application/json" id="page-data">
+__DATA__
+</script>
+<script type="application/json" id="filemap-spec">
+__SPEC__
+</script>
+<script>
+__PAGE_JS__
+</script>
+<script>
+__FILEMAP_JS__</script>
+</body>
+</html>

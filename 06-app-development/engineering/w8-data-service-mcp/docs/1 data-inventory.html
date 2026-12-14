@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 数据盘点：现在有什么，W8 从哪里起步</title>
+<style>
+	:root {
+		--ink: #1f2933;
+		--muted: #52606d;
+		--line: #d9e2ec;
+		--bg: #f7f9fb;
+		--card: #ffffff;
+		--accent: #2759a8;
+		--have-bg: #e3f4ea; --have-ink: #1d6b3c; --have-line: #8fcfa8;
+		--partial-bg: #fff4dc; --partial-ink: #85560b; --partial-line: #f0c46b;
+		--design-bg: #e8effa; --design-ink: #24508f; --design-line: #9fb9e3;
+		--none-bg: #f1f1f3; --none-ink: #4a4a55; --none-line: #b8b8c2;
+		--tbd-bg: #f3eafb; --tbd-ink: #6a3291; --tbd-line: #c9a6e6;
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; font-size: 17px; }
+	body {
+		margin: 0;
+		font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+		font-size: 1rem;
+		line-height: 1.7;
+		color: var(--ink);
+		background: var(--bg);
+		overflow-x: hidden;
+	}
+	main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+	h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 12px; }
+	h2 { font-size: 1.5rem; margin: 56px 0 8px; padding-top: 8px; border-top: 3px solid var(--line); }
+	h3 { font-size: 1.15rem; margin: 0 0 6px; }
+	h4 { font-size: 1rem; margin: 18px 0 6px; color: var(--muted); }
+	p { margin: 0 0 12px; }
+	a { color: var(--accent); }
+	code, .path {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 0.95em;
+		background: #eef2f6;
+		padding: 1px 5px;
+		border-radius: 4px;
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+	.lead { font-size: 1.12rem; }
+	.section-intro { color: var(--muted); margin-bottom: 20px; }
+	.term { border-bottom: 1px dashed var(--muted); }
+	.term-note { color: var(--muted); font-size: 0.95em; }
+
+	/* 顶部 */
+	.snapshot {
+		background: #fffdf5;
+		border: 1px solid #ecdfb4;
+		border-left: 6px solid #d9a826;
+		border-radius: 8px;
+		padding: 14px 18px;
+		margin: 20px 0;
+	}
+	.snapshot strong { color: #6b4f00; }
+	.guide {
+		display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 16px 0 0;
+		counter-reset: step;
+	}
+	.guide li { flex: 1 1 220px; }
+	.guide a {
+		display: block; height: 100%;
+		background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+		padding: 12px 14px; text-decoration: none; color: var(--ink);
+	}
+	.guide a:hover, .guide a:focus-visible { border-color: var(--accent); }
+	.guide .num {
+		display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center;
+		border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-right: 8px;
+	}
+	.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.95rem; }
+
+	/* 状态标签：文字 + 符号 + 颜色 */
+	.status {
+		display: inline-flex; align-items: center; gap: 6px;
+		border: 1px solid; border-radius: 999px; padding: 1px 12px;
+		font-size: 0.95rem; font-weight: 600; white-space: normal;
+	}
+	.status::before { font-weight: 700; }
+	.s-have { background: var(--have-bg); color: var(--have-ink); border-color: var(--have-line); }
+	.s-have::before { content: "●"; }
+	.s-partial { background: var(--partial-bg); color: var(--partial-ink); border-color: var(--partial-line); }
+	.s-partial::before { content: "◐"; }
+	.s-design { background: var(--design-bg); color: var(--design-ink); border-color: var(--design-line); }
+	.s-design::before { content: "○"; }
+	.s-none { background: var(--none-bg); color: var(--none-ink); border-color: var(--none-line); }
+	.s-none::before { content: "✕"; }
+	.s-tbd { background: var(--tbd-bg); color: var(--tbd-ink); border-color: var(--tbd-line); }
+	.s-tbd::before { content: "?"; }
+
+	/* 工具条 */
+	.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+	button {
+		font: inherit; font-size: 0.95rem; cursor: pointer;
+		border: 1px solid var(--accent); color: var(--accent); background: #fff;
+		border-radius: 8px; padding: 6px 14px;
+	}
+	button:hover { background: #eef3fb; }
+	button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+
+	/* 卡片 */
+	.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+	.card {
+		background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+		padding: 18px 20px; display: flex; flex-direction: column; min-width: 0;
+	}
+	.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+	.card-head .en { color: var(--muted); font-size: 0.95rem; }
+	.card .plain { color: var(--muted); margin: 4px 0 12px; }
+	.status-rows { display: grid; gap: 6px; margin-bottom: 12px; }
+	.status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+	.status-row .who { font-weight: 600; min-width: 4.5em; }
+	.kv { margin: 0 0 10px; }
+	.kv dt { font-weight: 700; font-size: 0.95rem; }
+	.kv dd { margin: 0 0 8px; }
+	details.more { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
+	details.more > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+	details.more dl { margin: 10px 0 0; }
+	details.more dt { font-weight: 700; margin-top: 10px; }
+	details.more dd { margin: 2px 0 0; }
+	details.more ul { margin: 4px 0 0; padding-left: 1.2em; }
+
+	/* 路径 + 复制 */
+	.pathline { display: inline; }
+	.copy {
+		font-size: 0.85rem; padding: 0 8px; margin-left: 4px; border-radius: 6px; vertical-align: 1px;
+	}
+	.copy.done { background: var(--have-bg); color: var(--have-ink); border-color: var(--have-line); }
+
+	/* 数据链 */
+	.chain-wrap { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 26px; }
+	.chain-wrap.proposed { background: repeating-linear-gradient(135deg, #fff, #fff 14px, #faf7fd 14px, #faf7fd 28px); border: 2px dashed var(--tbd-line); }
+	.proposed-banner {
+		display: inline-block; background: var(--tbd-bg); color: var(--tbd-ink); border: 1px solid var(--tbd-line);
+		border-radius: 6px; padding: 2px 12px; font-weight: 700; margin-bottom: 10px;
+	}
+	.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; list-style: none; padding: 0; margin: 14px 0; }
+	.chain li { display: flex; align-items: center; gap: 8px; flex: 1 1 170px; min-width: 0; }
+	.chain li:not(:last-child)::after { content: "→"; font-size: 1.6rem; color: var(--muted); flex: 0 0 auto; }
+	.node {
+		flex: 1 1 auto; min-width: 0; text-align: left; height: 100%;
+		border: 2px solid var(--have-line); background: var(--have-bg); color: var(--ink);
+		border-radius: 10px; padding: 10px 12px; line-height: 1.45;
+	}
+	.node .n-title { display: block; font-weight: 700; font-size: 1.02rem; }
+	.node .n-sub { display: block; font-size: 0.95rem; color: var(--muted); }
+	.node .n-flag { display: block; font-size: 0.95rem; font-weight: 600; margin-top: 4px; }
+	.node[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+	.node.proposed { border-style: dashed; border-color: var(--tbd-line); background: #fff; }
+	.node.proposed.unclear { border-color: #c98a00; background: #fffaf0; }
+	.node.have .n-flag { color: var(--have-ink); }
+	.node.proposed .n-flag { color: var(--tbd-ink); }
+	.node.unclear .n-flag { color: var(--partial-ink); }
+	.node-panel { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; }
+	.node-panel h3 { margin-bottom: 10px; }
+	.node-panel dl { margin: 0; }
+	.node-panel dt { font-weight: 700; margin-top: 10px; }
+	.node-panel dd { margin: 2px 0 0; }
+	.node-panel ul { margin: 2px 0 0; padding-left: 1.2em; }
+	.hint { color: var(--muted); font-size: 0.95rem; }
+	.outside {
+		margin-top: 12px; padding: 10px 14px; border: 1px dashed var(--none-line); border-radius: 8px;
+		background: var(--none-bg); color: var(--none-ink); font-size: 0.95rem;
+	}
+	.print-all { display: none; }
+
+	/* 表格（只用于窄而短的表） */
+	.tbl { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 0.95rem; }
+	.tbl th, .tbl td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+	.tbl th { background: #f0f4f8; }
+
+	/* 起步 */
+	.start-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+	.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+	.panel ul { padding-left: 1.2em; margin: 6px 0 0; }
+	.panel li { margin-bottom: 10px; }
+	.panel.reuse { border-top: 6px solid var(--have-line); }
+	.panel.add { border-top: 6px solid var(--design-line); }
+	.panel.ask { border-top: 6px solid var(--tbd-line); }
+	.runtime { margin-top: 22px; background: #fffaf0; border: 1px solid var(--partial-line); border-radius: 12px; padding: 18px 20px; }
+	.runtime h3 { color: var(--partial-ink); }
+	.evidence-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; margin-top: 10px; }
+	.evidence-grid > div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; min-width: 0; }
+	.evidence-grid h4 { margin-top: 0; color: var(--ink); }
+	.evidence-grid ul { padding-left: 1.2em; margin: 0; }
+
+	footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 0.95rem; }
+
+	@media (max-width: 640px) {
+		main { padding: 20px 14px 48px; }
+		h1 { font-size: 1.6rem; }
+		.chain { flex-direction: column; }
+		.chain li { flex-direction: column; align-items: stretch; }
+		.chain li:not(:last-child)::after { content: "↓"; text-align: center; }
+	}
+
+	@media print {
+		body { background: #fff; font-size: 11.5pt; }
+		main { max-width: none; padding: 0; }
+		.toolbar, .copy, .guide, .hint, .node-panel { display: none !important; }
+		.print-all { display: block; }
+		.print-all section { break-inside: avoid; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+		.card, .panel, .chain-wrap, .runtime { break-inside: avoid; }
+		details.more > summary { list-style: none; color: var(--ink); }
+		details.more > summary::-webkit-details-marker { display: none; }
+		h2 { break-after: avoid; }
+		a { color: var(--ink); text-decoration: none; }
+		.status, .node, .proposed-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+	/* 阅读辅助：先认识的词、每节"这一节回答" */
+	.ex-answer { background: #f2f7ff; border: 1px solid #c9daf5; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+	.ex-answer > strong:first-child { color: #24508f; }
+	.ex-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.ex-word { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+	.ex-word h3 { margin: 0; }
+	.ex-word p { margin: 0; }
+	.ex-word .ex-en { color: var(--muted); font-size: 0.95rem; font-weight: 400; }
+	.ex-word .ex-like { background: #fffaf0; border-left: 4px solid #e0b252; padding: 4px 10px; border-radius: 4px; }
+	.ex-word .ex-here { color: var(--muted); font-size: 0.95rem; }
+	@media print { .ex-word { break-inside: avoid; } }
+	/* filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.css） */
+	.fm { margin: 14px 0 6px; }
+	.fm-where { font-size: 15px; color: #4a5d68; margin: 0 0 12px; }
+	.fm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+	.fm-bar-t { font-size: 15px; color: #4a5d68; margin-right: 2px; }
+	.fm-bar button { font: inherit; font-size: 15px; line-height: 1.4; border: 1px solid #c9d6d4; background: #edf3f4; color: #142f40; border-radius: 9px; padding: 6px 14px; cursor: pointer; }
+	.fm-bar button[aria-pressed="true"] { background: #006d62; border-color: #006d62; color: #fff; }
+	.fm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: #4a5d68; margin: 0 0 10px; padding: 0; list-style: none; }
+	.fm-legend i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; border: 2px solid; vertical-align: -3px; margin-right: 6px; }
+	.fm-board { display: grid; align-items: stretch; background: #f6f6f0; border: 1px solid #dfe5e2; border-radius: 14px; padding: 14px; }
+	.fm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.fm-group { display: flex; flex-direction: column; gap: 8px; }
+	.fm-q { font-size: 15px; font-weight: 600; color: #36546a; margin: 2px 2px 0; }
+	.fm-arrow { display: flex; align-items: center; justify-content: center; color: #b8541a; font-size: 24px; font-weight: 700; }
+	.fm-node { position: relative; display: block; width: 100%; text-align: left; font: inherit; color: #142f40; background: #fff; border: 2px solid #dfe5e2; border-radius: 10px; padding: 8px 10px 7px; cursor: pointer; transition: opacity .15s; }
+	.fm-name { display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; padding-right: 44px; }
+	.fm-sub { display: block; font-size: 14px; color: #4a5d68; margin-top: 2px; line-height: 1.45; }
+	.fm-kind { display: inline-block; font-size: 14px; margin-top: 4px; padding: 0 7px; border-radius: 6px; }
+	.fm-ord { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #cc5817; color: #fff; font-size: 14px; line-height: 24px; text-align: center; font-weight: 700; }
+	.fm-ord[hidden] { display: none; }
+	/* 底色用变量，并用 .fm-board 提高优先级：页面原有的 button、button:hover、button[aria-pressed] 规则不能盖掉它 */
+	.k-new { --fm-bg: #fff8ee; --fm-line: #e9a874; } .k-new .fm-kind { background: #fde3c8; color: #8a3a0c; }
+	.k-mod { --fm-bg: #f1faf6; --fm-line: #93cdbd; } .k-mod .fm-kind { background: #d4efe6; color: #0b5a4c; }
+	.k-old { --fm-bg: #f0f2f1; --fm-line: #d0d7d4; } .k-old .fm-kind { background: #e1e6e4; color: #3f525c; }
+	.k-local { --fm-bg: #fbfcfc; --fm-line: #a9b6bd; } .k-local .fm-kind { background: #e7ecef; color: #3f525c; }
+	.k-later { --fm-bg: #f4f8fd; --fm-line: #8fb0d6; } .k-later .fm-kind { background: #dde8f6; color: #24476e; }
+	.fm-board .fm-node, .fm-board .fm-node:hover, .fm-board .fm-node[aria-pressed="true"] { background: var(--fm-bg); border-color: var(--fm-line); color: #142f40; }
+	.fm-board .k-local, .fm-board .k-later { border-style: dashed; }
+	.fm-legend .k-new { border-color: #e9a874; background: #fff8ee; } .fm-legend .k-mod { border-color: #93cdbd; background: #f1faf6; }
+	.fm-legend .k-old { border-color: #b9c3bf; background: #f0f2f1; } .fm-legend .k-local { border-color: #a9b6bd; border-style: dashed; background: #fff; }
+	.fm-legend .k-later { border-color: #8fb0d6; border-style: dashed; background: #f4f8fd; }
+	.fm-node:hover, .fm-node:focus-visible { outline: 3px solid #f0a05a; outline-offset: 1px; }
+	.fm-board .fm-node[aria-pressed="true"] { outline: 3px solid #cc5817; outline-offset: 1px; box-shadow: 0 4px 14px #cc581733; }
+	.fm-node.fm-dim { opacity: .32; }
+	.fm-info { margin-top: 12px; border: 1px solid #e8c9a8; background: #fffaf3; border-radius: 12px; padding: 12px 16px; min-height: 5.5em; }
+	.fm-info h4 { margin: 0 0 6px; font-size: 16px; color: #a74612; overflow-wrap: anywhere; }
+	.fm-info p { margin: 0; }
+	.fm-info dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+	.fm-info dt { color: #4a5d68; font-weight: 600; }
+	.fm-info dd { margin: 0; overflow-wrap: anywhere; }
+	.fm-info code { font-size: 14.5px; }
+	.fm-hint { color: #4a5d68; font-size: 15px; margin-top: 6px !important; }
+	@media (max-width: 760px) {
+		.fm-board { grid-template-columns: minmax(0, 1fr) !important; padding: 10px; }
+		.fm-arrow { transform: rotate(90deg); height: 30px; }
+		.fm-info dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+		.fm-info dd { margin-bottom: 6px; }
+	}
+	@media print { .fm-bar { display: none; } .fm-node.fm-dim { opacity: 1; } }
+	.fm-jump { margin: 14px 0 0; }
+	.fm-jump a { display: block; border: 2px solid #e9a874; background: #fff8ee; color: #142f40; border-radius: 12px; padding: 10px 14px; font-size: 16px; text-decoration: none; }
+	.fm-jump a:hover { background: #fff1df; }
+	.fm-jump-t { display: inline-block; background: #cc5817; color: #fff; border-radius: 8px; padding: 1px 10px; margin-right: 10px; font-weight: 700; }
+	/* filemap:end */
+</style>
+</head>
+<body>
+<main>
+
+<header>
+	<p class="term-note">careKind · W8 课程练习 · 第 01 步 · 阅读版</p>
+	<h1>W8 数据盘点：现在有什么，W8 从哪里起步</h1>
+	<p class="lead">
+		W8 要在 W7 的政策检索（RAG）基础上，为住户、班次、转写、草稿和审计这些<strong>合成数据</strong>建立数据层和服务，再通过 MCP 给 AI 使用。
+		盘点结果：六类数据里，<strong>只有政策这一类有实现</strong>（W7 的语料、切块、索引和检索）；其余五类在仓库里<strong>只有设计文档</strong>，有两个对象在本次检查范围内没有找到，需要先说清楚含义。
+		第 01 步只完成了盘点，<strong>还没有编写任何 W8 程序</strong>。
+	</p>
+	<div class="snapshot" role="note">
+		<strong>这是一次盘点的快照，不是实时检查结果。</strong>
+		盘点日期 12/12/2026，当时的分支 <code>lesson/w7</code>、提交 <code>e093ae8</code>。之后仓库再有变化，这里不会自动更新。
+		内容来源：<a href="data-inventory.md">data-inventory.md</a>（同一目录）。网页是它的阅读版，靠人工同步；两者不一致时以 Markdown 为准。
+		第 02 步（课堂范围、技术和运行环境）见 <a href="2%20scope-and-decisions.html">2 scope-and-decisions.html</a>。
+	</div>
+
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识 8 个词</a></li>
+			<li><a href="#six"><span class="num">2</span>六类数据：现在各有什么</a></li>
+			<li><a href="#chain-policy"><span class="num">3</span>已经跑通的 W7 政策链</a></li>
+			<li><a href="#chain-w8"><span class="num">4</span>W8 打算新建的业务链</a></li>
+			<li><a href="#start"><span class="num">5</span>W8 从哪里起步</a></li>
+			<li><a href="#files"><span class="num">6</span>本步文件图</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 6 节 →</a></p>
+		<p style="margin-top:14px">状态标签同时用文字和符号表示：</p>
+		<ul class="legend">
+			<li><span class="status s-have">已有实现或数据</span></li>
+			<li><span class="status s-partial">尚未验证</span></li>
+			<li><span class="status s-design">仅有设计文档</span></li>
+			<li><span class="status s-none">本次范围内未找到</span></li>
+			<li><span class="status s-tbd">含义待明确</span></li>
+		</ul>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-title">
+	<h2 id="words-title">1. 先认识 8 个词</h2>
+	<p class="section-intro">盘点会反复用到下面这些词。每个词先给一句话解释，再给一个生活里的比方和本页的例子。</p>
+	<div class="ex-words">
+		<div class="ex-word">
+			<h3>合成数据 <span class="ex-en">夹具 / fixture</span></h3>
+			<p>专门为练习和测试编出来的虚构数据，不对应任何真实的人。</p>
+			<p class="ex-like">比方：驾校的练习场：路是真的路，但不是上路开车。</p>
+			<p class="ex-here">本课：W8 只能用全合成数据，住户和员工都用“示例”命名。</p>
+		</div>
+		<div class="ex-word">
+			<h3>设计文档 vs 实现 <span class="ex-en">PRD / 代码 / 数据</span></h3>
+			<p>设计文档（例如 PRD，产品需求文档）写的是“打算怎么做”；实现是真的有代码、数据和运行记录。</p>
+			<p class="ex-like">比方：房子的图纸和盖好的房子。有图纸不等于有房子。</p>
+			<p class="ex-here">本课：住户、班次、转写、草稿、审计这五类，仓库里只有“图纸”。</p>
+		</div>
+		<div class="ex-word">
+			<h3>政策检索 <span class="ex-en">RAG</span></h3>
+			<p>先从政策资料里找出和问题相关的几段原文，再交给人或 AI 阅读。W7 做的就是这件事。</p>
+			<p class="ex-like">比方：图书管理员按你的问题，从书架上翻出最相关的几页给你。</p>
+			<p class="ex-here">本课：W7 的检索函数 <code>retrieve()</code>。</p>
+		</div>
+		<div class="ex-word">
+			<h3>语料、切块、向量索引 <span class="ex-en">corpus / chunk / index</span></h3>
+			<p>语料 = 政策原文；切块 = 把原文切成小段；向量索引 = 把每一小段换成一串数字，方便按“意思相近”来查找。</p>
+			<p class="ex-like">比方：一本书 → 剪成一张张卡片 → 给卡片编一个“按意思排列”的目录。</p>
+			<p class="ex-here">本课：W7 有 3 份语料、5 个切块、5 个向量的索引。</p>
+		</div>
+		<div class="ex-word">
+			<h3>owner 和权威来源 <span class="ex-en">owner / source of truth</span></h3>
+			<p>owner = 谁负责这份数据；权威来源 = 几份资料说法不同时，以哪一份为准。</p>
+			<p class="ex-like">比方：户籍信息以派出所的登记为准，不以你家里的复印件为准。</p>
+			<p class="ex-here">本课：住户资料在设计上以机构的临床管理系统（CMS）为准；多数 owner 还是“待确认”。</p>
+		</div>
+		<div class="ex-word">
+			<h3>敏感性和新鲜度 <span class="ex-en">sensitivity / freshness</span></h3>
+			<p>敏感性 = 泄露了会伤害谁、法律上属于哪一类；新鲜度 = 数据多久更新一次，现在是不是最新的。</p>
+			<p class="ex-like">比方：病历要锁进柜子（敏感）；牛奶要看保质期（新鲜度）。</p>
+			<p class="ex-here">本课：住户姓名、房间和健康记录关联后，属于 Privacy Act 下的 sensitive information。</p>
+		</div>
+		<div class="ex-word">
+			<h3>运行证据和哈希 <span class="ex-en">evidence / sha256</span></h3>
+			<p>运行证据 = 能证明“真的跑过”的记录；哈希 = 文件内容的“指纹”，改一个字，指纹就变。</p>
+			<p class="ex-like">比方：快递签收单证明送到过；指纹能核对是不是同一个人。</p>
+			<p class="ex-here">本课：W7 的运行记录跑完后核对了 21 个登记文件的哈希，都没变。</p>
+		</div>
+		<div class="ex-word">
+			<h3>service 和 MCP <span class="ex-en">业务程序 / 工具接口</span></h3>
+			<p>service = 把读写数据和业务规则包在一起的程序；MCP = 让 AI 工具按统一方式调用这些程序的接口。</p>
+			<p class="ex-like">比方：service 是厨房；MCP 是给外卖平台的统一点餐窗口。</p>
+			<p class="ex-here">本课：本步没有设计这两层，留给后续步骤。</p>
+		</div>
+	</div>
+</section>
+
+<!-- ============ 六类数据 ============ -->
+<section id="six" aria-labelledby="six-title">
+	<h2 id="six-title">2. 六类数据总览</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>W8 要用到六类数据：住户、班次 / 任务、政策、转写 / 确认、草稿 / 版本、审计。它们现在在仓库里各有什么？<strong>一句话结论：只有政策这一类有真实的文件和运行记录，其余五类只有设计文档。</strong></p>
+	<p class="ex-answer"><strong>怎么读卡片：</strong>先看每张卡片的状态标签，再看“现在有什么”和“W8 接下来”。“详细信息”里的栏目（owner、敏感性、新鲜度、权威来源、运行证据等）在第 1 节有解释。</p>
+	<p class="section-intro">
+		每张卡片先说"现在有什么"和"W8 下一步"。字段、来源、权限等细节在"详细信息"里。
+		<span class="term">设计文档</span><span class="term-note">（PRD 等写的"打算怎么做"，没有对应的代码或数据）</span>不等于已经实现。
+	</p>
+	<div class="toolbar">
+		<button type="button" data-expand="all">展开全部详细信息</button>
+		<button type="button" data-expand="none">收起全部</button>
+	</div>
+
+	<div class="cards">
+
+		<!-- Resident -->
+		<article class="card" aria-labelledby="c-res">
+			<div class="card-head"><h3 id="c-res">住户</h3><span class="en">Resident</span></div>
+			<p class="plain">养老机构里接受照护的老人的基本资料，例如称呼、房间、所在单元。</p>
+			<div class="status-rows"><div class="status-row"><span class="status s-design">仅有设计文档</span></div></div>
+			<dl class="kv">
+				<dt>现在有什么</dt>
+				<dd>只有 PRD 里的实体定义和老人档案设计；App 的相关模块目录里只有说明文档，没有代码、数据或测试。</dd>
+				<dt>W8 接下来</dt>
+				<dd>新建<strong>全合成</strong>住户夹具<span class="term-note">（夹具 fixture：专门给练习和测试用的虚构样例数据）</span>，只取 W8 需要的最小字段：id、显示名、房间、单元、同意状态。</dd>
+			</dl>
+			<details class="more">
+				<summary>详细信息</summary>
+				<dl>
+					<dt>实际文件</dt>
+					<dd><ul>
+						<li><span class="path">docs/PRD.md</span> §6.2 实体表（Resident）<button type="button" class="copy" data-copy="docs/PRD.md">复制</button></li>
+						<li><span class="path">docs/prds/2026-10-04-shift-capture-and-resident-records.md</span> §4.4 老人档案<button type="button" class="copy" data-copy="docs/prds/2026-10-04-shift-capture-and-resident-records.md">复制</button></li>
+						<li><span class="path">06-app-development/app/src/domain/records/</span>、<span class="path">attribution/</span>：只有 CLAUDE.md 和 README.md</li>
+					</ul></dd>
+					<dt>字段（设计，不是实现）</dt>
+					<dd>id、姓名、偏好称呼、房间、照片、语言、同意状态、所在单元。关联：单元 → 住户；事件、记录、同意都指向住户。</dd>
+					<dt>owner</dt>
+					<dd>待确认。PRD 写主数据由机构的临床管理系统（CMS）维护，"careKind 不是主数据源"。课程夹具的 owner 也待确认。</dd>
+					<dt>敏感性</dt>
+					<dd>实际业务中姓名、房间、照片、同意状态都是可识别个人信息，与健康记录关联后属于 Privacy Act 下的 sensitive information。W8 只能用全合成数据。</dd>
+					<dt>新鲜度</dt>
+					<dd>没有数据，无从核验；设计中由 CMS 同步，同步频率本次范围内未找到。</dd>
+					<dt>权威来源</dt>
+					<dd>设计上是机构 CMS。careKind 是"过渡层"还是"记录系统"仍待 ADR 决定。</dd>
+					<dt>读写入口与权限</dt>
+					<dd>没有实现。设计规则：只在本班名单内匹配住户；归属不确定时 <code>residentId = null</code>，不猜。</dd>
+					<dt>运行证据</dt>
+					<dd>未验证（不存在）。</dd>
+					<dt>缺口</dt>
+					<dd>是否加照片、语言等字段待确认。</dd>
+				</dl>
+			</details>
+		</article>
+
+		<!-- Shift / Task -->
+		<article class="card" aria-labelledby="c-shift">
+			<div class="card-head"><h3 id="c-shift">班次 / 任务</h3><span class="en">Shift / Task</span></div>
+			<p class="plain">一位员工的一个班次（班次会话），以及班次里可能要处理的"任务"。</p>
+			<div class="status-rows">
+				<div class="status-row"><span class="who">班次</span><span class="status s-design">仅有设计文档</span></div>
+				<div class="status-row"><span class="who">任务</span><span class="status s-none">本次范围内未找到</span><span class="status s-tbd">含义待明确</span></div>
+			</div>
+			<dl class="kv">
+				<dt>现在有什么</dt>
+				<dd>班次：PRD 有 <code>ShiftSession</code> 实体和状态机，App 模块只有文档。任务：PRD 实体表里<strong>没有 Task</strong>，全文唯一的"任务"是"更正任务"，不是班次任务。</dd>
+				<dt>W8 接下来</dt>
+				<dd>新建合成班次夹具（员工 id、单元、起止时间、本班住户名单）。"任务"指照护任务、待办还是更正任务，先和老师确认，再决定要不要建模。</dd>
+			</dl>
+			<details class="more">
+				<summary>详细信息</summary>
+				<dl>
+					<dt>实际文件</dt>
+					<dd><ul>
+						<li><span class="path">docs/PRD.md</span> §6.2 ShiftSession、§6.3 班次会话状态机、§7.8（"更正任务"出处）<button type="button" class="copy" data-copy="docs/PRD.md">复制</button></li>
+						<li><span class="path">06-app-development/app/src/domain/shift-session/</span>：只有文档</li>
+					</ul></dd>
+					<dt>字段（设计）</dt>
+					<dd>员工、单元、开始/结束时间、模式（A 口述 / B 环境）、状态。状态：Open → Recording ⇄ Paused → Closing → Closed。</dd>
+					<dt>owner</dt>
+					<dd>待确认。实际排班数据可能来自机构排班系统，本次范围内没有找到集成设计。</dd>
+					<dt>敏感性</dt>
+					<dd>员工身份和排班是员工个人信息；声纹（员工的可选字段）是生物特征敏感信息。</dd>
+					<dt>新鲜度</dt>
+					<dd>没有数据。</dd>
+					<dt>权威来源</dt>
+					<dd>待确认。PRD 只把 ShiftSession 写成 careKind 内部的会话对象。</dd>
+					<dt>读写入口与权限</dt>
+					<dd>没有实现。设计规则：状态只能按状态图转换；关闭前必须处理完所有事件。</dd>
+					<dt>运行证据</dt>
+					<dd>未验证（不存在）。</dd>
+					<dt>容易混淆</dt>
+					<dd>W7 语料里的 <span class="path">corpus/staff-roster.md</span> 是一份"员工如何查看排班"的虚构政策，不是班次数据。</dd>
+				</dl>
+			</details>
+		</article>
+
+		<!-- Policy -->
+		<article class="card" aria-labelledby="c-policy">
+			<div class="card-head"><h3 id="c-policy">政策资料</h3><span class="en">Policy corpus / chunks / index</span></div>
+			<p class="plain">机构政策原文，以及为检索准备的切块和向量索引。W7 用的是虚构的探访和排班政策。</p>
+			<div class="status-rows">
+				<div class="status-row"><span class="status s-have">已有实现或数据</span><span class="term-note">W7 教学，全合成</span></div>
+				<div class="status-row"><span class="status s-partial">尚未验证</span><span class="term-note">重新建索引的流程</span></div>
+			</div>
+			<dl class="kv">
+				<dt>现在有什么</dt>
+				<dd>3 份语料、5 个切块、5 个向量的索引、检索代码，还有历史检索记录。哈希核对一致。</dd>
+				<dt>W8 接下来</dt>
+				<dd>只读复用 W7 的索引和检索函数，作为政策查询的后端；复用前先处理下文"运行问题"里的两项。</dd>
+			</dl>
+			<details class="more">
+				<summary>详细信息</summary>
+				<dl>
+					<dt>实际文件</dt>
+					<dd><ul>
+						<li>语料 <span class="path">06-app-development/engineering/w7-policy-rag/corpus/</span><button type="button" class="copy" data-copy="06-app-development/engineering/w7-policy-rag/corpus/">复制</button></li>
+						<li>切块和索引 <span class="path">06-app-development/engineering/w7-policy-rag/artifacts/</span><button type="button" class="copy" data-copy="06-app-development/engineering/w7-policy-rag/artifacts/">复制</button></li>
+						<li>代码 <span class="path">06-app-development/engineering/w7-policy-rag/rag/</span><button type="button" class="copy" data-copy="06-app-development/engineering/w7-policy-rag/rag/">复制</button></li>
+					</ul></dd>
+					<dt>字段</dt>
+					<dd>语料 front matter：document_id、version、status、allowed_roles。切块：chunk_id、text、path、document_id、version、section_id、section_title、start_char、end_char、status、allowed_roles、effective_date。逐步说明见下方政策链。</dd>
+					<dt>owner</dt>
+					<dd>W7 README 写的是 <code>{{TBD: 课程练习 Owner}}</code>，待确认。</dd>
+					<dt>敏感性</dt>
+					<dd>全部是虚构教学资料。实际业务中机构政策属于 Internal 信息，员工专用文件不能给家属看。</dd>
+					<dt>新鲜度</dt>
+					<dd>版本号取自 front matter；三份文件都<strong>没有声明生效日期</strong>（effective_date），检索结果把它记为"未验证"。</dd>
+					<dt>权威来源</dt>
+					<dd><span class="path">corpus/*.md</span> 是权威来源；切块和索引都是派生产物。</dd>
+					<dt>读写入口与权限</dt>
+					<dd>读：<code>load_index()</code>、<code>retrieve()</code>（<span class="path">rag/retrieve.py</span>），调用者是 <span class="path">candidates/rag_v1.py</span> 和 <span class="path">eval/run.py</span>。权限：先按角色、status、生效日期筛选，再算相似度；角色只取调用方传入的 family / staff。写：没有在线写入，改语料后重跑切块和建索引，生成新版本目录。</dd>
+					<dt>运行证据</dt>
+					<dd>历史运行和本次复跑分开列在"W8 从哪里起步"一节。</dd>
+					<dt>缺口</dt>
+					<dd>切块文件名与清单不一致；建索引测试本次失败 4 项；没有生效日期。</dd>
+				</dl>
+			</details>
+		</article>
+
+		<!-- Transcript -->
+		<article class="card" aria-labelledby="c-tr">
+			<div class="card-head"><h3 id="c-tr">转写 / 确认</h3><span class="en">Transcript / confirmation</span></div>
+			<p class="plain">护士口述录音转成的文字，以及"这份转写已被人确认"这件事。</p>
+			<div class="status-rows">
+				<div class="status-row"><span class="who">转写</span><span class="status s-design">仅有设计文档</span></div>
+				<div class="status-row"><span class="who">已确认转写</span><span class="status s-none">本次范围内未找到</span><span class="status s-tbd">含义待明确</span></div>
+			</div>
+			<dl class="kv">
+				<dt>现在有什么</dt>
+				<dd>PRD 的 <code>Segment</code>（语音片段）有"转写"字段。确认动作在设计里发生在<strong>草稿</strong>上，转写本身只有"已转写"状态。两份文档对"确认"的说法不一致。</dd>
+				<dt>W8 接下来</dt>
+				<dd>先确认"已确认转写"指什么：转写单独确认，还是指"草稿确认时所依据的那份转写"。再新建合成转写夹具。</dd>
+			</dl>
+			<details class="more">
+				<summary>详细信息</summary>
+				<dl>
+					<dt>实际文件</dt>
+					<dd><ul>
+						<li><span class="path">docs/PRD.md</span> §6.2 Segment、Event；§6.3 事件 → 草稿 → 记录状态机<button type="button" class="copy" data-copy="docs/PRD.md">复制</button></li>
+						<li><span class="path">06-app-development/app/src/domain/segmentation/</span>：只有文档</li>
+					</ul></dd>
+					<dt>两份文档的冲突</dt>
+					<dd><ul>
+						<li><span class="path">04-security/data-classification-and-retention.md</span>：口述音频"<strong>转写确认后</strong> 7 天"删除</li>
+						<li><span class="path">docs/prds/2026-10-04-shift-capture-and-resident-records.md</span> §7：口述音频"<strong>对应草稿确认后</strong> 7 天"删除</li>
+					</ul></dd>
+					<dt>字段（设计）</dt>
+					<dd>Segment：音频块、时间戳、转写、置信度、说话人。Event：片段列表、老人归属 + 置信度、记录时间、事件时间、类别、风险分级。</dd>
+					<dt>owner</dt>
+					<dd>待确认。</dd>
+					<dt>敏感性</dt>
+					<dd>转写含住户健康信息；音频可能录到他人语音。日志里不能出现转写文本。</dd>
+					<dt>新鲜度</dt>
+					<dd>没有数据。设计中记录时间取录音时间戳，事件时间取口述中说出的时间，两者都保留。</dd>
+					<dt>权威来源</dt>
+					<dd>设计上 careKind 只短期保存转写，保留期是 TBD。</dd>
+					<dt>读写入口与权限</dt>
+					<dd>没有实现。</dd>
+					<dt>运行证据</dt>
+					<dd>未验证（不存在）。</dd>
+				</dl>
+			</details>
+		</article>
+
+		<!-- Draft -->
+		<article class="card" aria-labelledby="c-draft">
+			<div class="card-head"><h3 id="c-draft">草稿 / 版本</h3><span class="en">Draft / version</span></div>
+			<p class="plain">AI 根据转写整理出的记录草稿，等护士审核；以及草稿被修改后的历史版本。</p>
+			<div class="status-rows"><div class="status-row"><span class="status s-design">仅有设计文档</span></div></div>
+			<dl class="kv">
+				<dt>现在有什么</dt>
+				<dd>PRD 有 Draft、ReviewAction（审核操作）、Record（已确认记录）的设计和状态机。设计里<strong>没有</strong>单独的"草稿版本号"，编辑历史靠审核操作的"差异"字段。</dd>
+				<dt>W8 接下来</dt>
+				<dd>后续实现草稿的存储：先决定版本是只追加还是覆盖加审计，以及草稿要固定引用哪些来源（转写 id、政策 chunk_id）。</dd>
+			</dl>
+			<details class="more">
+				<summary>详细信息</summary>
+				<dl>
+					<dt>实际文件</dt>
+					<dd><ul>
+						<li><span class="path">docs/PRD.md</span> §6.2 Draft、ReviewAction、Record；§6.3 状态机和"已确认记录不能删除或覆盖"规则<button type="button" class="copy" data-copy="docs/PRD.md">复制</button></li>
+						<li><span class="path">06-app-development/app/src/domain/drafting/</span>、<span class="path">review/</span>、<span class="path">records/</span>：只有文档</li>
+					</ul></dd>
+					<dt>字段（设计）</dt>
+					<dd>Draft：事件、文书类型、内容、来源映射（每句 → 片段）、状态。Record：老人、文书类型、最终内容、作者、审核人、确认时间、来源。</dd>
+					<dt>状态（设计）</dt>
+					<dd>已起草 → 待 PCW / RN 审核 → 已确认 / 退回 → 已导出 / 已更正。</dd>
+					<dt>owner</dt>
+					<dd>待确认。公司规则：护士是记录的作者。</dd>
+					<dt>敏感性</dt>
+					<dd>草稿和记录都含健康信息。</dd>
+					<dt>新鲜度</dt>
+					<dd>没有数据；保留期是 TBD。</dd>
+					<dt>权威来源</dt>
+					<dd>确认后的权威记录在机构 CMS 还是 careKind，取决于"过渡层 / 记录系统"的 ADR，目前待定。</dd>
+					<dt>读写入口与权限</dt>
+					<dd>没有实现。设计规则：没有人工确认，草稿不能变成记录；高风险（Tier 3）必须逐条确认；每个操作都写审核操作记录。</dd>
+					<dt>运行证据</dt>
+					<dd>未验证（不存在）。</dd>
+				</dl>
+			</details>
+		</article>
+
+		<!-- Audit -->
+		<article class="card" aria-labelledby="c-audit">
+			<div class="card-head"><h3 id="c-audit">审计</h3><span class="en">Audit</span></div>
+			<p class="plain">记下"谁、在什么时候、对哪条记录做了什么"，用于追溯。</p>
+			<div class="status-rows"><div class="status-row"><span class="who">业务审计</span><span class="status s-design">仅有设计文档</span></div></div>
+			<dl class="kv">
+				<dt>现在有什么</dt>
+				<dd>PRD 把 ReviewAction 称为"完整审计链"。W7 的运行清单和哈希核对只能证明"一次评测在什么条件下运行"，<strong>不是业务审计</strong>。</dd>
+				<dt>W8 接下来</dt>
+				<dd>后续实现只追加的审计记录：操作人、角色、动作、对象 id、前后版本引用、时间，只用合成操作人。</dd>
+			</dl>
+			<details class="more">
+				<summary>详细信息</summary>
+				<dl>
+					<dt>实际文件</dt>
+					<dd><ul>
+						<li><span class="path">docs/PRD.md</span> §6.2 ReviewAction<button type="button" class="copy" data-copy="docs/PRD.md">复制</button></li>
+						<li><span class="path">docs/prds/2026-10-04-shift-capture-and-resident-records.md</span> §7 保留</li>
+						<li><span class="path">04-security/data-classification-and-retention.md</span> 保留期表<button type="button" class="copy" data-copy="04-security/data-classification-and-retention.md">复制</button></li>
+					</ul></dd>
+					<dt>字段（设计）</dt>
+					<dd>草稿、操作人、操作（确认 / 编辑 / 退回 / 改归属 / 拆分 / 合并 / 删除）、差异、时间。</dd>
+					<dt>owner</dt>
+					<dd>待确认。数据保留表的 Owner 是 Lin + Privacy Officer。</dd>
+					<dt>敏感性</dt>
+					<dd>审计含操作人身份，差异内容可能含健康信息；日志与错误监控要脱敏。</dd>
+					<dt>新鲜度 / 保留期</dt>
+					<dd>两份文档<strong>不一致</strong>：Shift PRD 写"≥ 7 年"，数据保留表写"≥ 12 个月（建议 7 年）"，都标 TBD。</dd>
+					<dt>权威来源</dt>
+					<dd>设计上是 careKind 后端的审计日志。</dd>
+					<dt>读写入口与权限</dt>
+					<dd>没有实现。</dd>
+					<dt>运行证据</dt>
+					<dd>未验证（不存在）。</dd>
+				</dl>
+			</details>
+		</article>
+	</div>
+</section>
+
+<!-- ============ 政策链 ============ -->
+<section id="chain-policy" aria-labelledby="cp-title">
+	<h2 id="cp-title">3. 已经跑通的 W7 政策链</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>真正跑通过的那条数据链是怎么一步步走的？政策原文 → 切成小段（切块）→ 做成向量索引 → 按问题检索出相关段落。点任意一步，下面会显示这一步的文件、和上一步的关系、现状和已知问题。</p>
+	<p class="section-intro">这是仓库里唯一一条有实际文件和运行记录的数据链。点击任意节点，在下方查看这一步的说明。</p>
+	<div class="chain-wrap">
+		<span class="status s-have">已有实现或数据 · W7 教学，全合成</span>
+		<ol class="chain" id="chain1" aria-label="W7 政策链"></ol>
+		<p class="hint" id="chain1-hint">提示：用鼠标点击，或用 Tab 选中节点后按回车 / 空格。</p>
+		<div class="node-panel" id="chain1-panel" aria-live="polite"></div>
+		<div class="print-all" id="chain1-print"></div>
+	</div>
+</section>
+
+<!-- ============ W8 业务链 ============ -->
+<section id="chain-w8" aria-labelledby="cw-title">
+	<h2 id="cw-title">4. W8 打算新建的业务链</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>W8 打算新建哪些数据，它们怎么连起来？住户 → 班次 / 任务 → 已确认转录 → 待审核 Draft → 审计。<strong>这一行全部是“打算建”，仓库里还一个都没有</strong>；虚线框就是这个意思。</p>
+	<p class="section-intro">
+		下面每个节点在仓库里都<strong>还没有代码、数据或运行记录</strong>，也没有任何真实 ID。依据是 PRD §6.2 的实体关系。
+		本课主线做到"待审核的 Draft"为止。
+	</p>
+	<div class="chain-wrap proposed">
+		<span class="proposed-banner">拟建教学目标 · 尚未实现</span>
+		<ol class="chain" id="chain2" aria-label="拟建的 W8 业务链"></ol>
+		<p class="hint">虚线框 = 拟建；橙色虚线框 = 含义待明确，要先和老师确认再建。点击节点查看详情。</p>
+		<div class="node-panel" id="chain2-panel" aria-live="polite"></div>
+		<div class="print-all" id="chain2-print"></div>
+		<p class="outside">
+			本课主线之外：PRD 设计中，草稿经人工确认后才成为 Record（已确认记录），确认后发现错误只能走 Amended（更正）。
+			这两步<strong>不是本课必做内容</strong>，这里只说明它们在完整产品设计中的位置。
+		</p>
+	</div>
+</section>
+
+<!-- ============ 起步 ============ -->
+<section id="start" aria-labelledby="st-title">
+	<h2 id="st-title">5. W8 从哪里起步</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>开工之前：哪些东西可以拿来用（用之前还要验证），哪些要新建，哪些概念要先和老师问清楚，以及有哪些和课堂内容无关、但会挡住复用 W7 的运行问题。</p>
+	<p class="section-intro">
+		Python、JSON、SQLite 是课程总路线提出的<strong>教学建议</strong>，不是现有产品事实；产品技术栈仍待工程 ADR 决定，目前还没有 ADR 文件。
+	</p>
+	<div class="start-grid">
+		<div class="panel reuse">
+			<h3>可以复用（复用前还要验证）</h3>
+			<ul>
+				<li><strong>W7 检索函数</strong> <code>load_index()</code>、<code>retrieve()</code>：可作为 W8 政策查询的只读后端。每次调用都会加载向量模型，历史记录约 2 秒。</li>
+				<li><strong>W7 索引数据</strong> <span class="path">artifacts/index.v2/</span>：哈希已核对一致；重建流程本次未验证。</li>
+				<li><strong>W7 的权限做法</strong>：只按调用方传入的角色筛选，先筛选后排序，被排除的资料不带正文。注意 W7 只有 family / staff 两种角色，PRD 的员工角色是 PCW / EN / RN / Manager / Admin。</li>
+				<li><strong>W7 的运行记录写法</strong>：清单里记哈希、跑完再核对。可以借鉴到 W8 的运行证据，但不能当成业务审计。</li>
+				<li>App 仓库里<strong>没有可提取的代码</strong>；W7 代码也不能放进 App 仓库，只能在课程目录内复用。</li>
+			</ul>
+		</div>
+		<div class="panel add">
+			<h3>需要新增</h3>
+			<ul>
+				<li><strong>合成夹具</strong>：住户（最小字段集）、班次（含本班住户名单）、明显虚构的口述 / 转写样例、合成操作人（员工角色）。JSON 适合作为夹具格式（教学选择）。</li>
+				<li><strong>持久化</strong>：住户、班次、转写、草稿、审计的存储。SQLite 适合教学（单文件、离线），不代表产品选型。</li>
+				<li><strong>业务能力</strong>：草稿只追加的版本；只追加的审计记录；按角色限制读取。</li>
+				<li><strong>service / MCP 层</strong>：本步没有设计，留给后续步骤。</li>
+			</ul>
+		</div>
+		<div class="panel ask">
+			<h3>继续之前要说清楚的概念</h3>
+			<ul>
+				<li>"<strong>任务</strong>"在 W8 中指什么，要不要建模。</li>
+				<li>"<strong>当前已确认转写</strong>"指单独确认的转写，还是草稿确认时依据的转写。</li>
+				<li><strong>审计保留期</strong>以哪份文档为准（≥ 7 年 / ≥ 12 个月）。教学版本可以不实现保留期，但要写明。</li>
+				<li>W8 课程练习的 <strong>Owner</strong>。</li>
+			</ul>
+		</div>
+	</div>
+
+	<div class="runtime" aria-labelledby="rt-title">
+		<h3 id="rt-title">运行问题（与课堂概念无关，但会挡住复用 W7）</h3>
+		<ul>
+			<li><strong>切块文件名不一致</strong>：清单、代码和测试都写 <span class="path">artifacts/chunks.v2.jsonl</span><button type="button" class="copy" data-copy="06-app-development/engineering/w7-policy-rag/artifacts/chunks.v2.jsonl">复制</button>，仓库里实际是 <span class="path">artifacts/chunks.v2.json</span><button type="button" class="copy" data-copy="06-app-development/engineering/w7-policy-rag/artifacts/chunks.v2.json">复制</button>。内容哈希与清单一致，只是名字不符。改名还是改引用，待决定；本步没有改动。</li>
+			<li><strong>依赖缺失</strong>：<code>/opt/homebrew</code> 的 Python 3.15.3 没有装 <code>openai</code>；miniconda 的 Python 3.13.11 装了 <code>openai</code> 2.21.0，但没有装 <code>sentence-transformers</code>。用哪个环境、是否允许安装依赖，待决定；本步没有安装。</li>
+		</ul>
+
+		<div class="evidence-grid">
+			<div>
+				<h4>历史运行证据（2026-12-07，W7 期间）</h4>
+				<ul>
+					<li><span class="path">runs/retrieval-demo-001/retrieval.json</span>：一次家属角色检索；记录的索引清单哈希与当前一致。</li>
+					<li><span class="path">runs/rag-v1-001/</span>：rag_v1 跑 12 题，调用错误 0；五项自动检查没有失败项（引用和检索各 6 项不适用）；跑完后核对 21 个登记文件，哈希都没变。人工评分 0/12，整体验收"未判定"。</li>
+				</ul>
+			</div>
+			<div>
+				<h4>本次复跑（12/12/2026，盘点时）</h4>
+				<ul>
+					<li>miniconda Python：69 项离线测试中 <strong>65 项通过</strong>，<code>rag.test_build_index</code> <strong>4 项失败</strong>（找不到 <code>chunks.v2.jsonl</code>）。</li>
+					<li>/opt/homebrew Python：另有 3 个测试模块因缺 <code>openai</code> 无法导入。</li>
+					<li><code>eval/test_checks</code> 8 项通过。</li>
+					<li>语料、切块、索引、代码和配置的 sha256 与清单一致。</li>
+					<li>没有重跑真实检索或模型调用。</li>
+				</ul>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-title">
+	<h2 id="files-title">6. 本步留下了哪些文件</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>第 01 步动手前查了哪些地方？最后留下了哪些文件，各给谁看？点图中的文件看作用；上面的按钮按一条线索给相关文件编号，其余文件变淡。路径都相对 W8 目录。</p>
+	<div class="fm" id="filemap"></div>
+</section>
+
+<footer>
+	<p>
+		来源：<a href="data-inventory.md">06-app-development/engineering/w8-data-service-mcp/docs/data-inventory.md</a><button type="button" class="copy" data-copy="06-app-development/engineering/w8-data-service-mcp/docs/data-inventory.md">复制</button>。
+		本网页由人根据该 Markdown 整理，不会自动同步；Markdown 修改后需要手动更新本页。文中路径都相对仓库根目录。
+	</p>
+	<p>下一步：<a href="2%20scope-and-decisions.html">第 02 步 · 课堂范围、技术和运行环境</a>。</p>
+	<p>教学用途。所有住户、员工和政策内容都是虚构的合成资料。</p>
+</footer>
+
+</main>
+
+<script>
+(function () {
+	"use strict";
+
+	// 节点内容全部用 textContent 写入，不把文本当作 HTML 解析
+	var W7 = "06-app-development/engineering/w7-policy-rag/";
+
+	var policyChain = [
+		{
+			id: "corpus", title: "政策原文", sub: "corpus · 3 份 Markdown", kind: "have", flag: "已有",
+			does: "存放政策原文。每份文件开头有 front matter（文件头的元数据），写明文档编号、版本、状态（现行 current / 已废止 retired）和允许阅读的角色。",
+			paths: [W7 + "corpus/visiting-current.md", W7 + "corpus/visiting-retired.md", W7 + "corpus/staff-roster.md"],
+			link: "这是起点：权威来源，切块和索引都由它派生。",
+			facts: [
+				"visiting-current.md：visiting 2.0，current，family 和 staff 可读",
+				"visiting-retired.md：visiting 1.0，retired，family 和 staff 可读",
+				"staff-roster.md：staff-roster 1.0，current，只有 staff 可读"
+			],
+			issues: ["三份文件都没有声明生效日期（effective_date），后续检索只能标为“未验证”。", "W7 课程练习的 Owner 待填。"]
+		},
+		{
+			id: "chunk", title: "Chunk 切块", sub: "5 块 · 每块 ≤ 300 字", kind: "have", flag: "已有",
+			does: "把原文按段落切成小块（chunk），每块记住它来自哪份文件、哪一节、原文的第几个字符到第几个字符，并带上原文件的版本、状态和可读角色。",
+			paths: [W7 + "rag/chunk.py", W7 + "rag/chunk_config.v2.json", W7 + "artifacts/chunks.v2.json", W7 + "artifacts/chunks.v2.manifest.json"],
+			link: "块编号由原文的 document_id 和 version，加上节编号和序号组成，例如 visiting@2.0:sec-02:000；start_char / end_char 指回原文位置。清单（manifest）记录了每份原文的 sha256。",
+			facts: ["本例：visiting@2.0:sec-02:000 是 visiting-current.md 第 119–175 个字符，内容是“家属探访必须至少提前24小时向前台登记预约…”"],
+			issues: ["清单、代码和测试都写输出文件是 chunks.v2.jsonl，实际文件名是 chunks.v2.json（内容哈希一致）。"]
+		},
+		{
+			id: "index", title: "向量索引", sub: "index.v2 · 5 个向量", kind: "have", flag: "已有",
+			does: "用固定版本的向量模型把每个块变成一串数字（向量，384 维），意思相近的文字向量也相近，方便按意思查找。",
+			paths: [W7 + "artifacts/index.v2/chunks.jsonl", W7 + "artifacts/index.v2/vectors.jsonl", W7 + "artifacts/index.v2/manifest.json", W7 + "rag/build_index.py", W7 + "rag/embed.py"],
+			link: "index.v2/chunks.jsonl 与切块产物逐字节相同；vectors.jsonl 用同一个 chunk_id 一一对应。清单记录了输入、代码、配置和模型的哈希。",
+			facts: ["模型 paraphrase-multilingual-MiniLM-L12-v2，固定在 commit e8f8c211…", "建于 2026-12-07T16:52:57+11:00"],
+			issues: ["重建索引的测试本次 4 项失败（找不到 chunks.v2.jsonl），重建流程目前未验证；已有索引文件的哈希核对一致。"]
+		},
+		{
+			id: "retrieve", title: "检索结果", sub: "retrieval-demo-001", kind: "have", flag: "已有 · 历史运行",
+			does: "按问题找相关的块。先按角色、状态和生效日期筛掉不能看的块，再按相似度排序，返回前 top_k 个。",
+			paths: [W7 + "rag/retrieve.py", W7 + "runs/retrieval-demo-001/retrieval.json"],
+			link: "结果里的 index.manifest_sha256 指回所用的索引清单；每个返回块都带回完整的块元数据。",
+			facts: [
+				"问题：“家属探访需要提前多久预约？”，角色 family，日期 2026-12-07，top_k = 3",
+				"筛选前 5 块，筛选后 3 块，返回 3 块",
+				"被筛掉：staff-roster（family 不在可读角色中）、visiting 1.0（已废止）",
+				"第 1 名 sec-03 到场登记 0.6951；第 2 名 sec-02 预约要求 0.6896；第 3 名 sec-04 变更预约 0.3844"
+			],
+			issues: ["答案（“至少提前24小时”）在 sec-02，只排第 2。", "筛选后只剩 3 块而 top_k = 3，所以全部返回。", "3 个返回块都因没有生效日期被记为“未验证”。"]
+		}
+	];
+
+	var w8Chain = [
+		{
+			id: "resident", title: "住户", sub: "Resident", kind: "proposed", flag: "拟建 · 合成夹具",
+			does: "提供本班要照护的住户名单和最小资料。",
+			paths: [], link: "起点。转写归属到住户时，只能在本班名单内匹配。",
+			facts: ["依据：PRD §6.2 实体表。现状：仅有设计文档。"],
+			issues: ["是否加照片、语言等字段待确认。"]
+		},
+		{
+			id: "shift", title: "班次 / 任务", sub: "ShiftSession / Task", kind: "proposed unclear", flag: "班次拟建 · 任务待明确",
+			does: "班次：一位员工一个班次，包含本班住户名单。任务：含义还没定。",
+			paths: [], link: "班次引用员工和单元，并带本班住户名单。",
+			facts: ["班次：仅有设计文档。", "任务：本次范围内未找到，PRD 实体表里没有 Task。"],
+			issues: ["“任务”指照护任务、待办还是更正任务，需要老师确认后再决定是否建模。"]
+		},
+		{
+			id: "transcript", title: "已确认转录", sub: "Segment / Event 的转写", kind: "proposed unclear", flag: "拟建 · 定义待明确",
+			does: "班次中护士口述的文字，按事件归属到某位住户。",
+			paths: [], link: "转写属于某个班次；按事件归属到住户（只在本班名单内）。",
+			facts: ["转写：仅有设计文档。", "“已确认转写”：本次范围内未找到这个对象或状态。"],
+			issues: ["两份文档说法冲突：数据保留表写“转写确认后”，Shift PRD 写“草稿确认后”。要先确定“确认”发生在转写还是草稿上。"]
+		},
+		{
+			id: "draft", title: "Draft 草稿（待审核）", sub: "本课主线终点", kind: "proposed", flag: "拟建",
+			does: "根据转写生成的记录草稿，停在“待审核”状态，等人工确认。",
+			paths: [], link: "草稿引用它来自的事件，每句话都要能对应回原始片段（来源映射）。",
+			facts: ["依据：PRD §6.2 Draft。现状：仅有设计文档；设计里没有单独的版本号字段。"],
+			issues: ["版本是只追加，还是覆盖加审计，待定。"]
+		},
+		{
+			id: "audit", title: "Audit 审计", sub: "只追加", kind: "proposed", flag: "拟建",
+			does: "记录对草稿的每一次操作：谁、什么角色、做了什么、改了哪个版本、什么时间。",
+			paths: [], link: "审计记录引用被操作的草稿和操作人。",
+			facts: ["依据：PRD §6.2 ReviewAction。现状：仅有设计文档。W7 的运行记录不是业务审计。"],
+			issues: ["保留期两份文档不一致（≥ 7 年 / ≥ 12 个月）。"]
+		}
+	];
+
+	function el(tag, cls, text) {
+		var node = document.createElement(tag);
+		if (cls) { node.className = cls; }
+		if (text !== undefined) { node.textContent = text; }
+		return node;
+	}
+
+	function copyButton(path) {
+		var btn = el("button", "copy", "复制");
+		btn.type = "button";
+		btn.setAttribute("data-copy", path);
+		btn.setAttribute("aria-label", "复制路径 " + path);
+		return btn;
+	}
+
+	function addList(dl, label, items, isPath) {
+		if (!items.length) { return; }
+		dl.appendChild(el("dt", "", label));
+		var dd = el("dd");
+		var ul = el("ul");
+		items.forEach(function (item) {
+			var li = el("li");
+			if (isPath) {
+				li.appendChild(el("span", "path", item));
+				li.appendChild(copyButton(item));
+			} else {
+				li.textContent = item;
+			}
+			ul.appendChild(li);
+		});
+		dd.appendChild(ul);
+		dl.appendChild(dd);
+	}
+
+	function detailBlock(step, headingTag) {
+		var box = el("section");
+		box.appendChild(el(headingTag, "", step.title + "（" + step.flag + "）"));
+		var dl = el("dl");
+		dl.appendChild(el("dt", "", "这一步做什么"));
+		dl.appendChild(el("dd", "", step.does));
+		addList(dl, "实际文件路径", step.paths, true);
+		if (!step.paths.length) {
+			dl.appendChild(el("dt", "", "实际文件路径"));
+			dl.appendChild(el("dd", "", "无：尚未实现，没有任何文件。"));
+		}
+		dl.appendChild(el("dt", "", "与上一步如何关联"));
+		dl.appendChild(el("dd", "", step.link));
+		addList(dl, "现状与实际数据", step.facts, false);
+		addList(dl, "当前已知问题", step.issues, false);
+		box.appendChild(dl);
+		return box;
+	}
+
+	function buildChain(listId, panelId, printId, steps) {
+		var list = document.getElementById(listId);
+		var panel = document.getElementById(panelId);
+		var printBox = document.getElementById(printId);
+		var buttons = [];
+
+		function select(index) {
+			buttons.forEach(function (b, i) { b.setAttribute("aria-pressed", i === index ? "true" : "false"); });
+			panel.replaceChildren(detailBlock(steps[index], "h3"));
+		}
+
+		steps.forEach(function (step, index) {
+			var li = el("li");
+			var btn = el("button", "node " + step.kind);
+			btn.type = "button";
+			btn.setAttribute("aria-pressed", "false");
+			btn.setAttribute("aria-controls", panelId);
+			btn.appendChild(el("span", "n-title", step.title));
+			btn.appendChild(el("span", "n-sub", step.sub));
+			btn.appendChild(el("span", "n-flag", step.flag));
+			btn.addEventListener("click", function () { select(index); });
+			buttons.push(btn);
+			li.appendChild(btn);
+			list.appendChild(li);
+			printBox.appendChild(detailBlock(step, "h4"));
+		});
+		select(0);
+	}
+
+	buildChain("chain1", "chain1-panel", "chain1-print", policyChain);
+	buildChain("chain2", "chain2-panel", "chain2-print", w8Chain);
+
+	// 展开 / 收起全部
+	var allDetails = function () { return Array.prototype.slice.call(document.querySelectorAll("details.more")); };
+	document.querySelectorAll("[data-expand]").forEach(function (btn) {
+		btn.addEventListener("click", function () {
+			var open = btn.getAttribute("data-expand") === "all";
+			allDetails().forEach(function (d) { d.open = open; });
+		});
+	});
+
+	// 打印时完整展开，打印后恢复
+	// 有的环境会连续触发两次 beforeprint，只在第一次记录原来的展开状态
+	var openBeforePrint = null;
+	window.addEventListener("beforeprint", function () {
+		if (openBeforePrint !== null) { return; }
+		openBeforePrint = allDetails().map(function (d) { return d.open; });
+		allDetails().forEach(function (d) { d.open = true; });
+	});
+	window.addEventListener("afterprint", function () {
+		if (openBeforePrint === null) { return; }
+		var saved = openBeforePrint;
+		openBeforePrint = null;
+		allDetails().forEach(function (d, i) { d.open = saved[i] || false; });
+	});
+
+	// 复制路径：先用 Clipboard API，不可用时退回 execCommand
+	function fallbackCopy(text) {
+		var area = document.createElement("textarea");
+		area.value = text;
+		area.setAttribute("readonly", "");
+		area.style.position = "fixed";
+		area.style.opacity = "0";
+		document.body.appendChild(area);
+		area.select();
+		var ok = false;
+		try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
+		document.body.removeChild(area);
+		return ok;
+	}
+
+	function showResult(btn, ok) {
+		btn.textContent = ok ? "已复制" : "复制失败";
+		btn.classList.toggle("done", ok);
+		setTimeout(function () { btn.textContent = "复制"; btn.classList.remove("done"); }, 1600);
+	}
+
+	document.addEventListener("click", function (event) {
+		var btn = event.target.closest("button[data-copy]");
+		if (!btn) { return; }
+		var text = btn.getAttribute("data-copy");
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(
+				function () { showResult(btn, true); },
+				function () { showResult(btn, fallbackCopy(text)); }
+			);
+		} else {
+			showResult(btn, fallbackCopy(text));
+		}
+	});
+
+	// 静态复制按钮补上可读的标签
+	document.querySelectorAll("button.copy[data-copy]").forEach(function (btn) {
+		if (!btn.hasAttribute("aria-label")) { btn.setAttribute("aria-label", "复制路径 " + btn.getAttribute("data-copy")); }
+	});
+})();
+</script>
+<script type="application/json" id="filemap-spec">
+{
+ "where": {
+  "before": "",
+  "after": "没有画第 01、02 步：它们是开工前的准备。这一步的文件单独画在下面。"
+ },
+ "columns": [
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "查过哪里？（只读，没有改）",
+     "nodes": [
+      {
+       "key": "w7",
+       "name": "w7-policy-rag/",
+       "sub": "W7 政策检索工程",
+       "kind": "ro",
+       "path": "06-app-development/engineering/w7-policy-rag/",
+       "role": "第 7 周做好的政策检索工程。盘点逐个目录看了 corpus、artifacts、rag、eval、runs 等，记下哪些是真实文件、哪些有运行记录。没有修改其中任何文件。",
+       "who": "盘点正文 §1.2、§3.3、§4.1",
+       "href": "../../w7-policy-rag/README.md",
+       "href_text": "打开 W7 的 README.md"
+      },
+      {
+       "key": "app",
+       "name": "app/（App submodule）",
+       "sub": "App 代码仓库",
+       "kind": "ro",
+       "path": "06-app-development/app/",
+       "role": "App 的代码仓库（独立的私有仓库）。盘点列出了里面的全部文件，看有没有能复用的业务数据。",
+       "who": "盘点正文 §1.2"
+      },
+      {
+       "key": "prd",
+       "name": "docs/PRD.md 等设计文档",
+       "sub": "产品和安全设计",
+       "kind": "ro",
+       "path": "docs/PRD.md、docs/prds/、04-security/、product-roadmap.md",
+       "role": "产品和安全设计文档：主 PRD §6.2、§6.3、§10，Shift Capture 功能 PRD，数据分级与保留，产品路线图。用来看住户、任务、草稿这些数据在设计上应该是什么样。设计文档不等于实现。",
+       "who": "盘点正文 §1.2",
+       "href": "../../../../docs/PRD.md",
+       "href_text": "打开主 PRD"
+      },
+      {
+       "key": "rules",
+       "name": "AGENTS.md、CLAUDE.md、rules/",
+       "sub": "仓库规则",
+       "kind": "ro",
+       "path": "AGENTS.md、CLAUDE.md、rules/、各层 CLAUDE.md",
+       "role": "仓库规则和各层目录说明。它们决定盘点能读什么、不能读什么，例如 W7 的 .env 只确认存在，不读内容。",
+       "who": "盘点正文 §1.2",
+       "href": "../../../../AGENTS.md",
+       "href_text": "打开 AGENTS.md"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "盘点写在哪？",
+     "nodes": [
+      {
+       "key": "md",
+       "name": "data-inventory.md",
+       "sub": "盘点正文：唯一来源",
+       "kind": "new",
+       "path": "docs/data-inventory.md",
+       "role": "第 01 步的唯一来源：检查范围、六类数据各自的状态、两条数据链、W8 可以复用什么和要新建什么。网页上的数字和结论都必须先在这里出现。",
+       "who": "老师和学员；后面每一步开始前都要先读",
+       "href": "data-inventory.md"
+      },
+      {
+       "key": "html",
+       "name": "1 data-inventory.html",
+       "sub": "本页：阅读版",
+       "kind": "new",
+       "path": "docs/1 data-inventory.html",
+       "role": "把同一份盘点做成可以点的网页。它不会自动同步：Markdown 改了，要手动改网页。",
+       "who": "老师和学员"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "groups": [
+    {
+     "t": "给后面的人和 AI 指路",
+     "nodes": [
+      {
+       "key": "readme",
+       "name": "README.md（W8 目录）",
+       "sub": "W8 的入口",
+       "kind": "new",
+       "path": "06-app-development/engineering/w8-data-service-mcp/README.md",
+       "role": "W8 课程目录的入口：每一步做到哪里、怎么运行。之后每一步都会更新它。",
+       "who": "老师和学员",
+       "href": "../README.md"
+      },
+      {
+       "key": "claude",
+       "name": "CLAUDE.md（W8 和 docs/）",
+       "sub": "给 AI 的目录规则",
+       "kind": "new",
+       "path": "w8-data-service-mcp/CLAUDE.md、docs/CLAUDE.md（AGENTS.md 是指向它们的链接）",
+       "role": "给 AI 看的规则，例如盘点的状态只能用四种写法、没执行检索就不能写“检索已验证”。AGENTS.md 指向同一份内容，让 Codex 也读到。",
+       "who": "AI agent（Claude Code、Codex）",
+       "href": "CLAUDE.md",
+       "href_text": "打开 docs/CLAUDE.md"
+      },
+      {
+       "key": "docsreadme",
+       "name": "docs/README.md",
+       "sub": "docs 目录说明",
+       "kind": "new",
+       "path": "docs/README.md",
+       "role": "docs 目录给人看的说明：每份文档是做什么的。",
+       "who": "老师和学员",
+       "href": "README.md"
+      },
+      {
+       "key": "outside",
+       "name": "根目录和 engineering/ 的说明",
+       "sub": "W8 目录以外",
+       "kind": "mod",
+       "path": "README.md、CLAUDE.md（仓库根目录）；engineering/README.md、CLAUDE.md",
+       "role": "在 engineering/ 的说明里登记 W7、W8 两个课程目录；根目录 README 的 Setup 分成“老师和学员”和“有 App 权限的成员”两种步骤。",
+       "who": "第一次打开仓库的人",
+       "href": "../../../../README.md",
+       "href_text": "打开仓库根目录 README.md"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "label": "看全部",
+   "desc": "左边是盘点时查过的地方，都只读不改；中间是盘点写下的两份文件；右边是给后面的人和 AI 指路的目录说明。"
+  },
+  {
+   "label": "盘点的依据从哪来",
+   "order": [
+    "w7",
+    "app",
+    "prd",
+    "rules",
+    "md"
+   ],
+   "desc": "左边四处只读不改，查到的情况全部写进 data-inventory.md。网页只展示 Markdown 里已有的内容。"
+  },
+  {
+   "label": "我该先读什么",
+   "order": [
+    "html",
+    "md",
+    "readme"
+   ],
+   "desc": "先看本页，细节以 data-inventory.md 为准，运行命令看 W8 README。"
+  },
+  {
+   "label": "AI 怎么知道规则",
+   "order": [
+    "rules",
+    "claude"
+   ],
+   "desc": "AI 进入一个目录前，先读上层和本层的 CLAUDE.md。所以规则写进这些文件，不只留在聊天记录里。"
+  }
+ ]
+}
+</script>
+<script>
+// filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.js）
+// 数据在 #filemap-spec（JSON）；全部文字用 textContent 写入，不把文本当 HTML。
+(function () {
+	"use strict";
+	var KINDS = {
+		"new": ["本步新增", "k-new"],
+		"mod": ["本步修改", "k-mod"],
+		"old": ["前几步已有", "k-old"],
+		"ro": ["课程开始前就有（只读）", "k-old"],
+		"local": ["只在你的电脑上，不提交", "k-local"],
+		"later": ["还没有，后续步骤", "k-later"]
+	};
+
+	function el(tag, cls, text) {
+		var node = document.createElement(tag);
+		if (cls) node.className = cls;
+		if (text !== undefined && text !== null) node.textContent = text;
+		return node;
+	}
+
+	// 第 03 步页面：fixtures 各文件的副标题从页面内嵌的 manifest 副本生成，不另写数字。
+	function fixtureSubs() {
+		var source = document.getElementById("fixtures-data");
+		if (!source) return {};
+		var manifest = JSON.parse(source.textContent).manifest;
+		var subs = {};
+		manifest.files.forEach(function (file) {
+			subs["fx:" + file.file] = file.purpose + " · " + file.record_count + " 条";
+		});
+		subs["fx:manifest.json"] = "文件清单 · synthetic=" + manifest.synthetic + "（全是合成数据）";
+		return subs;
+	}
+
+	function render(root, spec) {
+		var subs = spec.fixture_subs ? fixtureSubs() : {};
+		var items = {};
+		var usedKinds = {};
+		var routeButtons = [];
+		var info = el("div", "fm-info");
+		info.setAttribute("aria-live", "polite");
+
+		if (spec.where) {
+			var where = el("p", "fm-where", spec.where.before);
+			var link = el("a", null, "W8 全景图");
+			link.href = "W8_map.html";
+			where.appendChild(link);
+			where.appendChild(document.createTextNode(spec.where.after));
+			root.appendChild(where);
+		}
+
+		var bar = el("div", "fm-bar");
+		bar.setAttribute("role", "group");
+		bar.setAttribute("aria-label", "按一条线索看");
+		bar.appendChild(el("span", "fm-bar-t", "按线索看："));
+		root.appendChild(bar);
+
+		var legend = el("ul", "fm-legend");
+		legend.setAttribute("aria-label", "图例");
+		root.appendChild(legend);
+
+		var board = el("div", "fm-board");
+		var template = [];
+		spec.columns.forEach(function (column) {
+			var col = el("div", "fm-col");
+			column.groups.forEach(function (group) {
+				var box = el("div", "fm-group");
+				if (group.t) box.appendChild(el("p", "fm-q", group.t));
+				group.nodes.forEach(function (node) {
+					usedKinds[node.kind] = true;
+					var button = el("button", "fm-node " + KINDS[node.kind][1]);
+					button.type = "button";
+					button.setAttribute("aria-pressed", "false");
+					var order = el("span", "fm-ord");
+					order.hidden = true;
+					button.appendChild(order);
+					button.appendChild(el("span", "fm-name", node.name));
+					button.appendChild(el("span", "fm-sub", subs[node.key] || node.sub));
+					button.appendChild(el("span", "fm-kind", KINDS[node.kind][0]));
+					button.addEventListener("click", function () { selectNode(node.key); });
+					items[node.key] = {node: node, button: button, order: order};
+					box.appendChild(button);
+				});
+				col.appendChild(box);
+			});
+			board.appendChild(col);
+			template.push("minmax(0, 1fr)");
+			if (column.arrow) {
+				var arrow = el("div", "fm-arrow", "→");
+				arrow.setAttribute("aria-hidden", "true");
+				board.appendChild(arrow);
+				template.push("36px");
+			}
+		});
+		board.style.gridTemplateColumns = template.join(" ");
+		root.appendChild(board);
+		root.appendChild(info);
+
+		Object.keys(KINDS).forEach(function (kind) {
+			if (!usedKinds[kind]) return;
+			var entry = el("li");
+			entry.appendChild(el("i", KINDS[kind][1]));
+			entry.appendChild(document.createTextNode(KINDS[kind][0]));
+			legend.appendChild(entry);
+		});
+
+		function showRoute(route) {
+			info.replaceChildren(el("h4", null, route.label), el("p", null, route.desc));
+			info.appendChild(el("p", "fm-hint", "点图中的任意文件，看它的作用。"));
+		}
+
+		function selectNode(key) {
+			var node = items[key].node;
+			Object.keys(items).forEach(function (other) {
+				items[other].button.setAttribute("aria-pressed", String(other === key));
+			});
+			var heading = el("h4", null, node.path || node.name);
+			var list = el("dl");
+			function row(label, value, asCode) {
+				if (!value) return;
+				list.appendChild(el("dt", null, label));
+				var cell = el("dd");
+				cell.appendChild(asCode ? el("code", null, value) : document.createTextNode(value));
+				list.appendChild(cell);
+			}
+			row("状态", KINDS[node.kind][0]);
+			row("作用", node.role);
+			row("谁会用到", node.who);
+			row("怎么运行", node.run, true);
+			if (node.href) {
+				list.appendChild(el("dt", null, "打开"));
+				var cell = el("dd");
+				var link = el("a", null, node.href_text || "打开这个文件");
+				link.href = node.href;
+				cell.appendChild(link);
+				list.appendChild(cell);
+			}
+			info.replaceChildren(heading, list);
+			// 图很高时（尤其是手机竖排），解释框可能完全在屏幕外：只在这种情况下滚过去，避免桌面上来回跳。
+			var box = info.getBoundingClientRect();
+			if (box.top > window.innerHeight || box.bottom < 0) info.scrollIntoView({block: "nearest", behavior: "smooth"});
+		}
+
+		function chooseRoute(index) {
+			var route = spec.routes[index];
+			routeButtons.forEach(function (button, i) { button.setAttribute("aria-pressed", String(i === index)); });
+			var positions = {};
+			(route.order || []).forEach(function (key, i) {
+				(positions[key] = positions[key] || []).push(i + 1);
+			});
+			Object.keys(items).forEach(function (key) {
+				var item = items[key];
+				var inRoute = !route.order || positions[key];
+				item.button.classList.toggle("fm-dim", !inRoute);
+				item.button.setAttribute("aria-pressed", "false");
+				item.order.hidden = !(route.order && positions[key]);
+				item.order.textContent = positions[key] ? positions[key].join("、") : "";
+			});
+			showRoute(route);
+		}
+
+		spec.routes.forEach(function (route, index) {
+			var button = el("button", null, route.label);
+			button.type = "button";
+			button.addEventListener("click", function () { chooseRoute(index); });
+			routeButtons.push(button);
+			bar.appendChild(button);
+		});
+		chooseRoute(0);
+	}
+
+	var spec = JSON.parse(document.getElementById("filemap-spec").textContent);
+	render(document.getElementById("filemap"), spec);
+})();
+// filemap:end
+</script>
+</body>
+</html>

@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 07 步 · 接入 W7 真实政策检索</title>
+<style>
+
+	:root {
+		--ink: #1f2933;
+		--muted: #52606d;
+		--line: #d9e2ec;
+		--bg: #f7f9fb;
+		--card: #ffffff;
+		--accent: #2759a8;
+		--pass-bg: #e3f4ea; --pass-ink: #1d6b3c; --pass-line: #8fcfa8;
+		--warn-bg: #fff4dc; --warn-ink: #85560b; --warn-line: #f0c46b;
+		--fail-bg: #fde8e8; --fail-ink: #9b1c1c; --fail-line: #f0a3a3;
+		--later-bg: #e8effa; --later-ink: #24508f; --later-line: #9fb9e3;
+		--pending-bg: #f1f1f3; --pending-ink: #4a4a55; --pending-line: #b8b8c2;
+		--tbd-bg: #f3eafb; --tbd-ink: #6a3291; --tbd-line: #c9a6e6;
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; font-size: 17px; }
+	body {
+		margin: 0;
+		font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+		font-size: 1rem; line-height: 1.7; color: var(--ink); background: var(--bg); overflow-x: hidden;
+	}
+	main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+	h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 12px; }
+	h2 { font-size: 1.5rem; margin: 56px 0 8px; padding-top: 8px; border-top: 3px solid var(--line); }
+	h3 { font-size: 1.15rem; margin: 0 0 6px; }
+	h4 { font-size: 1rem; margin: 14px 0 4px; color: var(--muted); }
+	p { margin: 0 0 12px; }
+	a { color: var(--accent); }
+	code, .id {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 0.95em; background: #eef2f6; padding: 1px 5px; border-radius: 4px;
+		overflow-wrap: anywhere; word-break: break-word;
+	}
+	.lead { font-size: 1.12rem; }
+	.section-intro { color: var(--muted); margin-bottom: 18px; }
+	.term-note { color: var(--muted); font-size: 0.95em; }
+	.muted { color: var(--muted); }
+
+	.snapshot { background: #fffdf5; border: 1px solid #ecdfb4; border-left: 6px solid #d9a826; border-radius: 8px; padding: 14px 18px; margin: 20px 0; }
+	.snapshot strong { color: #6b4f00; }
+	.guide { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 16px 0 0; }
+	.guide li { flex: 1 1 160px; }
+	.guide a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; text-decoration: none; color: var(--ink); }
+	.guide a:hover, .guide a:focus-visible { border-color: var(--accent); }
+	.guide .num { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-right: 6px; }
+	.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.95rem; }
+
+	.status { display: inline-flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 999px; padding: 1px 12px; font-size: 0.95rem; font-weight: 600; white-space: normal; }
+	.status::before { font-weight: 700; }
+	.s-pass { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+	.s-pass::before { content: "✓"; }
+	.s-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+	.s-warn::before { content: "!"; }
+	.s-fail { background: var(--fail-bg); color: var(--fail-ink); border-color: var(--fail-line); }
+	.s-fail::before { content: "✕"; }
+	.s-later { background: var(--later-bg); color: var(--later-ink); border-color: var(--later-line); }
+	.s-later::before { content: "○"; }
+	.s-pending { background: var(--pending-bg); color: var(--pending-ink); border-color: var(--pending-line); }
+	.s-pending::before { content: "⏸"; }
+
+	button { font: inherit; font-size: 0.95rem; cursor: pointer; border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 8px; padding: 6px 14px; }
+	button:hover { background: #eef3fb; }
+	button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+	button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+	.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+	.copy { font-size: 0.9rem; padding: 0 10px; margin-left: 6px; border-radius: 6px; vertical-align: 1px; }
+	.copy.done { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+
+	.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+	.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+	.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 0; }
+	.panel.org-a { border-top: 6px solid #6f9fd8; }
+	.panel.org-b { border-top: 6px solid #d8a26f; }
+	.rows { list-style: none; padding: 0; margin: 4px 0 0; }
+	.rows li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+	.rows li:last-child { border-bottom: none; }
+	.rows .sub { display: block; color: var(--muted); font-size: 0.95rem; }
+	.empty { color: var(--muted); font-style: italic; }
+	.note { background: #f6f8fb; border-left: 4px solid var(--line); padding: 8px 12px; margin: 10px 0 0; font-size: 0.95rem; }
+	.disclaimer { background: #fffaf0; border: 1px solid var(--warn-line); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+
+	/* 员工视角 */
+	.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+	.scope-col { border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.scope-col.in { background: var(--pass-bg); border: 1px solid var(--pass-line); }
+	.scope-col.same { background: var(--warn-bg); border: 1px dashed var(--warn-line); }
+	.scope-col.other { background: var(--pending-bg); border: 1px dashed var(--pending-line); }
+	.scope-col h3 { font-size: 1.05rem; }
+
+	/* 数据链 */
+	.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 4px 0 14px; }
+	.node { flex: 1 1 170px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+	.node .kind { font-size: 0.95rem; color: var(--muted); font-weight: 700; }
+	.node .text { display: block; font-size: 0.95rem; }
+	.arrow { align-self: center; padding: 0 6px; color: var(--accent); font-weight: 700; font-size: 1.2rem; }
+	.quote { font-size: 1.08rem; background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+
+	/* 三种状态 */
+	.state-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; }
+	.state-card .badge-row { margin: 2px 0 10px; }
+	.ver { border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; background: #fff; }
+	.ver.current { border-width: 3px; }
+	.ver .head { font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+	.ver .vtext { margin: 4px 0; }
+	.ver .meta { color: var(--muted); font-size: 0.95rem; }
+	.stamp { margin-top: 6px; border-radius: 8px; padding: 4px 10px; font-size: 0.95rem; }
+	.stamp.ok { background: var(--pass-bg); border: 1px solid var(--pass-line); color: var(--pass-ink); }
+	.stamp.none { background: var(--warn-bg); border: 1px dashed var(--warn-line); color: var(--warn-ink); }
+	.down { text-align: center; color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; }
+	.callout { margin-top: auto; padding-top: 10px; font-size: 0.95rem; }
+
+	/* 校验结果 */
+	.counters { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; list-style: none; padding: 0; }
+	.counters li { flex: 1 1 150px; border-radius: 12px; padding: 10px 14px; border: 1px solid; }
+	.counters .n { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+	.counters .pass { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.counters .zero { background: #fff; border-color: var(--line); color: var(--muted); }
+	.counters .fail { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.check-list { list-style: none; padding: 0; margin: 6px 0 0; }
+	.check-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.check-list li:last-child { border-bottom: none; }
+	.check-list .detail { color: var(--muted); font-size: 0.95rem; flex-basis: 100%; }
+	table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 0.95rem; }
+	th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+	th { background: #eef2f6; }
+	tr:last-child td { border-bottom: none; }
+	.table-wrap { overflow-x: auto; }
+	pre.raw { background: #1f2933; color: #f0f4f8; border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.5; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+	details.block { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; margin-top: 14px; }
+	details.block > summary, details.more > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+	details.more { margin-top: 8px; }
+	dl.fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 0.95rem; }
+	dl.fields dt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+	dl.fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+	.files { list-style: none; padding: 0; margin: 6px 0 0; }
+	.files li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.files li:last-child { border-bottom: none; }
+	.files .why { display: block; color: var(--muted); font-size: 0.95rem; }
+	.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+	.steps > li { counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 14px 60px; margin-bottom: 12px; }
+	.steps > li::before { content: counter(step); position: absolute; left: 16px; top: 14px; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+	.cmdline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+	.next { margin-top: 22px; background: repeating-linear-gradient(135deg, #fff, #fff 14px, #faf7fd 14px, #faf7fd 28px); border: 2px dashed var(--tbd-line); border-radius: 12px; padding: 14px 18px; }
+
+	footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 0.95rem; }
+
+	@media (max-width: 640px) {
+		main { padding: 20px 14px 48px; }
+		h1 { font-size: 1.6rem; }
+		.arrow { flex-basis: 100%; text-align: center; transform: rotate(90deg); padding: 0; }
+		.steps > li { padding-left: 18px; padding-top: 52px; }
+		dl.fields { grid-template-columns: 1fr; }
+	}
+	@media print {
+		body { background: #fff; font-size: 11.5pt; }
+		main { max-width: none; padding: 0; }
+		.toolbar, .copy, .guide { display: none !important; }
+		.panel, .state-card, .steps > li, .scope-col, .node { break-inside: avoid; }
+		details > summary { list-style: none; color: var(--ink); }
+		details > summary::-webkit-details-marker { display: none; }
+		h2 { break-after: avoid; }
+		a { color: var(--ink); text-decoration: none; }
+		.status, .counters li, .stamp, .scope-col, button[aria-pressed="true"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+
+	/* 第 04 步新增 */
+	.src { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.9rem; font-weight: 600; border: 1px solid; white-space: nowrap; }
+	.src-caller { background: #e8effa; color: #24508f; border-color: #9fb9e3; }
+	.src-trusted { background: #e3f4ea; color: #1d6b3c; border-color: #8fcfa8; }
+	.src-service { background: #f1f1f3; color: #4a4a55; border-color: #b8b8c2; }
+	.src-fixed { background: #f3eafb; color: #6a3291; border-color: #c9a6e6; }
+	.src-index { background: #fff4dc; color: #85560b; border-color: #f0c46b; }
+	.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 10px 0 16px; }
+	.flow .box { flex: 1 1 200px; border-radius: 12px; padding: 12px 14px; min-width: 0; border: 2px solid var(--line); background: var(--card); }
+	.flow .box.trusted { border-color: var(--pass-line); background: var(--pass-bg); }
+	.flow .box.caller { border-color: var(--later-line); background: var(--later-bg); }
+	.flow .box.out { border-style: dashed; }
+	.flow .box strong { display: block; }
+	.flow .plus { align-self: center; padding: 0 8px; font-weight: 700; color: var(--accent); font-size: 1.3rem; }
+	.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+	.tabs button { font-weight: 600; }
+	.uc-purpose { font-size: 1.08rem; margin: 0 0 10px; }
+	.io-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+	.io-title .arrow-label { font-size: 1.3rem; color: var(--accent); }
+	.field-list { list-style: none; padding: 0; margin: 0; }
+	.field-list li { border-bottom: 1px solid var(--line); padding: 6px 0; }
+	.field-list li:last-child { border-bottom: none; }
+	.field-list .fhead { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+	.field-list .fname { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; overflow-wrap: anywhere; }
+	.field-list details { margin-top: 2px; }
+	.field-list details > summary { cursor: pointer; color: var(--accent); font-size: 0.92rem; }
+	.demo-banner { background: var(--later-bg); border: 2px solid var(--later-line); color: var(--later-ink); border-radius: 10px; padding: 8px 14px; margin: 10px 0; font-weight: 600; }
+	.scenario-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+	.scenario-pick button { text-align: left; }
+	.scenario-pick .tag { display: block; font-size: 0.85rem; font-weight: 700; }
+	.scenario-pick button.ok .tag { color: var(--pass-ink); }
+	.scenario-pick button.err .tag { color: var(--fail-ink); }
+	.scenario-pick button[aria-pressed="true"] .tag { color: #fff; }
+	.scenario { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+	.scenario h4 { color: var(--ink); margin-top: 10px; }
+	.who { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+	.code-chip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: var(--fail-ink); }
+	.fail-list { list-style: none; padding: 0; margin: 6px 0 0; }
+	.fail-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+	.fail-list li:last-child { border-bottom: none; }
+	.err-table td:first-child, .err-table th { white-space: nowrap; }
+	.linkish { border: none; background: none; color: var(--accent); text-decoration: underline; padding: 0 2px; font-size: 0.95rem; }
+	.linkish:hover { background: #eef3fb; }
+	.compare td:first-child { font-weight: 600; white-space: nowrap; }
+	@media print { .tabs, .scenario-pick, .pick { display: none !important; } .scenario, .field-list li { break-inside: avoid; } }
+	/* 第 05 步新增 */
+	.plain { background: #f2f7ff; border: 1px solid #c9daf5; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+	.plain strong { color: #24508f; }
+	.word { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+	.word h3 { margin: 0; }
+	.word .en { color: var(--muted); font-size: 0.95rem; font-weight: 400; }
+	.word .like { background: #fffaf0; border-left: 4px solid var(--warn-line); padding: 4px 10px; border-radius: 4px; }
+	.word .here { color: var(--muted); font-size: 0.95rem; }
+	.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 8px 0 16px; }
+	.flow .stop { flex: 1 1 200px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+	.flow .stop.now { border-color: var(--pass-line); background: #f6fbf8; }
+	.flow .rule { flex: 1 1 170px; align-self: center; text-align: center; color: var(--accent); font-weight: 600; font-size: 0.95rem; }
+	.flow .rule.step05 { color: var(--pass-ink); }
+	.flow .rule .line { display: block; font-size: 1.3rem; line-height: 1; }
+	.layers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1.3fr); gap: 10px 8px; align-items: stretch; }
+	.layer-head { font-weight: 700; color: var(--muted); font-size: 0.95rem; }
+	.box { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+	.box .sub { display: block; color: var(--muted); font-size: 0.95rem; }
+	.box.uc { border-color: #9fb9e3; }
+	.box.port { border-color: var(--accent); }
+	.chip { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; margin: 2px 4px 2px 0; font-size: 0.95rem; background: #f6f8fb; }
+	.impl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0; }
+	.layers .arrow { align-self: center; }
+	.walk { list-style: none; padding: 0; margin: 0; }
+	.walk > li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; min-width: 0; }
+	.walk .who { display: block; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+	tr.target td { background: #fffbea; font-weight: 600; }
+	.result { border-radius: 10px; padding: 10px 14px; border: 1px solid; }
+	.result.record { background: var(--pass-bg); border-color: var(--pass-line); }
+	.result.none, .result.empty { background: var(--pending-bg); border-color: var(--pending-line); }
+	.result.error { background: var(--fail-bg); border-color: var(--fail-line); }
+	.later { background: repeating-linear-gradient(135deg, #fff, #fff 14px, #f5f8fd 14px, #f5f8fd 28px); border: 2px dashed var(--later-line); border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+	.ops { list-style: none; padding: 0; margin: 6px 0 0; }
+	.ops li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.ops li:last-child { border-bottom: none; }
+	.ops .what { grid-column: 2; }
+	.ops .op { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; color: var(--muted); grid-column: 2; }
+	.ops .note-line { grid-column: 2; color: var(--fail-ink); font-size: 0.95rem; }
+	.tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); gap: 8px; margin: 6px 0; }
+	.tally div { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: #fff; }
+	.tally .n { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+	pre.raw { tab-size: 2; -moz-tab-size: 2; }
+	.port-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+	.port-card { background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--accent); border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.port-card h3 { margin: 0; }
+	.port-card .code-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+	.port-card .summary { margin: 8px 0 4px; }
+	.port-card .who-uses { color: var(--muted); font-size: 0.95rem; margin: 0 0 8px; }
+	.port-card h4 { margin: 10px 0 4px; }
+	.op-list { list-style: none; padding: 0; margin: 0; }
+	.op-list li { padding: 5px 0; border-bottom: 1px dashed var(--line); }
+	.op-list li:last-child { border-bottom: none; }
+	.op-list code { display: inline-block; margin-bottom: 2px; }
+	.op-list .op-zh { display: block; }
+	.case-list { list-style: none; padding: 0; margin: 0; }
+	.case-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.case-list li:last-child { border-bottom: none; }
+	.case-list .when { color: var(--muted); }
+	#test-table th:nth-child(n+3), #test-table td:nth-child(n+3), #mutation-table td:nth-child(2), #test-table .status, #mutation-table .status { white-space: nowrap; }
+	.file-group h3 { margin-top: 14px; }
+	/* 窄屏时表格保持可读宽度，在 .table-wrap 里横向滚动，不把 ID 挤成一字一行 */
+	#w-stored { min-width: 600px; }
+	#diff-table { min-width: 560px; }
+	#diff-table th:first-child { min-width: 120px; }
+	#test-table { min-width: 680px; }
+	#test-table td:first-child { min-width: 220px; }
+	#mutation-table { min-width: 620px; }
+	#mutation-table td:first-child { min-width: 200px; }
+	#w-stored td:first-child, #diff-table code { white-space: nowrap; }
+	@media (max-width: 760px) {
+		.layers { grid-template-columns: minmax(0, 1fr); }
+		.layers .arrow { transform: rotate(90deg); justify-self: center; }
+		.layer-head.hide-narrow { display: none; }
+		.layers .box.impl { margin-bottom: 22px; }
+		.case-list li { grid-template-columns: minmax(0, 1fr); }
+		.flow .rule .line { transform: rotate(90deg); }
+	}
+	/* filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.css） */
+	.fm { margin: 14px 0 6px; }
+	.fm-where { font-size: 15px; color: #4a5d68; margin: 0 0 12px; }
+	.fm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+	.fm-bar-t { font-size: 15px; color: #4a5d68; margin-right: 2px; }
+	.fm-bar button { font: inherit; font-size: 15px; line-height: 1.4; border: 1px solid #c9d6d4; background: #edf3f4; color: #142f40; border-radius: 9px; padding: 6px 14px; cursor: pointer; }
+	.fm-bar button[aria-pressed="true"] { background: #006d62; border-color: #006d62; color: #fff; }
+	.fm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: #4a5d68; margin: 0 0 10px; padding: 0; list-style: none; }
+	.fm-legend i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; border: 2px solid; vertical-align: -3px; margin-right: 6px; }
+	.fm-board { display: grid; align-items: stretch; background: #f6f6f0; border: 1px solid #dfe5e2; border-radius: 14px; padding: 14px; }
+	.fm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.fm-group { display: flex; flex-direction: column; gap: 8px; }
+	.fm-q { font-size: 15px; font-weight: 600; color: #36546a; margin: 2px 2px 0; }
+	.fm-arrow { display: flex; align-items: center; justify-content: center; color: #b8541a; font-size: 24px; font-weight: 700; }
+	.fm-node { position: relative; display: block; width: 100%; text-align: left; font: inherit; color: #142f40; background: #fff; border: 2px solid #dfe5e2; border-radius: 10px; padding: 8px 10px 7px; cursor: pointer; transition: opacity .15s; }
+	.fm-name { display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; padding-right: 44px; }
+	.fm-sub { display: block; font-size: 14px; color: #4a5d68; margin-top: 2px; line-height: 1.45; }
+	.fm-kind { display: inline-block; font-size: 14px; margin-top: 4px; padding: 0 7px; border-radius: 6px; }
+	.fm-ord { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #cc5817; color: #fff; font-size: 14px; line-height: 24px; text-align: center; font-weight: 700; }
+	.fm-ord[hidden] { display: none; }
+	/* 底色用变量，并用 .fm-board 提高优先级：页面原有的 button、button:hover、button[aria-pressed] 规则不能盖掉它 */
+	.k-new { --fm-bg: #fff8ee; --fm-line: #e9a874; } .k-new .fm-kind { background: #fde3c8; color: #8a3a0c; }
+	.k-mod { --fm-bg: #f1faf6; --fm-line: #93cdbd; } .k-mod .fm-kind { background: #d4efe6; color: #0b5a4c; }
+	.k-old { --fm-bg: #f0f2f1; --fm-line: #d0d7d4; } .k-old .fm-kind { background: #e1e6e4; color: #3f525c; }
+	.k-local { --fm-bg: #fbfcfc; --fm-line: #a9b6bd; } .k-local .fm-kind { background: #e7ecef; color: #3f525c; }
+	.k-later { --fm-bg: #f4f8fd; --fm-line: #8fb0d6; } .k-later .fm-kind { background: #dde8f6; color: #24476e; }
+	.fm-board .fm-node, .fm-board .fm-node:hover, .fm-board .fm-node[aria-pressed="true"] { background: var(--fm-bg); border-color: var(--fm-line); color: #142f40; }
+	.fm-board .k-local, .fm-board .k-later { border-style: dashed; }
+	.fm-legend .k-new { border-color: #e9a874; background: #fff8ee; } .fm-legend .k-mod { border-color: #93cdbd; background: #f1faf6; }
+	.fm-legend .k-old { border-color: #b9c3bf; background: #f0f2f1; } .fm-legend .k-local { border-color: #a9b6bd; border-style: dashed; background: #fff; }
+	.fm-legend .k-later { border-color: #8fb0d6; border-style: dashed; background: #f4f8fd; }
+	.fm-node:hover, .fm-node:focus-visible { outline: 3px solid #f0a05a; outline-offset: 1px; }
+	.fm-board .fm-node[aria-pressed="true"] { outline: 3px solid #cc5817; outline-offset: 1px; box-shadow: 0 4px 14px #cc581733; }
+	.fm-node.fm-dim { opacity: .32; }
+	.fm-info { margin-top: 12px; border: 1px solid #e8c9a8; background: #fffaf3; border-radius: 12px; padding: 12px 16px; min-height: 5.5em; }
+	.fm-info h4 { margin: 0 0 6px; font-size: 16px; color: #a74612; overflow-wrap: anywhere; }
+	.fm-info p { margin: 0; }
+	.fm-info dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+	.fm-info dt { color: #4a5d68; font-weight: 600; }
+	.fm-info dd { margin: 0; overflow-wrap: anywhere; }
+	.fm-info code { font-size: 14.5px; }
+	.fm-hint { color: #4a5d68; font-size: 15px; margin-top: 6px !important; }
+	@media (max-width: 760px) {
+		.fm-board { grid-template-columns: minmax(0, 1fr) !important; padding: 10px; }
+		.fm-arrow { transform: rotate(90deg); height: 30px; }
+		.fm-info dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+		.fm-info dd { margin-bottom: 6px; }
+	}
+	@media print { .fm-bar { display: none; } .fm-node.fm-dim { opacity: 1; } }
+	.fm-jump { margin: 14px 0 0; }
+	.fm-jump a { display: block; border: 2px solid #e9a874; background: #fff8ee; color: #142f40; border-radius: 12px; padding: 10px 14px; font-size: 16px; text-decoration: none; }
+	.fm-jump a:hover { background: #fff1df; }
+	.fm-jump-t { display: inline-block; background: #cc5817; color: #fff; border-radius: 8px; padding: 1px 10px; margin-right: 10px; font-weight: 700; }
+	/* filemap:end */
+	/* ---- 第 06 步页面专用 ---- */
+	.s6-chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 12px 0; }
+	.s6-chain .box { flex: 1 1 150px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+	.s6-chain .box strong { display: block; }
+	.s6-chain .box.here { border: 2px solid #cc5817; background: #fff8ee; }
+	.s6-chain .box.later { border-style: dashed; color: var(--muted); }
+	.s6-chain .arrow { align-self: center; color: #b8541a; font-weight: 700; }
+	.s6-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+	.s6-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+	.s6-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+	.s6-card h3 { margin-top: 0; }
+	.s6-flow { margin: 0; padding-left: 1.4em; }
+	.s6-flow li { margin: 6px 0; }
+	.s6-flow li.same { color: var(--muted); }
+	.s6-tag { display: inline-block; font-size: 0.85rem; border-radius: 6px; padding: 0 8px; margin-right: 6px; border: 1px solid var(--line); background: #f2f5f8; }
+	.s6-tag.diff { background: #fff1df; border-color: #e9a874; color: #8a3a0c; }
+	pre.s6-out { background: #14202b; color: #e8eef3; border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.55; margin: 8px 0; white-space: pre; }
+	pre.s6-code { background: #f4f6f9; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 0.85rem; line-height: 1.55; tab-size: 4; }
+	.s6-stepper { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+	.s6-stepper .pos { color: var(--muted); }
+	.s6-steptitle { font-weight: 700; margin: 6px 0 2px; }
+	.s6-checks { margin: 6px 0; padding-left: 1.2em; }
+	.s6-life { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.s6-life .lane { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+	.s6-life .state { font-size: 1.05rem; font-weight: 700; margin: 6px 0; }
+	.s6-life .state.gone { color: var(--fail-ink); }
+	.s6-life .state.kept { color: var(--pass-ink); }
+	.s6-tx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+	.s6-tx .zone { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 230px; }
+	.s6-tx .zone h4 { margin-top: 0; }
+	.s6-tx .zone.tx { border-style: dashed; border-color: #cc5817; background: #fffaf3; }
+	.s6-tx .zone.disk { border-color: var(--pass-line); }
+	.s6-tx .zone.disk.rolled { border-color: var(--fail-line); }
+	.s6-chip { display: block; margin: 6px 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #f2f5f8; transition: background .3s, border-color .3s, opacity .3s; }
+	.s6-chip.in { background: #fff1df; border-color: #e9a874; }
+	.s6-chip.fail { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.s6-chip.saved { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s6-chip.audit-failed { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+	.s6-txnote { margin-top: 10px; min-height: 3.4em; }
+	.s6-contract { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1.2fr); gap: 8px; align-items: center; }
+	.s6-contract .arrow { text-align: center; color: #b8541a; font-size: 1.4rem; font-weight: 700; }
+	.s6-impl { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+	.s6-impl.new { border: 2px solid #e9a874; background: #fff8ee; }
+	.s6-demo { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
+	.s6-demo h3 { margin: 0 0 4px; }
+	.s6-ok, .s6-flow li, .s6-txnote, .s6-impl, .s6-chip, .s6-card p, .s6-demo p { overflow-wrap: anywhere; }
+	.s6-demo .cmdline code { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+	.s6-ok { background: var(--pass-bg); border: 1px solid var(--pass-line); color: var(--pass-ink); border-radius: 8px; padding: 6px 10px; }
+	#map-table { min-width: 760px; }
+	#map-table td:first-child { min-width: 190px; }
+	#test-table6 { min-width: 640px; }
+	#test-table6 td:first-child { min-width: 260px; }
+	#test-table6 th:nth-child(3), #test-table6 td:nth-child(3) { white-space: nowrap; }
+	#test-table6 td:nth-child(4) { min-width: 118px; }
+	#test-table6 .status { white-space: nowrap; }
+	#file-table { min-width: 760px; }
+	#file-table td:first-child { min-width: 250px; }
+	@media (max-width: 760px) {
+		.s6-tx { grid-template-columns: minmax(0, 1fr); }
+		.s6-tx .zone { min-height: 0; }
+		.s6-contract { grid-template-columns: minmax(0, 1fr); }
+		.s6-contract .arrow { transform: rotate(90deg); }
+	}
+	/* ---- 第 07 步页面专用（其余沿用第 06 步的 s6-* 组件） ---- */
+	.s7-walk { min-width: 720px; }
+	.s7-walk td:first-child { min-width: 220px; }
+	.s7-walk td:nth-child(2), .s7-walk td:nth-child(3) { white-space: nowrap; }
+	.s7-walk tr.keep td { background: var(--pass-bg); }
+	.s7-walk tr.drop td { background: #f4f4f4; color: var(--muted); }
+	.s7-walk tr.top td { background: #fff1df; }
+	.s7-walk .score { font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.s7-vector { background: #14202b; color: #e8eef3; border-radius: 10px; padding: 10px 14px; overflow-wrap: anywhere; }
+	.s7-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+	.s7-gone { color: var(--fail-ink); }
+	pre.s7-corpus { background: #fbfbf8; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.7; }
+	pre.s7-corpus mark { background: #ffd89e; border-radius: 3px; padding: 1px 0; }
+	.s7-label { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.85rem; border: 1px solid var(--line); margin-right: 6px; }
+	.s7-label.real { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s7-label.double { background: #eef1ff; border-color: #9aa7e0; color: #303f8f; }
+	.s7-label.history { background: #f4ecdf; border-color: #c9a76b; color: #6b4a12; }
+	.s7-label.unverified { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+	.s7-label.fault { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	#cmp-table { min-width: 640px; }
+	#test-table7 { min-width: 640px; }
+	#test-table7 td:first-child { min-width: 250px; }
+	#test-table7 th:nth-child(3), #test-table7 td:nth-child(3) { white-space: nowrap; }
+	#test-table7 td:nth-child(4) { min-width: 118px; }
+	#test-table7 .status { white-space: nowrap; }
+	#conv-table { min-width: 720px; }
+	#file-table { min-width: 760px; }
+	#demo-parts-table td:first-child { min-width: 220px; }
+	.s7-goal { margin: 4px 0 8px; }
+	.s7-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.s7-judge li { margin: 6px 0; }
+	.s7-judge .see { display: block; font-weight: 600; }
+	.s7-judge .means { display: block; color: var(--ink, #1d2a24); }
+	.s7-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed var(--pass-line); }
+	.s7-does { margin: 2px 0 10px; padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	#file-table td:first-child { min-width: 250px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<p class="muted">careKind · W8 Data Service + MCP 课程练习 · 第 07 步</p>
+	<h1>接入 W7 真实政策检索</h1>
+	<p class="lead">第 05 步的政策检索接口只接过一个"假后台"：它把事先抄好的 3 个片段原样交回。这一步新增一个<strong>连接模块</strong>，让 W8 真的去调用 W7 的检索程序：按角色和日期筛选、把问题变成向量、按相似度排序，都用 W7 自己的代码；连接模块负责调用、管理索引和模型、把结果换成 W8 约定的格式。</p>
+	<p class="disclaimer"><strong>只返回证据片段，不生成回答，不调用生成式模型。</strong>演示里的角色（family / staff）是命令参数，是教学输入，<strong>不代表认证或权限策略已经实现</strong>（第 08 步）。页面里的结果是实际运行输出的<strong>静态快照</strong>：浏览器不能执行 Python，也不会加载模型。</p>
+	<p class="muted">本页用标签区分结果的来历：<span class="s7-label real">实际检索结果</span>真实模型 + 真实索引；<span class="s7-label double">测试替身</span>只证明调用和转换；<span class="s7-label history">历史记录</span>以前某次运行抄下来的结果；<span class="s7-label unverified">未验证</span>原文没有声明生效日期。</p>
+	<div class="snapshot"><strong>检查快照（14/12/2026 16:03 AEDT，课程维护人的电脑）：</strong><span id="snap-text"></span></div>
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识 7 个词</a></li>
+			<li><a href="#where"><span class="num">2</span>在全景图里的位置</a></li>
+			<li><a href="#same"><span class="num">3</span>准备好的结果 vs 真实检索</a></li>
+			<li><a href="#walk"><span class="num">4</span>一次检索经过什么</a></li>
+			<li><a href="#convert"><span class="num">5</span>为什么要连接模块</a></li>
+			<li><a href="#source"><span class="num">6</span>片段对应原文哪里</a></li>
+			<li><a href="#mis"><span class="num">7</span>三个容易误解的地方</a></li>
+			<li><a href="#tests"><span class="num">8</span>测试和真实对照</a></li>
+			<li><a href="#demo"><span class="num">9</span>课堂演示</a></li>
+			<li><a href="#boundary"><span class="num">10</span>做了什么、没做什么</a></li>
+			<li><a href="#files"><span class="num">11</span>本步文件</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 11 节 →</a></p>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-h">
+	<h2 id="words-h">1. 先认识 7 个词</h2>
+	<p class="section-intro">每个词给一个生活里的比方，再给一个本课的例子。</p>
+	<div class="grid3" id="word-list"></div>
+</section>
+
+<section id="where" aria-labelledby="where-h">
+	<h2 id="where-h">2. 本步在 W8 全景图中的位置</h2>
+	<p class="plain"><strong>这一节回答：</strong>第 07 步接的是"搜政策"这条线最右边的一段：W8 的政策检索接口 → W7 的检索程序。左边负责"这个人是什么角色"的权限策略和业务 service 还没有。</p>
+	<div class="s6-chain" aria-label="W8 链条">
+		<div class="box later"><strong>终端 / MCP</strong>第 13–15 步 · 还没有</div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box later"><strong>权限策略 · 业务 service</strong>第 08–10 步 · 还没有（本步由命令参数指定角色）</div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box"><strong>政策检索接口</strong>第 05 步 · <code>PolicySearchPort</code></div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box here"><strong>W7 连接模块</strong>本步 · <code>adapters/w7_policy.py</code></div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box"><strong>W7 检索程序</strong>W7 · <code>rag/retrieve.py</code>（只读复用）</div>
+	</div>
+	<p class="muted">在 <a href="W8_map.html">W8 全景图</a> 里，本步是右侧"谁实际读写？"那一列中间的"07 接入 W7 政策检索"格子。全景图的进度图例画在图片里，仍写着"05 当前进度"，以本页为准。</p>
+</section>
+
+<section id="same" aria-labelledby="same-h">
+	<h2 id="same-h">3. 第 05 步"准备好的结果"和本步"真实检索"</h2>
+	<p class="plain"><strong>这一节回答：</strong>同样问"家属探访需要提前多久预约？"，交给第 05 步的 fake 和交给本步的连接模块，差在哪？<strong>接口和返回的格式完全一样</strong>，差别是片段从哪来、怎么找到。点按钮切换。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择实现">
+		<button type="button" class="impl-btn" data-impl="fake" aria-pressed="false">准备好的结果（第 05 步 fake）</button>
+		<button type="button" class="impl-btn" data-impl="real" aria-pressed="true">真实检索（本步）</button>
+	</div>
+	<div class="s6-cols">
+		<div class="s6-card"><h3 id="impl-title"></h3><ol class="s6-flow" id="impl-flow"></ol></div>
+		<div class="s6-card"><h3 id="impl-out-title"></h3><pre class="s6-out" id="impl-out"></pre><p class="muted" id="impl-out-note"></p></div>
+	</div>
+</section>
+
+<section id="walk" aria-labelledby="walk-h">
+	<h2 id="walk-h">4. 一次检索怎样经过筛选、向量化、排序，变成返回片段</h2>
+	<p class="plain"><strong>这一节回答：</strong>索引里一共 5 块政策片段。一个问题进来以后，每一块会遇到什么？先选角色，再按"下一步"。表格里的判定、分数都来自 W7 <code>retrieve()</code> 的实际输出（as_of 2026-12-14，top_k 3）。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择角色">
+		<button type="button" class="role-btn" data-role="family" aria-pressed="true">family（家属）</button>
+		<button type="button" class="role-btn" data-role="staff" aria-pressed="false">staff（员工）</button>
+	</div>
+	<div class="s6-stepper"><button type="button" id="walk-prev">← 上一步</button><button type="button" id="walk-next">下一步 →</button><span class="pos" id="walk-pos"></span></div>
+	<div class="s6-card"><p class="s6-steptitle" id="walk-title"></p><p id="walk-text"></p><p class="s7-vector" id="walk-vector" hidden></p>
+		<div class="table-wrap"><table class="s7-walk"><thead><tr><th scope="col">块（chunk_id）</th><th scope="col">可读角色</th><th scope="col">status</th><th scope="col">effective_date</th><th scope="col" id="walk-col"></th></tr></thead><tbody id="walk-rows"></tbody></table></div>
+	</div>
+	<details class="block"><summary>看 W7 筛选这一段代码（<code>rag/retrieve.py</code>，W7 原文，本步没有改）</summary><pre class="s6-code" id="code-filter"></pre></details>
+</section>
+
+<section id="convert" aria-labelledby="convert-h">
+	<h2 id="convert-h">5. 为什么需要连接模块：W7 原始结果 → W8 约定的格式</h2>
+	<p class="plain"><strong>这一节回答：</strong>W7 的结果是给课程排查用的，里面有每一块为什么被排除、筛掉了几块、耗时等内部诊断。W8 对外的格式是第 04 步约定好的。连接模块把字段换过来，<strong>去掉内部诊断</strong>，并且<strong>只保留返回片段的"未验证"说明</strong>。选角色看两边的实际内容。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择角色">
+		<button type="button" class="conv-btn" data-role="family" aria-pressed="false">family</button>
+		<button type="button" class="conv-btn" data-role="staff" aria-pressed="true">staff（看 unverified 4 条 → 3 条）</button>
+	</div>
+	<div class="s7-two">
+		<div class="s6-card"><h3>W7 <code>retrieve()</code> 原始结果（节选）</h3><ul class="s6-flow" id="conv-w7-notes"></ul><pre class="s6-out" id="conv-w7"></pre></div>
+		<div class="s6-card"><h3>W8 <code>PolicySearchResult</code>（对外）</h3><ul class="s6-flow" id="conv-w8-notes"></ul><pre class="s6-out" id="conv-w8"></pre></div>
+	</div>
+	<h3>字段怎么对应</h3>
+	<div class="table-wrap"><table id="conv-table"><thead><tr><th scope="col">W7 字段</th><th scope="col">W8 字段</th><th scope="col">怎么处理</th></tr></thead><tbody id="conv-rows"></tbody></table></div>
+	<details class="block"><summary>看转换这段代码（<code>adapters/w7_policy_mapping.py</code>）</summary><pre class="s6-code" id="code-convert"></pre></details>
+	<details class="block"><summary>看连接模块怎样调用 W7（<code>adapters/w7_policy.py</code>）</summary><pre class="s6-code" id="code-search"></pre></details>
+	<details class="block"><summary>W7 在哪、怎样导入、模型什么时候加载</summary><ul class="s6-flow" id="life-list"></ul><pre class="s6-code" id="code-loader"></pre></details>
+</section>
+
+<section id="source" aria-labelledby="source-h">
+	<h2 id="source-h">6. 片段怎样对应政策原文：老师该打开哪里核对</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个片段都带"原文路径 + 字符范围"。选一个片段，下面显示 W7 原文，橙色是这个片段对应的那一段。你可以在自己电脑上打开同一个文件核对。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择片段" id="source-buttons"></div>
+	<div class="s6-card"><ul class="s6-flow" id="source-facts"></ul><pre class="s7-corpus" id="source-text"></pre></div>
+	<p class="muted" id="source-note"></p>
+</section>
+
+<section id="mis" aria-labelledby="mis-h">
+	<h2 id="mis-h">7. 三个容易误解的地方：日期未验证、相关性分数、空结果</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="s7-label unverified">未验证</span>生效日期</h3><ul class="s6-flow" id="mis-date"></ul></div>
+		<div class="s6-card"><h3>相关性分数不是正确率</h3><ul class="s6-flow" id="mis-score"></ul></div>
+		<div class="s6-card"><h3>空结果 ≠ 故障</h3><ul class="s6-flow" id="mis-empty"></ul></div>
+	</div>
+	<details class="block"><summary>看"员工在哪里查看排班？"两个角色的实际输出</summary><pre class="s6-out" id="mis-roster"></pre></details>
+	<details class="block"><summary>看两种故障的实际输出（坏索引、模型缺失）</summary><pre class="s6-out" id="mis-fault"></pre></details>
+</section>
+
+<section id="tests" aria-labelledby="tests-h">
+	<h2 id="tests-h">8. 测试和真实检索对照</h2>
+	<p class="plain"><strong>这一节回答：</strong>怎么知道连接模块是对的？分两部分看：普通单测<strong>不加载真实模型</strong>（问题向量化换成<span class="s7-label double">测试替身</span>），证明调用、转换、空结果和故障处理；<strong>真实检索对照</strong>单独运行，用真实模型比较 W7 原始入口和 W8 连接模块。</p>
+	<h3>真实检索对照 <span class="s7-label real">实际检索结果</span></h3>
+	<div class="table-wrap"><table id="cmp-table"><thead><tr><th scope="col">项</th><th scope="col">结果</th></tr></thead><tbody id="cmp-rows"></tbody></table></div>
+	<h3>普通单测 <span class="s7-label double">测试替身</span></h3>
+	<div class="table-wrap"><table id="test-table7"><thead><tr><th scope="col">测试类</th><th scope="col">检查什么</th><th scope="col">数量</th><th scope="col">结果</th></tr></thead><tbody id="test-rows"></tbody></table></div>
+	<p id="skip-text"></p>
+	<p><strong>测试真的在检查吗？</strong><span id="mutation-text"></span></p>
+</section>
+
+<section id="demo" aria-labelledby="demo-h">
+	<h2 id="demo-h">9. 课堂演示：运行命令、看哪里、怎样判断</h2>
+	<p class="plain"><strong>这一节回答：</strong>老师在自己电脑上怎么演示？每个命令后面是课程维护人实际运行的输出（本机路径换成了 <code>&lt;W8&gt;</code>）。<strong>按钮只复制命令，不会执行。</strong></p>
+	<p class="muted">前提：已经按第 02 步建好 W8 的 <code>.venv</code>，doctor 的"向量模型本地缓存"一项通过。演示会加载本机缓存的向量模型（离线，不下载）。命令与 <a href="../README.md">W8 README</a>「运行第 07 步」一致。</p>
+	<h3>先认识命令的各个部分</h3>
+	<p class="muted">下面每条演示命令都由这些部分拼起来。看不懂某条命令时，回到这张表对照。</p>
+	<div class="table-wrap"><table id="demo-parts-table"><thead><tr><th scope="col">命令里的部分</th><th scope="col">意思</th></tr></thead><tbody id="demo-parts"></tbody></table></div>
+	<div id="demo-list"></div>
+</section>
+
+<section id="boundary" aria-labelledby="boundary-h">
+	<h2 id="boundary-h">10. 已实现、未验证和仍有的限制</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="status s-pass">已实现</span></h3><ul class="s6-flow" id="done-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">未验证</span></h3><ul class="s6-flow" id="unverified-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">限制</span></h3><ul class="s6-flow" id="limit-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-later">后续实现</span></h3><ul class="s6-flow" id="later-list"></ul></div>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-h">
+	<h2 id="files-h">11. 本步生成了什么文件</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个新文件做什么、和谁配合？先看表格，再用文件图按线索看它们怎么配合。路径都相对 W8 目录。</p>
+	<div class="table-wrap"><table id="file-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th><th scope="col">与谁配合</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+	<div class="fm" id="filemap"></div>
+	<div class="next"><strong>下一步（第 08 步）：</strong>权限策略：由可信身份算出 <code>policy_role</code> 和数据范围，再调用本步的政策检索。本步没有提前实现。<a href="8%20permission-matrix.html">打开第 08 步页面 →</a></div>
+</section>
+
+<footer>
+	<p>来源：<a href="w7-policy-bridge.md">w7-policy-bridge.md</a> 和 <code>src/carekind_w8/adapters/w7_*.py</code>、<code>src/carekind_w8/cli/policy_demo.py</code>、<code>tests/adapters/test_w7_*.py</code>。页面里的输出、测试数量和代码片段由 <code>docs/page-build/build7.py</code> 从实际运行结果和源码生成后嵌入，不会自动同步；代码或索引改了要重新运行 <code>capture7.sh</code> 和 <code>build7.py</code>。</p>
+	<p id="browser-note"></p>
+	<p>其他步骤：<a href="1%20data-inventory.html">第 01 步 盘点</a> · <a href="2%20scope-and-decisions.html">第 02 步 边界</a> · <a href="3%20fixtures-guide.html">第 03 步 合成数据</a> · <a href="4%20contracts.html">第 04 步 调用约定</a> · <a href="5%20repository-contracts.html">第 05 步 数据访问接口</a> · <a href="6%20storage-adapters.html">第 06 步 JSON 和 SQLite</a> · <a href="8%20permission-matrix.html">下一步：第 08 步 权限和审计规则 →</a> · <a href="W8_map.html">W8 全景图</a> · <a href="../README.md">W8 README</a></p>
+</footer>
+</main>
+<script type="application/json" id="page-data">
+{"snapshot": "真实检索对照：family、staff 两个角色的 W7 原始入口和 W8 连接模块结果完全一致（最大分数差 0）。173 项自动检查通过（3 项按设计跳过），其中 30 项是本步新增；普通单测不加载真实模型。故意改坏连接模块 8 处，8 处都被测试抓到。下面的输出来自同一次运行；本机路径已换成 <W8>。", "browser_note": "浏览器检查：本页只在 Chromium（Playwright，1920 / 1280 / 1024 / 375 宽）里检查过链接、按钮、步进、复制和文件图；Safari、Firefox、投屏和打印效果没有看。", "words": [["连接模块", "bridge / adapter", "转接头：两边插头形状不同，中间接一个，电还是原来的电。", "W7PolicySearch：W8 的 PolicySearchPort ↔ W7 的 retrieve()。"], ["索引", "index", "图书馆的卡片柜：每本书一张卡，卡上有位置和摘要。", "W7 的 artifacts/index.v2：5 个块的正文、出处和向量，加一份带哈希的清单。"], ["向量化", "embedding", "把一句话换成地图上的坐标，意思相近的句子坐标也相近。", "问题和每个块都变成 384 个数字；模型 paraphrase-multilingual-MiniLM-L12-v2。"], ["相关性分数", "relevance score", "两个坐标有多近，不代表那本书写得对。", "余弦相似度，例如 0.6951；不是正确率，W7 也没有门槛。"], ["未验证", "unverified", "药盒上没印有效期：能用，但说不准过没过期。", "原文没声明 effective_date 的片段，照常返回，但标明“无法确认在 as_of 是否已生效”。"], ["空结果 / 故障", "empty / DataAccessError", "“书架上没有这类书” vs “图书馆停电了”。", "没有可读的块 → 空 hits + 原因；索引坏、模型缺失 → DataAccessError。"], ["测试替身", "test double", "演习用的假火警：能练流程，但不能证明真的着火时会怎样。", "VectorEchoEmbedder：普通单测里代替模型，只证明调用和转换。"]], "impl": {"fake": {"title": "准备好的结果：PreparedPolicySearch（第 05 步，只在测试里）", "label": "历史记录", "label_kind": "history", "out_title": " seed.py 里事先写好的 3 个片段", "out": "#1  relevance_score=0.6951  visiting@2.0:sec-03:001  「到场登记」\n    已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n#2  relevance_score=0.6896  visiting@2.0:sec-02:000  「预约要求」\n    家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n#3  relevance_score=0.3844  visiting@2.0:sec-04:002  「变更预约」\n    需要更改或取消已有预约时，可联系前台处理。", "note": "这些片段和分数抄自 W7 2026-12-07 的运行记录；fake 只是原样交回，as_of 只回显，问题换一个字就查不到。", "flow": [["same", "调用 search(SearchPolicyInput(question, as_of, top_k), \"family\")"], ["diff", "片段从哪来：测试代码里写好的 (policy_role, question) → 片段 对照表"], ["diff", "怎么找：按角色和问题原文查表；不筛选、不向量化、不排序"], ["diff", "出故障：测试传 unavailable=True，故意报 DataAccessError"], ["same", "按 top_k 截断；没有就返回空 hits + no_match_reason"], ["same", "返回 PolicySearchResult：排名、分数、正文、出处、未验证说明、相关性说明"]]}, "real": {"title": "真实检索：W7PolicySearch（本步）", "label": "实际检索结果", "label_kind": "real", "out_title": " 演示 1 的实际输出（family，as_of 2026-12-14）", "out": "$ .venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14\n【实际检索结果】问题：家属探访需要提前多久预约？\n  policy_role=family · as_of=2026-12-14 · top_k=3（角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n  索引：artifacts/index.v2 · manifest_sha256=721fbf60399920e6…\n  模型：sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b\n  #1  relevance_score=0.6951  visiting@2.0:sec-03:001\n      出处：visiting v2.0 · sec-03「到场登记」\n      原文：<W7>/corpus/visiting-current.md 第 186–217 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n  #2  relevance_score=0.6896  visiting@2.0:sec-02:000\n      出处：visiting v2.0 · sec-02「预约要求」\n      原文：<W7>/corpus/visiting-current.md 第 119–175 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n  #3  relevance_score=0.3844  visiting@2.0:sec-04:002\n      出处：visiting v2.0 · sec-04「变更预约」\n      原文：<W7>/corpus/visiting-current.md 第 228–249 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：需要更改或取消已有预约时，可联系前台处理。\n  【未验证】visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  说明：relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 3.45 秒） · 已查询 1 次 · 本次查询 3.6583 秒\n[退出码 0]", "note": "分数和第 05 步抄下来的历史记录取整后相同，但这是 2026-12-14 用本机模型重新算出来的，不是同一次运行。", "flow": [["same", "调用 search(SearchPolicyInput(question, as_of, top_k), \"family\")"], ["diff", "片段从哪来：W7 的 artifacts/index.v2（5 个块和它们的向量），先经 W7 校验哈希、模型版本、维度和编码配置"], ["diff", "怎么找：W7 按角色、status、生效日期筛选 → 用本机缓存的向量模型给问题编码 → 余弦相似度排序"], ["diff", "出故障：索引坏、模型缺失、导入冲突 → DataAccessError（真实故障，不是开关）"], ["same", "按 top_k 截断；没有候选块时返回空 hits + no_match_reason"], ["same", "返回 PolicySearchResult：排名、分数、正文、出处、未验证说明、相关性说明"]]}}, "walk": {"chunks": [{"chunk_id": "staff-roster@1.0:sec-01:000", "allowed_roles": ["staff"], "status": "current", "effective_date": null}, {"chunk_id": "visiting@2.0:sec-02:000", "allowed_roles": ["family", "staff"], "status": "current", "effective_date": null}, {"chunk_id": "visiting@2.0:sec-03:001", "allowed_roles": ["family", "staff"], "status": "current", "effective_date": null}, {"chunk_id": "visiting@2.0:sec-04:002", "allowed_roles": ["family", "staff"], "status": "current", "effective_date": null}, {"chunk_id": "visiting@1.0:sec-01:000", "allowed_roles": ["family", "staff"], "status": "retired", "effective_date": null}], "roles": {"family": {"decisions": {"staff-roster@1.0:sec-01:000": {"keep": false, "why": "角色 family 不在 allowed_roles（staff）中"}, "visiting@2.0:sec-02:000": {"keep": true, "why": ""}, "visiting@2.0:sec-03:001": {"keep": true, "why": ""}, "visiting@2.0:sec-04:002": {"keep": true, "why": ""}, "visiting@1.0:sec-01:000": {"keep": false, "why": "status 为 retired，不是 current"}}, "matches": {"visiting@2.0:sec-03:001": {"rank": 1, "score": 0.695137059168278}, "visiting@2.0:sec-02:000": {"rank": 2, "score": 0.6896009945406397}, "visiting@2.0:sec-04:002": {"rank": 3, "score": 0.38443574382751805}}, "kept": 3, "returned": 3}, "staff": {"decisions": {"staff-roster@1.0:sec-01:000": {"keep": true, "why": ""}, "visiting@2.0:sec-02:000": {"keep": true, "why": ""}, "visiting@2.0:sec-03:001": {"keep": true, "why": ""}, "visiting@2.0:sec-04:002": {"keep": true, "why": ""}, "visiting@1.0:sec-01:000": {"keep": false, "why": "status 为 retired，不是 current"}}, "matches": {"visiting@2.0:sec-03:001": {"rank": 1, "score": 0.695137059168278}, "visiting@2.0:sec-02:000": {"rank": 2, "score": 0.6896009945406397}, "visiting@2.0:sec-04:002": {"rank": 3, "score": 0.38443574382751805}}, "kept": 4, "returned": 3}}, "vector_text": "“家属探访需要提前多久预约？” → 384 个数字组成的向量（L2 归一化）。模型 sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 @ e8f8c211226b，本机缓存、离线加载。这次给问题编码用了 0.0328 秒。索引里每一块的向量是 W7 建索引时用同一个模型、同样方式算好的。", "steps": [{"title": "① 索引里一共 5 块", "mode": "none", "column": "判定", "text": "W7 的 index.v2 有 5 个块，每块带可读角色、status 和 effective_date（5 块都没有声明）。还没开始筛选。"}, {"title": "② 按角色、status、生效日期筛选（W7 filter_decision）", "mode": "filter", "column": "判定", "text": "每一块检查三件事：角色 {role} 在可读角色里、status 是 current、已声明的生效日期不晚于 as_of。没声明日期的块照常通过，但记为“未验证”。{role} 保留 {kept} 块。筛选不看问题文字。"}, {"title": "③ 把问题变成向量（W7 Embedder.encode_queries）", "mode": "filter", "column": "判定", "vector": true, "text": "只有筛选后还有块，W7 才给问题编码；如果一块都不剩，直接返回空结果，连模型都不加载。"}, {"title": "④ 和每个保留块比相似度，取前 3（W7 rank_chunks）", "mode": "rank", "column": "排名 · 分数", "text": "向量都已归一化，点积就是余弦相似度。分数高的排前面，同分按 chunk_id 排，取前 top_k = 3 个，返回 {returned} 块。"}, {"title": "⑤ 连接模块换成 W8 的 PolicySearchResult", "mode": "convert", "column": "W8 结果里", "text": "返回的块变成 hits，带排名、分数、正文、出处和“未验证”说明；没返回的块（包括筛掉的）在 W8 结果里一个字都不出现。"}]}, "code": {"filter": "def filter_decision(chunk: dict, role: str, as_of: date) -> dict:\n\t\"\"\"判断一块能否进入候选：role 在 allowed_roles、status 为 current、已声明的 effective_date 不晚于 as_of。\"\"\"\n\troles = \", \".join(chunk[\"allowed_roles\"])\n\tis_date_ok, is_date_verified, date_reason = check_effective_date(chunk[\"effective_date\"], as_of)\n\tchecks = [\n\t\t(role in chunk[\"allowed_roles\"],\n\t\t\tf\"角色 {role} 在 allowed_roles（{roles}）中\" if role in chunk[\"allowed_roles\"]\n\t\t\telse f\"角色 {role} 不在 allowed_roles（{roles}）中\"),\n\t\t(chunk[\"status\"] == CURRENT_STATUS, f\"status 为 {chunk['status']}\" + (\"\" if chunk[\"status\"] == CURRENT_STATUS\n\t\t\telse \"，不是 current\")),\n\t\t(is_date_ok, date_reason),\n\t]\n\texcluded_by = [reason for is_passed, reason in checks if not is_passed]\n\t# 排除记录只留块编号和筛选信息，不带无权读取或已废止的正文\n\treturn {\n\t\t\"chunk_id\": chunk[\"chunk_id\"],\n\t\t\"decision\": \"exclude\" if excluded_by else \"keep\",\n\t\t\"status\": chunk[\"status\"],\n\t\t\"allowed_roles\": chunk[\"allowed_roles\"],\n\t\t\"effective_date\": chunk[\"effective_date\"],\n\t\t\"effective_date_verified\": is_date_verified,\n\t\t\"reasons\": [reason for _, reason in checks],\n\t\t\"excluded_by\": excluded_by,\n\t}", "convert": "def check_unverified_notes(raw_notes: list[str], hits: tuple[PolicyHit, ...]) -> None:\n\t\"\"\"W7 的 unverified 覆盖全部候选块（包括没有返回的）。这里只核对：每个未验证的返回片段，W7 也给了说明。\n\t对外的说明不照抄 W7 的列表，而是只为返回片段重新生成（见 to_policy_search_result）。\"\"\"\n\tnoted_ids = {note.split(\"：\", 1)[0] for note in raw_notes}\n\tfor hit in hits:\n\t\tif not hit.effective_date_verified and hit.source.chunk_id not in noted_ids:\n\t\t\traise contract_error(f\"{hit.source.chunk_id} 没有生效日期，但 W7 没有给出未验证说明\")\n\n\ndef to_index_ref(raw_index: dict) -> PolicyIndexRef:\n\treturn PolicyIndexRef(\n\t\tindex_path=raw_index[\"path\"],\n\t\tmanifest_sha256=raw_index[\"manifest_sha256\"],\n\t\tmodel_id=raw_index[\"model_id\"],\n\t\tmodel_revision=raw_index[\"model_revision\"],\n\t)\n\n\ndef to_policy_search_result(raw: dict, query: SearchPolicyInput, policy_role: str) -> PolicySearchResult:\n\t\"\"\"W7 retrieve() 的完整结果 → PolicySearchResult。不带 filtering、counts、timings 和未返回块的编号。\"\"\"\n\ttry:\n\t\tcheck_echo(raw, query, policy_role)\n\t\tcheck_matches(raw[\"matches\"], policy_role, query.top_k)\n\t\thits = tuple(to_policy_hit(match) for match in raw[\"matches\"])\n\t\tindex = to_index_ref(raw[\"index\"])\n\t\traw_notes = list(raw[\"unverified\"])\n\t\tempty_reason = raw[\"empty_reason\"]\n\texcept (KeyError, TypeError, ValueError) as error:\n\t\traise contract_error(f\"字段缺失或类型不对（{type(error).__name__}）\") from error\n\tif not hits and not empty_reason:\n\t\traise contract_error(\"没有返回片段，也没有说明原因\")\n\tcheck_unverified_notes(raw_notes, hits)\n\treturn PolicySearchResult(\n\t\tpolicy_role=policy_role,\n\t\tas_of=query.as_of,\n\t\ttop_k=query.top_k,\n\t\thits=hits,\n\t\tindex=index,\n\t\tno_match_reason=None if hits else no_match_reason(policy_role, query.as_of),\n\t\tunverified=unverified_effective_date_notes(hits, query.as_of),\n\t)", "search": "\tdef search(self, query: SearchPolicyInput, policy_role: str) -> PolicySearchResult:\n\t\tif policy_role not in POLICY_ROLES:\n\t\t\traise ValueError(\"policy_role 必须由可信身份映射得到（family 或 staff）\")\n\t\tmodules = load_w7_modules(self._w7_dir)\n\t\tindex, embedder = self._prepare(modules)\n\t\tstarted = time.perf_counter()\n\t\traw = self._retrieve(modules, index, embedder, query, policy_role)\n\t\telapsed = time.perf_counter() - started\n\t\tself._stats = replace(self._stats, queries=self._stats.queries + 1, last_query_seconds=elapsed)\n\t\treturn to_policy_search_result(raw, query, policy_role)", "loader": "def import_w7(w7_dir: Path) -> W7Modules:\n\tif not (w7_dir / \"rag\" / \"retrieve.py\").is_file():\n\t\traise DataAccessError(IMPORT_OPERATION, \"找不到 W7 目录或 rag/retrieve.py\")\n\tcheck_no_foreign_packages(w7_dir)\n\tif str(w7_dir) not in sys.path:\n\t\tsys.path.insert(0, str(w7_dir))\n\tprevious = sys.dont_write_bytecode\n\tsys.dont_write_bytecode = True\n\ttry:\n\t\tretrieve_module = importlib.import_module(W7_ENTRY_MODULE)\n\t\tembed_module = importlib.import_module(\"rag.embed\")\n\texcept ImportError as error:\n\t\traise DataAccessError(IMPORT_OPERATION, \"W7 模块导入失败\") from error\n\tfinally:\n\t\tsys.dont_write_bytecode = previous\n\tcheck_loaded_modules_come_from(w7_dir, w7_module_names())\n\treturn W7Modules(w7_dir, retrieve_module, embed_module)"}, "convert": {"family": {"w7": "{\n  \"question\": \"家属探访需要提前多久预约？\",\n  \"role\": \"family\",\n  \"as_of\": \"2026-12-14\",\n  \"top_k\": 3,\n  \"index\": {\n    \"path\": \"artifacts/index.v2\",\n    \"manifest_sha256\": \"721fbf60399920e6f87b2bf6484d5f893d252098ac1597af140e703ecda6a090\",\n    \"model_id\": \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\",\n    \"model_revision\": \"e8f8c211226b894fcb81acc59f3b34ba3efd5f42\"\n  },\n  \"counts\": {\n    \"before_filter\": 5,\n    \"after_filter\": 3,\n    \"returned\": 3\n  },\n  \"matches\": [\n    {\n      \"rank\": 1,\n      \"chunk_id\": \"visiting@2.0:sec-03:001\",\n      \"score\": 0.695137059168278,\n      \"text\": \"已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\",\n      \"path\": \"corpus/visiting-current.md\",\n      \"document_id\": \"visiting\",\n      \"version\": \"2.0\",\n      \"section_id\": \"sec-03\",\n      \"section_title\": \"到场登记\",\n      \"start_char\": 186,\n      \"end_char\": 217,\n      \"status\": \"current\",\n      \"allowed_roles\": [\n        \"family\",\n        \"staff\"\n      ],\n      \"effective_date\": null\n    },\n    \"…另外 2 条，字段相同\"\n  ],\n  \"empty_reason\": null,\n  \"filtering\": [\n    {\n      \"chunk_id\": \"staff-roster@1.0:sec-01:000\",\n      \"decision\": \"exclude\",\n      \"excluded_by\": [\n        \"角色 family 不在 allowed_roles（staff）中\"\n      ]\n    },\n    {\n      \"chunk_id\": \"visiting@2.0:sec-02:000\",\n      \"decision\": \"keep\",\n      \"excluded_by\": []\n    },\n    {\n      \"chunk_id\": \"visiting@2.0:sec-03:001\",\n      \"decision\": \"keep\",\n      \"excluded_by\": []\n    },\n    {\n      \"chunk_id\": \"visiting@2.0:sec-04:002\",\n      \"decision\": \"keep\",\n      \"excluded_by\": []\n    },\n    {\n      \"chunk_id\": \"visiting@1.0:sec-01:000\",\n      \"decision\": \"exclude\",\n      \"excluded_by\": [\n        \"status 为 retired，不是 current\"\n      ]\n    }\n  ],\n  \"unverified\": [\n    \"visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\"\n  ],\n  \"notes\": [\n    \"分数只表示问题与块的语义相关程度，不代表这些块能回答问题；本阶段不设分数门槛\",\n    \"role 来自调用方传入的认证身份，问题文字不改变权限\"\n  ],\n  \"timings_seconds\": {\n    \"model_load\": 0.304,\n    \"query_embedding\": 0.0328,\n    \"retrieval\": 0.0001\n  }\n}", "w8": "{\n  \"policy_role\": \"family\",\n  \"as_of\": \"2026-12-14\",\n  \"top_k\": 3,\n  \"hits\": [\n    {\n      \"rank\": 1,\n      \"relevance_score\": 0.695137059168278,\n      \"text\": \"已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\",\n      \"source\": {\n        \"document_id\": \"visiting\",\n        \"document_version\": \"2.0\",\n        \"section_id\": \"sec-03\",\n        \"section_title\": \"到场登记\",\n        \"chunk_id\": \"visiting@2.0:sec-03:001\",\n        \"path\": \"corpus/visiting-current.md\",\n        \"start_char\": 186,\n        \"end_char\": 217\n      },\n      \"effective_date\": null,\n      \"effective_date_verified\": false\n    },\n    \"…另外 2 条，字段相同\"\n  ],\n  \"index\": {\n    \"index_path\": \"artifacts/index.v2\",\n    \"manifest_sha256\": \"721fbf60399920e6f87b2bf6484d5f893d252098ac1597af140e703ecda6a090\",\n    \"model_id\": \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\",\n    \"model_revision\": \"e8f8c211226b894fcb81acc59f3b34ba3efd5f42\"\n  },\n  \"no_match_reason\": null,\n  \"unverified\": [\n    \"visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\"\n  ],\n  \"relevance_note\": \"relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\"\n}", "w7_notes": ["filtering：5 条，含被排除块的编号和原因（staff-roster@1.0:sec-01:000, visiting@1.0:sec-01:000）→ 不对外", "counts：筛选前 5 / 筛选后 3 / 返回 3 → 不对外", "unverified：3 条，都对应返回的块", "timings_seconds、notes、question → 不对外"], "w8_notes": ["hits：3 条，字段按第 04 步约定改名（version → document_version，出处收进 source）", "unverified：3 条，只对应返回的块", "index：索引路径、清单哈希、模型 ID 和版本，原样保留", "relevance_note：每次都随结果返回，提醒分数不是正确率"]}, "staff": {"w7": "{\n  \"question\": \"家属探访需要提前多久预约？\",\n  \"role\": \"staff\",\n  \"as_of\": \"2026-12-14\",\n  \"top_k\": 3,\n  \"index\": {\n    \"path\": \"artifacts/index.v2\",\n    \"manifest_sha256\": \"721fbf60399920e6f87b2bf6484d5f893d252098ac1597af140e703ecda6a090\",\n    \"model_id\": \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\",\n    \"model_revision\": \"e8f8c211226b894fcb81acc59f3b34ba3efd5f42\"\n  },\n  \"counts\": {\n    \"before_filter\": 5,\n    \"after_filter\": 4,\n    \"returned\": 3\n  },\n  \"matches\": [\n    {\n      \"rank\": 1,\n      \"chunk_id\": \"visiting@2.0:sec-03:001\",\n      \"score\": 0.695137059168278,\n      \"text\": \"已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\",\n      \"path\": \"corpus/visiting-current.md\",\n      \"document_id\": \"visiting\",\n      \"version\": \"2.0\",\n      \"section_id\": \"sec-03\",\n      \"section_title\": \"到场登记\",\n      \"start_char\": 186,\n      \"end_char\": 217,\n      \"status\": \"current\",\n      \"allowed_roles\": [\n        \"family\",\n        \"staff\"\n      ],\n      \"effective_date\": null\n    },\n    \"…另外 2 条，字段相同\"\n  ],\n  \"empty_reason\": null,\n  \"filtering\": [\n    {\n      \"chunk_id\": \"staff-roster@1.0:sec-01:000\",\n      \"decision\": \"keep\",\n      \"excluded_by\": []\n    },\n    {\n      \"chunk_id\": \"visiting@2.0:sec-02:000\",\n      \"decision\": \"keep\",\n      \"excluded_by\": []\n    },\n    {\n      \"chunk_id\": \"visiting@2.0:sec-03:001\",\n      \"decision\": \"keep\",\n      \"excluded_by\": []\n    },\n    {\n      \"chunk_id\": \"visiting@2.0:sec-04:002\",\n      \"decision\": \"keep\",\n      \"excluded_by\": []\n    },\n    {\n      \"chunk_id\": \"visiting@1.0:sec-01:000\",\n      \"decision\": \"exclude\",\n      \"excluded_by\": [\n        \"status 为 retired，不是 current\"\n      ]\n    }\n  ],\n  \"unverified\": [\n    \"staff-roster@1.0:sec-01:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\"\n  ],\n  \"notes\": [\n    \"分数只表示问题与块的语义相关程度，不代表这些块能回答问题；本阶段不设分数门槛\",\n    \"role 来自调用方传入的认证身份，问题文字不改变权限\"\n  ],\n  \"timings_seconds\": {\n    \"model_load\": 0.306,\n    \"query_embedding\": 0.0113,\n    \"retrieval\": 0.0001\n  }\n}", "w8": "{\n  \"policy_role\": \"staff\",\n  \"as_of\": \"2026-12-14\",\n  \"top_k\": 3,\n  \"hits\": [\n    {\n      \"rank\": 1,\n      \"relevance_score\": 0.695137059168278,\n      \"text\": \"已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\",\n      \"source\": {\n        \"document_id\": \"visiting\",\n        \"document_version\": \"2.0\",\n        \"section_id\": \"sec-03\",\n        \"section_title\": \"到场登记\",\n        \"chunk_id\": \"visiting@2.0:sec-03:001\",\n        \"path\": \"corpus/visiting-current.md\",\n        \"start_char\": 186,\n        \"end_char\": 217\n      },\n      \"effective_date\": null,\n      \"effective_date_verified\": false\n    },\n    \"…另外 2 条，字段相同\"\n  ],\n  \"index\": {\n    \"index_path\": \"artifacts/index.v2\",\n    \"manifest_sha256\": \"721fbf60399920e6f87b2bf6484d5f893d252098ac1597af140e703ecda6a090\",\n    \"model_id\": \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\",\n    \"model_revision\": \"e8f8c211226b894fcb81acc59f3b34ba3efd5f42\"\n  },\n  \"no_match_reason\": null,\n  \"unverified\": [\n    \"visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\",\n    \"visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\"\n  ],\n  \"relevance_note\": \"relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\"\n}", "w7_notes": ["filtering：5 条，含被排除块的编号和原因（visiting@1.0:sec-01:000）→ 不对外", "counts：筛选前 5 / 筛选后 4 / 返回 3 → 不对外", "unverified：4 条，其中 staff-roster@1.0:sec-01:000 没有返回", "timings_seconds、notes、question → 不对外"], "w8_notes": ["hits：3 条，字段按第 04 步约定改名（version → document_version，出处收进 source）", "unverified：3 条，只对应返回的块（没返回的块编号被去掉）", "index：索引路径、清单哈希、模型 ID 和版本，原样保留", "relevance_note：每次都随结果返回，提醒分数不是正确率"]}}, "conv_rows": [["matches[].rank / score / text", "hits[].rank / relevance_score / text", "原样保留，分数不取整"], ["document_id, version, section_id, section_title, chunk_id, path, start_char, end_char", "hits[].source（PolicySourceRef）", "原样保留；version 改名 document_version"], ["effective_date", "effective_date + effective_date_verified", "null → None + False（未验证），不推断日期"], ["index.path / manifest_sha256 / model_id / model_revision", "index（PolicyIndexRef）", "原样保留；路径相对 W7 目录"], ["empty_reason", "no_match_reason", "只在没有片段时有值；用 W8 的统一写法（和内存 fake 相同）"], ["unverified", "unverified", "只为返回片段生成（W8 统一写法）；W7 的列表只用来核对"], ["filtering / counts / timings_seconds / notes / question", "—", "不对外：会透露被排除的块和筛掉的数量"]], "lifecycle": ["W7 在哪：w7_loader.py 用自己的 __file__ 往上数 3 层是 W8 目录，W7 是它的同级目录 w7-policy-rag/；和终端当前目录无关（演示 5）。", "导入前：sys.modules 里已有的 rag / eval 必须来自 W7；还没导入的，用 importlib.util.find_spec 确认环境里没有别的同名包。", "导入时：把 W7 目录放到 sys.path 最前面，临时打开 sys.dont_write_bytecode，所以不会在 W7 写 .pyc。", "导入后：所有 rag.* / eval.* 模块都必须来自 W7；同一进程第二次调用直接复用，但每次都重新核对。", "索引：第一次查询时用 W7 的 load_index() 读取并校验（哈希、chunk_id 对应、维度、归一化、模型版本、编码配置），之后同一实例复用。", "模型：W7 真正要给问题编码时才加载；加载前打开离线模式（HF_HUB_OFFLINE=1），只用本机缓存，不下载；之后同一实例复用；加载失败不缓存。", "只导入 W8 模块、创建 W7PolicySearch、收集普通测试：都不导入 torch、不加载模型（有子进程测试）。"], "source": {"corpus": "---\ndocument_id: visiting\nversion: \"2.0\"\nstatus: current\nallowed_roles: [family, staff]\n---\n\n# 家属探访政策（2.0 版）\n\n## 预约要求\n\n家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n\n## 到场登记\n\n已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n\n## 变更预约\n\n需要更改或取消已有预约时，可联系前台处理。\n", "hits": [{"rank": 1, "chunk_id": "visiting@2.0:sec-03:001", "start": 186, "end": 217, "document": "visiting v2.0 · sec-03「到场登记」", "same": true}, {"rank": 2, "chunk_id": "visiting@2.0:sec-02:000", "start": 119, "end": 175, "document": "visiting v2.0 · sec-02「预约要求」", "same": true}, {"rank": 3, "chunk_id": "visiting@2.0:sec-04:002", "start": 228, "end": 249, "document": "visiting v2.0 · sec-04「变更预约」", "same": true}], "path_display": "<W7>/corpus/visiting-current.md（<W7> = 06-app-development/engineering/w7-policy-rag）", "note": "文件开头的 --- 之间是 front matter（document_id、version、status、allowed_roles 等），片段出处里的文档和版本就来自这里。policy_demo search 会自动做同样的核对，每个片段打印“原文核对：一致”。2026-12-14 对索引里全部 5 个块核对过，都一致。"}, "mis": {"date": ["index.v2 的 5 个块都没有声明 effective_date。", "W7 的做法：照常参与检索（按 status=current 和权限），但写一条“无法确认在 as_of 是否已生效”。", "W8 保留成 effective_date=None、effective_date_verified=False，演示输出标【未验证】。", "不能把它说成“已生效”；也不能自己推断日期。"], "score": ["relevance_score 是问题和片段向量的余弦相似度，只表示语义相关程度。", "不是正确率，也不是“答案可信度”。例：真正回答“提前多久”的“至少提前24小时”只排第 2（0.6896），第 1 名讲的是到场登记。", "W7 没有分数门槛：family 问“员工在哪里查看排班？”，照样返回 3 个探访片段（最高 0.4763）。本步没有改变这一点。", "每次结果都带 relevance_note，提醒调用方。"], "empty": ["空结果是正常结果：这个角色在这个日期没有任何可读、current、已生效的块。hits 为空，no_match_reason 写原因，不加载模型。", "用真实 index.v2 演示不出空结果（两个角色都有候选块），所以由测试用临时索引副本证明（只留 staff 专用的那一块，用 family 查）。", "故障一律抛 DataAccessError：索引缺失或被改动、模型版本 / 维度 / 编码配置不一致、配置缺失、模型缺失、导入冲突。", "不能用空结果掩盖故障；后续 service 会把 DataAccessError 转成 DEPENDENCY_UNAVAILABLE。"], "roster_out": "$ .venv/bin/python -m carekind_w8.cli.policy_demo search --role staff --as-of 2026-12-14 --question 员工在哪里查看排班？ --top-k 5\n【实际检索结果】问题：员工在哪里查看排班？\n  policy_role=staff · as_of=2026-12-14 · top_k=5（角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n  索引：artifacts/index.v2 · manifest_sha256=721fbf60399920e6…\n  模型：sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b\n  #1  relevance_score=0.4763  visiting@2.0:sec-03:001\n      出处：visiting v2.0 · sec-03「到场登记」\n      原文：<W7>/corpus/visiting-current.md 第 186–217 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n  #2  relevance_score=0.4113  visiting@2.0:sec-04:002\n      出处：visiting v2.0 · sec-04「变更预约」\n      原文：<W7>/corpus/visiting-current.md 第 228–249 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：需要更改或取消已有预约时，可联系前台处理。\n  #3  relevance_score=0.3996  staff-roster@1.0:sec-01:000\n      出处：staff-roster v1.0 · sec-01「员工排班资料访问规则」\n      原文：<W7>/corpus/staff-roster.md 第 103–154 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：员工通过内部排班系统查看个人排班安排。本文件仅供员工读取。本文件为虚构教学资料，不适用于任何真实机构。\n  #4  relevance_score=0.1735  visiting@2.0:sec-02:000\n      出处：visiting v2.0 · sec-02「预约要求」\n      原文：<W7>/corpus/visiting-current.md 第 119–175 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n  【未验证】visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】staff-roster@1.0:sec-01:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  说明：relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.14 秒） · 已查询 1 次 · 本次查询 2.1674 秒\n[退出码 0]\n\n$ .venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14 --question 员工在哪里查看排班？ --top-k 5\n【实际检索结果】问题：员工在哪里查看排班？\n  policy_role=family · as_of=2026-12-14 · top_k=5（角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n  索引：artifacts/index.v2 · manifest_sha256=721fbf60399920e6…\n  模型：sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b\n  #1  relevance_score=0.4763  visiting@2.0:sec-03:001\n      出处：visiting v2.0 · sec-03「到场登记」\n      原文：<W7>/corpus/visiting-current.md 第 186–217 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n  #2  relevance_score=0.4113  visiting@2.0:sec-04:002\n      出处：visiting v2.0 · sec-04「变更预约」\n      原文：<W7>/corpus/visiting-current.md 第 228–249 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：需要更改或取消已有预约时，可联系前台处理。\n  #3  relevance_score=0.1735  visiting@2.0:sec-02:000\n      出处：visiting v2.0 · sec-02「预约要求」\n      原文：<W7>/corpus/visiting-current.md 第 119–175 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n  【未验证】visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  说明：relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.12 秒） · 已查询 1 次 · 本次查询 2.1528 秒\n[退出码 0]", "fault_out": "$ .venv/bin/python -m carekind_w8.cli.policy_demo fault --as-of 2026-12-14 --run-dir var/policy-fault-01\n已复制索引到 var/policy-fault-01/broken-index，并改动 vectors.jsonl 里的一个数字（W7 原索引没有改动）\n【故障】DataAccessError：加载 W7 索引：索引缺失、损坏或与向量化配置不一致（RetrievalError）\n  这是故障，不是\"没有匹配\"：连接模块没有返回空结果，后续 service 会把它转成 DEPENDENCY_UNAVAILABLE\n[退出码 0]\n\n$ HF_HOME=<空目录> .venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14\nNo sentence-transformers model found with name sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2. Creating a new one with mean pooling.\n【故障】DataAccessError：加载向量模型：模型缺失或加载失败（OSError）（如果是模型缺失：本步不自动下载，请先确认本机缓存）\n[退出码 1]\n空目录里的文件数：0"}, "compare_rows": [["参数", "问题“家属探访需要提前多久预约？”，as_of 2026-12-14，top_k 3，角色 family、staff"], ["索引", "artifacts/index.v2，manifest_sha256 721fbf60399920e6f87b2bf6484d5f893d252098ac1597af140e703ecda6a090"], ["模型", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 @ e8f8c211226b894fcb81acc59f3b34ba3efd5f42（本机缓存，离线模式）"], ["环境", "Python 3.12.12，macOS-26.6.2-arm64-arm-64bit，sentence-transformers 5.1.2，transformers 4.57.6，torch 2.8.0"], ["family", "一致：片段、顺序、正文、出处、日期都相同；最大分数差 0.0e+00（容差 1e-06）"], ["staff", "一致：片段、顺序、正文、出处、日期都相同；最大分数差 0.0e+00（容差 1e-06）；W7 原始 unverified 4 条（含未返回块），W8 3 条"], ["换工作目录", "从 /private/tmp 启动：family、staff 都是“一致”"], ["同一运行目录再运行", "拒绝，退出码 2，不覆盖"], ["坏索引（fault）", "DataAccessError：加载 W7 索引…（RetrievalError），W7 原索引没有改动"], ["模型缺失（HF_HOME 指向空目录）", "DataAccessError：加载向量模型：模型缺失或加载失败（OSError），退出码 1；空目录里 0 个文件（没有下载）"], ["耗时（只作参考）", "W7 原始入口第一次 2.1663 秒（含第一次导入 torch 和加载模型）；连接模块在同一进程第一次 0.3279 秒（torch 已导入，含加载自己的模型）、第二次 0.0065 秒（复用）。另见演示 3。"], ["没有做", "没有重复运行会调用生成式模型的 W7 问答评测；对照记录只写在 W8 的 var/，不写进 W7"]], "test_rows": [{"name": "contracts.test_w7_policy_contract.W7PolicySearchContractTest", "what": "接到第 05 步共用验收清单：索引目录不存在 → DataAccessError；两个角色 × top_k 1/3/5/10 都满足形状约定", "count": 5, "skipped": 3}, {"name": "adapters.test_w7_policy.ResultConversionTest", "what": "字段和真实索引记录一致；分数顺序；retired 和无权的块不返回；日期未验证；unverified 只含返回片段；内部诊断不外露", "count": 5, "skipped": 0}, {"name": "adapters.test_w7_policy.MappingContractTest", "what": "W7 输出不合约定（缺字段、排名断开、回显不符、角色不对、缺未验证说明、空结果没原因）→ 报错，不悄悄修补", "count": 2, "skipped": 0}, {"name": "adapters.test_w7_policy.EmptyResultAndFaultTest", "what": "没有候选块 → 正常空结果且不加载模型；4 种坏索引、配置缺失、模型缺失、模型版本不符 → DataAccessError", "count": 6, "skipped": 0}, {"name": "adapters.test_w7_policy.LifecycleTest", "what": "同一实例查 3 次：索引 1 次、模型 1 次；创建实例时什么都不加载", "count": 2, "skipped": 0}, {"name": "adapters.test_w7_loader.W7PathTest", "what": "W7 是 W8 的同级目录；换工作目录结果不变；导入连接模块不加载 torch、不导入 W7", "count": 3, "skipped": 0}, {"name": "adapters.test_w7_loader.W7ImportConflictTest", "what": "环境里有别的 rag 包、sys.modules 里有别的 eval → 报冲突；W7 目录不存在 → 报错", "count": 3, "skipped": 0}, {"name": "adapters.test_w7_loader.W7ImportReuseTest", "what": "同一进程第二次复用；被替换的模块不会被复用；导入后 W7 目录没有新增文件；只有 w7_loader 改 sys.path", "count": 4, "skipped": 0}, {"name": "adapters.test_adapter_boundaries.AdapterBoundaryTest（已有，本步更新）", "what": "adapters 不用 import 语句导入 MCP、W7、模型或 cli；本步把 importlib、os、sys、threading、time 加进允许的标准库", "count": 2, "skipped": 0}, {"name": "第 03–06 步原有的其他测试", "what": "数据校验、调用约定、接口、内存 fake、JSON / SQLite；本步没有改它们", "count": 141, "skipped": 0}], "skip_text": "跳过的 3 项：第 05 步 PolicySearchContract 的前三题要求“预先放入片段”，那是内存 fake 的能力。W7 连接模块读的是真实索引，不能预置数据，所以明确跳过（-v 输出写明原因），没有为了通过而把真实检索换成固定答案。适用的故障约定和形状约定照常运行。", "mutations": ["原样转出 W7 的 unverified（泄露未返回的块）", "没有生效日期也标成已验证", "不核对 W7 的输出", "空结果不写原因", "模型不复用", "索引不复用", "导入前不查同名包", "复用时不复核模块来源"], "demos": [{"title": "演示 1 · family 查一次", "goal": "看一次完整的真实检索：问题进去，带出处的政策片段出来。", "does": ["以家属（family）的身份问默认问题\"家属探访需要提前多久预约？\"。程序会建一个 W7 连接实例，它依次做这些事：导入 W7 的检索程序；读取并校验 W7 的索引 index.v2；从本机缓存加载向量模型（离线，不下载）；把问题变成向量；在 family 能看的政策块里按相关程度排序，取前 3 名。最后把每个片段按出处回到 W7 原文核对一遍再打印。只返回片段，不生成回答。"], "cmds": [".venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14"], "outs": ["$ .venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14\n【实际检索结果】问题：家属探访需要提前多久预约？\n  policy_role=family · as_of=2026-12-14 · top_k=3（角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n  索引：artifacts/index.v2 · manifest_sha256=721fbf60399920e6…\n  模型：sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b\n  #1  relevance_score=0.6951  visiting@2.0:sec-03:001\n      出处：visiting v2.0 · sec-03「到场登记」\n      原文：<W7>/corpus/visiting-current.md 第 186–217 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n  #2  relevance_score=0.6896  visiting@2.0:sec-02:000\n      出处：visiting v2.0 · sec-02「预约要求」\n      原文：<W7>/corpus/visiting-current.md 第 119–175 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n  #3  relevance_score=0.3844  visiting@2.0:sec-04:002\n      出处：visiting v2.0 · sec-04「变更预约」\n      原文：<W7>/corpus/visiting-current.md 第 228–249 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：需要更改或取消已有预约时，可联系前台处理。\n  【未验证】visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  说明：relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 3.45 秒） · 已查询 1 次 · 本次查询 3.6583 秒\n[退出码 0]"], "look": "每个片段的 #排名、relevance_score、出处、“原文”一行和“原文核对”、“生效日期：【未验证】”，最后的“连接实例”一行。", "checks": [["一共 3 个片段（#1 到 #3）", "默认 --top-k 是 3，所以最多返回 3 个"], ["真正写着\"至少提前24小时\"的是第 2 名 visiting@2.0:sec-02:000，不是第 1 名", "relevance_score 只表示问题和片段在意思上有多接近，不表示这段能回答问题。第 1 名讲到场登记，也和\"探访、预约\"很接近。分数高不等于答案对，最后要由人读正文判断"], ["每个片段都写着\"原文核对：一致\"", "程序按出处里的文件和字符范围，去 W7 原文截出一段，和片段正文一字不差。说明出处是可信的，老师可以照着找到原文"], ["每个片段都是\"生效日期：【未验证】\"，后面 3 条【未验证】的编号正好是返回的 3 个片段", "政策原文没写生效日期，系统不能替它编一个，只能如实标出来；说明也只针对返回的片段，没有带出别的块"], ["最后一行\"索引加载 1 次 · 模型加载 1 次\"，本次查询要几秒，退出码 0", "第一次查询要加载模型，所以慢；这是正常的（演示 3 会看到之后变快）"]], "if_not": "出现\"原文核对：不一致\"，说明索引和原文不同步；出现【故障】，先运行 doctor 看\"向量模型本地缓存\"一项。", "label": "实际检索结果", "label_kind": "real"}, {"title": "演示 2 · staff 查同一个问题", "goal": "角色会影响\"能在哪些政策块里找\"，但不一定改变结果。", "does": ["和演示 1 完全一样，只把角色换成员工（staff）。staff 比 family 多能看一个块：staff-roster（员工排班说明）。"], "cmds": [".venv/bin/python -m carekind_w8.cli.policy_demo search --role staff --as-of 2026-12-14"], "outs": ["$ .venv/bin/python -m carekind_w8.cli.policy_demo search --role staff --as-of 2026-12-14\n【实际检索结果】问题：家属探访需要提前多久预约？\n  policy_role=staff · as_of=2026-12-14 · top_k=3（角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n  索引：artifacts/index.v2 · manifest_sha256=721fbf60399920e6…\n  模型：sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b\n  #1  relevance_score=0.6951  visiting@2.0:sec-03:001\n      出处：visiting v2.0 · sec-03「到场登记」\n      原文：<W7>/corpus/visiting-current.md 第 186–217 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n  #2  relevance_score=0.6896  visiting@2.0:sec-02:000\n      出处：visiting v2.0 · sec-02「预约要求」\n      原文：<W7>/corpus/visiting-current.md 第 119–175 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n  #3  relevance_score=0.3844  visiting@2.0:sec-04:002\n      出处：visiting v2.0 · sec-04「变更预约」\n      原文：<W7>/corpus/visiting-current.md 第 228–249 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：需要更改或取消已有预约时，可联系前台处理。\n  【未验证】visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  说明：relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.13 秒） · 已查询 1 次 · 本次查询 2.1615 秒\n[退出码 0]"], "look": "和演示 1 比较片段、顺序、分数，以及【未验证】有几条。", "checks": [["3 个片段的编号、顺序、分数都和演示 1 完全一样", "staff 虽然多能看 staff-roster，但它和\"探访预约\"关系不大，进不了前 3。角色决定\"在哪些块里找\"，不保证结果一定不同"], ["仍然只有 3 条【未验证】，没有提到 staff-roster", "【未验证】只写给返回的片段；没返回的块不会出现，W7 内部的候选名单不对外"]], "if_not": "如果你的结果和演示 1 不同，先检查日期和问题是不是和网页一样；用同一份索引和模型，这一题应该和网页一致。", "label": "实际检索结果", "label_kind": "real"}, {"title": "演示 2b · 换一个问题看角色差别", "goal": "换一个和员工排班有关的问题，就能看到角色造成的差别。", "does": ["问\"员工在哪里查看排班？\"，角色 staff，最多返回 5 个片段。", "同一个问题，角色换成 family。family 看不到 staff-roster，只能在探访政策里找。"], "cmds": [".venv/bin/python -m carekind_w8.cli.policy_demo search --role staff --as-of 2026-12-14 --question \"员工在哪里查看排班？\" --top-k 5", ".venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14 --question \"员工在哪里查看排班？\" --top-k 5"], "outs": ["$ .venv/bin/python -m carekind_w8.cli.policy_demo search --role staff --as-of 2026-12-14 --question 员工在哪里查看排班？ --top-k 5\n【实际检索结果】问题：员工在哪里查看排班？\n  policy_role=staff · as_of=2026-12-14 · top_k=5（角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n  索引：artifacts/index.v2 · manifest_sha256=721fbf60399920e6…\n  模型：sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b\n  #1  relevance_score=0.4763  visiting@2.0:sec-03:001\n      出处：visiting v2.0 · sec-03「到场登记」\n      原文：<W7>/corpus/visiting-current.md 第 186–217 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n  #2  relevance_score=0.4113  visiting@2.0:sec-04:002\n      出处：visiting v2.0 · sec-04「变更预约」\n      原文：<W7>/corpus/visiting-current.md 第 228–249 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：需要更改或取消已有预约时，可联系前台处理。\n  #3  relevance_score=0.3996  staff-roster@1.0:sec-01:000\n      出处：staff-roster v1.0 · sec-01「员工排班资料访问规则」\n      原文：<W7>/corpus/staff-roster.md 第 103–154 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：员工通过内部排班系统查看个人排班安排。本文件仅供员工读取。本文件为虚构教学资料，不适用于任何真实机构。\n  #4  relevance_score=0.1735  visiting@2.0:sec-02:000\n      出处：visiting v2.0 · sec-02「预约要求」\n      原文：<W7>/corpus/visiting-current.md 第 119–175 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n  【未验证】visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】staff-roster@1.0:sec-01:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  说明：relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.14 秒） · 已查询 1 次 · 本次查询 2.1674 秒\n[退出码 0]", "$ .venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14 --question 员工在哪里查看排班？ --top-k 5\n【实际检索结果】问题：员工在哪里查看排班？\n  policy_role=family · as_of=2026-12-14 · top_k=5（角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n  索引：artifacts/index.v2 · manifest_sha256=721fbf60399920e6…\n  模型：sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b\n  #1  relevance_score=0.4763  visiting@2.0:sec-03:001\n      出处：visiting v2.0 · sec-03「到场登记」\n      原文：<W7>/corpus/visiting-current.md 第 186–217 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。\n  #2  relevance_score=0.4113  visiting@2.0:sec-04:002\n      出处：visiting v2.0 · sec-04「变更预约」\n      原文：<W7>/corpus/visiting-current.md 第 228–249 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：需要更改或取消已有预约时，可联系前台处理。\n  #3  relevance_score=0.1735  visiting@2.0:sec-02:000\n      出处：visiting v2.0 · sec-02「预约要求」\n      原文：<W7>/corpus/visiting-current.md 第 119–175 字符 · 原文核对：一致\n      生效日期：【未验证】原文没有声明 effective_date\n      正文：家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。\n  【未验证】visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  【未验证】visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-14 是否已生效；按 status=current 和权限参与检索\n  说明：relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.12 秒） · 已查询 1 次 · 本次查询 2.1528 秒\n[退出码 0]"], "look": "staff-roster@1.0:sec-01:000 有没有出现；family 的分数。", "checks": [["staff 返回 4 个片段，staff-roster@1.0:sec-01:000 排第 3（0.3996），正文\"员工通过内部排班系统查看个人排班安排\"才是这题的答案", "staff 能看员工排班政策。这又一次说明：排第 1 的不一定是答案"], ["family 返回 3 个片段，里面没有 staff-roster", "family 看不到员工专用的政策。这个筛选是 W7 做的，W8 没有重做"], ["虽然写了 --top-k 5，staff 只返回 4 个，family 只返回 3 个", "索引里一共 5 个块，其中探访政策 1.0 版已作废，不参加检索；staff 能看的有效块只有 4 个，family 只有 3 个。top-k 只是上限"], ["family 的 3 个片段都回答不了\"员工在哪里查看排班\"（最高分 0.4763），但还是返回了", "W7 没有分数门槛，本步也不加。\"有返回\"不等于\"找到了答案\"，要由人或后面的步骤判断"]], "if_not": "如果 family 的结果里出现 staff-roster，说明角色筛选出了问题，要停下来查。", "label": "实际检索结果", "label_kind": "real"}, {"title": "演示 3 · 同一个连接实例连续查询", "goal": "同一个连接实例只加载一次索引和模型，之后反复使用。", "does": ["在一个程序里只建一个连接实例，用同一个问题连续查 4 次，角色在 family、staff 之间轮流。每查一次就打印这个实例到目前为止加载过几次索引和模型、查了几次、这次花了多少秒。"], "cmds": [".venv/bin/python -m carekind_w8.cli.policy_demo repeat --as-of 2026-12-14 --times 4"], "outs": ["$ .venv/bin/python -m carekind_w8.cli.policy_demo repeat --as-of 2026-12-14 --times 4\n同一个连接实例连续查询 4 次（角色轮流 family / staff；角色由命令参数指定，是教学输入，不代表认证或权限策略已经实现）\n\n第 1 次 · family · 第 1 名 visiting@2.0:sec-03:001\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.08 秒） · 已查询 1 次 · 本次查询 2.1148 秒\n\n第 2 次 · staff · 第 1 名 visiting@2.0:sec-03:001\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.08 秒） · 已查询 2 次 · 本次查询 0.0065 秒\n\n第 3 次 · family · 第 1 名 visiting@2.0:sec-03:001\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.08 秒） · 已查询 3 次 · 本次查询 0.0060 秒\n\n第 4 次 · staff · 第 1 名 visiting@2.0:sec-03:001\n  连接实例：索引加载 1 次 · 模型加载 1 次（准备耗时 2.08 秒） · 已查询 4 次 · 本次查询 0.0057 秒\n\n第 1 次查询包含导入 torch、加载模型和读取索引；之后复用同一份索引和模型。耗时随机器变化，不代表固定加速比例。\n[退出码 0]"], "look": "每次的“连接实例”一行：加载次数、已查询次数、本次查询耗时。", "checks": [["4 次查询后都显示\"索引加载 1 次 · 模型加载 1 次\"，\"已查询\"从 1 增加到 4", "同一个连接实例只准备一次，之后都复用。如果每次都重新加载，加载次数会变成 2、3、4"], ["第 1 次\"本次查询\"约 2 秒，第 2–4 次约 0.006 秒", "第一次的时间主要花在导入 torch 和加载模型上，真正检索很快。秒数随机器不同，看前后的量级差别就行"], ["每次的第 1 名都是 visiting@2.0:sec-03:001（family、staff 轮流）", "这一题两个角色结果相同，和演示 1、2 一致"]], "if_not": "如果加载次数随查询次数增加，说明复用失效：每次查询都要多等几秒。", "label": "实际检索结果", "label_kind": "real"}, {"title": "演示 4 · W7 原始入口和 W8 连接模块对照", "goal": "W8 只是转了一手，没有改变 W7 的检索结果。", "does": ["family 和 staff 各查两遍：第一遍直接调用 W7 自己的 load_index() 和 retrieve()（不经过 W8）；第二遍经过 W8 连接模块。然后逐项比较命中、顺序、分数（容差 1e-6）、正文和出处，把完整记录（索引哈希、模型版本、参数、耗时）写进 var/policy-compare-01/compare.json。下面第二段输出是在同一个目录再运行一次：目录里已经有记录，程序拒绝覆盖。"], "cmds": [".venv/bin/python -m carekind_w8.cli.policy_demo compare --as-of 2026-12-14 --run-dir var/policy-compare-01"], "outs": ["$ .venv/bin/python -m carekind_w8.cli.policy_demo compare --as-of 2026-12-14 --run-dir var/policy-compare-01\n【实际检索结果】W7 原始入口 vs W8 连接模块（问题：家属探访需要提前多久预约？，as_of=2026-12-14，top_k=3）\n  索引 manifest_sha256=721fbf60399920e6… · 模型 sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\n  family 一致 · 最大分数差 0.0e+00 · 顺序 visiting@2.0:sec-03:001 > visiting@2.0:sec-02:000 > visiting@2.0:sec-04:002\n  staff  一致 · 最大分数差 0.0e+00 · 顺序 visiting@2.0:sec-03:001 > visiting@2.0:sec-02:000 > visiting@2.0:sec-04:002\n  完整记录：var/policy-compare-01/compare.json\n[退出码 0]", "$ .venv/bin/python -m carekind_w8.cli.policy_demo compare --as-of 2026-12-14 --run-dir var/policy-compare-01\n运行目录已有文件，停止以免覆盖：var/policy-compare-01（重复演示请换一个新目录）\n[退出码 2]"], "look": "family、staff 两行的“一致”、“最大分数差”和顺序；完整记录 var/policy-compare-01/compare.json。第二段是同一目录再运行一次。", "checks": [["family、staff 两行都是\"一致\"", "W7 自己查出来的结果，和经过 W8 转换后的结果，在片段、顺序、正文、出处上逐项相同"], ["最大分数差 0.0e+00", "分数没有变化（允许 0.000001 的误差）：W8 没有重新计算或改动分数"], ["顺序是 sec-03 > sec-02 > sec-04，和演示 1 一致；退出码 0", "有任何差异时会多打印\"差异：……\"行，退出码变成 1"], ["第二段：同一个 --run-dir 再运行，提示\"运行目录已有文件，停止以免覆盖\"，退出码 2", "不会覆盖上一次的记录。要重复演示，换一个新目录名，例如 var/policy-compare-03"]], "if_not": "打开 compare.json 能看到索引哈希、模型版本、参数和耗时，这就是本次对照的记录。", "label": "实际检索结果", "label_kind": "real"}, {"title": "演示 5 · 换一个工作目录启动", "goal": "W8 靠代码文件的位置找到 W7，和你在哪个目录运行命令无关。", "does": ["先用 W8=\"$PWD\" 记住 W8 目录；括号里切到 /tmp，用绝对路径调用 W8 的 Python 运行同样的对照，记录写回 W8 的 var/policy-compare-02。括号结束后终端回到原来的目录。"], "cmds": ["W8=\"$PWD\"; (cd /tmp && \"$W8/.venv/bin/python\" -m carekind_w8.cli.policy_demo compare --as-of 2026-12-14 --run-dir \"$W8/var/policy-compare-02\")"], "outs": ["$ (cd /tmp && \"$W8/.venv/bin/python\" -m carekind_w8.cli.policy_demo compare --as-of 2026-12-14 --run-dir \"$W8/var/policy-compare-02\")\n【实际检索结果】W7 原始入口 vs W8 连接模块（问题：家属探访需要提前多久预约？，as_of=2026-12-14，top_k=3）\n  索引 manifest_sha256=721fbf60399920e6… · 模型 sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\n  family 一致 · 最大分数差 0.0e+00 · 顺序 visiting@2.0:sec-03:001 > visiting@2.0:sec-02:000 > visiting@2.0:sec-04:002\n  staff  一致 · 最大分数差 0.0e+00 · 顺序 visiting@2.0:sec-03:001 > visiting@2.0:sec-02:000 > visiting@2.0:sec-04:002\n  完整记录：<W8>/var/policy-compare-02/compare.json\n[退出码 0]"], "look": "结果是否和演示 4 相同；compare.json 里的 working_directory。", "checks": [["两行仍然是\"一致\"、分数差 0，和演示 4 一样", "从别的目录启动，W8 仍然找到了同一份 W7 和索引"], ["记录写在 <W8>/var/policy-compare-02/compare.json（网页把本机路径换成了 <W8>），文件里 \"working_directory\": \"/private/tmp\"", "程序确实是在 /tmp 里运行的（macOS 上 /tmp 的真实路径是 /private/tmp）。W7 的位置从代码文件推算，和当前目录无关"]], "if_not": "如果提示找不到 W7 或导入失败，说明路径推算依赖了当前目录，这是错误。", "label": "实际检索结果", "label_kind": "real"}, {"title": "演示 6 · 坏索引是故障，不是空结果", "goal": "索引坏了要明确报错，不能假装\"没有找到相关政策\"。", "does": ["把 W7 的索引复制到 var/policy-fault-01/broken-index，改掉其中 vectors.jsonl 的一个数字，让它和 manifest 里记的哈希对不上，再用这份坏索引查一次。W7 的 load_index 发现文件不一致后报错，连接模块把错误转成 DataAccessError。W7 的原索引不动。"], "cmds": [".venv/bin/python -m carekind_w8.cli.policy_demo fault --as-of 2026-12-14 --run-dir var/policy-fault-01"], "outs": ["$ .venv/bin/python -m carekind_w8.cli.policy_demo fault --as-of 2026-12-14 --run-dir var/policy-fault-01\n已复制索引到 var/policy-fault-01/broken-index，并改动 vectors.jsonl 里的一个数字（W7 原索引没有改动）\n【故障】DataAccessError：加载 W7 索引：索引缺失、损坏或与向量化配置不一致（RetrievalError）\n  这是故障，不是\"没有匹配\"：连接模块没有返回空结果，后续 service 会把它转成 DEPENDENCY_UNAVAILABLE\n[退出码 0]"], "look": "【故障】一行和最后的退出码。", "checks": [["第一行：已复制索引到 var/policy-fault-01/broken-index，并改动了一个数字（W7 原索引没有改动）", "只改副本，W7 的文件不动"], ["【故障】DataAccessError：加载 W7 索引：索引缺失、损坏或与向量化配置不一致（RetrievalError）", "W7 校验索引时发现文件和记录的哈希对不上，拒绝使用；W8 把它报成统一的数据访问故障，括号里是 W7 原来的错误类型"], ["没有出现\"空结果\"，也没有任何片段", "坏索引不能当成\"没找到相关政策\"，否则用户会以为政策里没有这条规定"], ["退出码 0", "这个演示就是要让故障出现，故障按预期出现就算演示成功"]], "if_not": "如果坏索引没有报错，命令会打印\"没有报错：这不符合预期\"，并以退出码 1 结束。", "label": "故障", "label_kind": "fault"}, {"title": "最后 · 运行本步测试和全部测试", "goal": "普通测试能证明转换和故障处理是对的，但它们不是真实检索的证据。", "does": ["只运行本步新增的 3 个测试模块，共 30 项；-v 会逐项列出测试名字和结果。", "运行 tests/ 下的全部测试，共 173 项，用来检查前六步有没有被改坏。这两条命令都不加载真实向量模型，问题向量化用的是测试替身。"], "cmds": [".venv/bin/python -m unittest tests.contracts.test_w7_policy_contract tests.adapters.test_w7_policy tests.adapters.test_w7_loader -v", ".venv/bin/python -m unittest discover -s tests -v"], "label": "测试替身", "label_kind": "double", "outs": ["Ran 173 tests in 0.539s\n\nOK (skipped=3)\n[退出码 0]"], "look": "最后的 Ran … 和 OK (skipped=3)；-v 输出里 3 个 skipped 的原因。", "checks": [["第一条命令最后是 Ran 30 tests 和 OK (skipped=3)", "本步新增的 30 项里 27 项通过，3 项按设计跳过"], ["-v 输出里跳过的 3 项，原因是\"需要预先放入片段（fake 的能力）；W7 连接模块读真实索引，不能预置数据\"", "这 3 项只适用于内存 fake，所以跳过，不算失败"], ["第二条命令最后是 Ran 173 tests 和 OK (skipped=3)（下面的输出就是这一条）", "前六步的测试和本步的一起通过，没有回归；跳过的是同一批 3 项"], ["几秒内跑完，不会加载模型", "测试用测试替身，证明的是转换和故障处理；真实检索的证据是演示 4"]], "if_not": "看到 FAILED 或 ERROR 说明有回归，按列出的测试名去查。"}], "demo_cd": "cd 06-app-development/engineering/w8-data-service-mcp", "demo_parts": [["cd 06-app-development/engineering/w8-data-service-mcp", "从仓库根目录进入 W8 目录。后面的命令都在这里运行"], [".venv/bin/python", "用 W8 自己的虚拟环境里的 Python 3.12（第 02 步装好了向量模型需要的库）；不要换成系统自带的 python"], ["-m carekind_w8.cli.policy_demo", "运行演示程序 src/carekind_w8/cli/policy_demo.py"], ["search", "子命令：用一个角色查一次，打印片段、排名、分数和出处"], ["repeat", "子命令：同一个连接实例连续查几次，看索引和模型是否只加载一次"], ["compare", "子命令：同一问题分别走 W7 原始入口和 W8 连接模块，逐项比较，记录写进 --run-dir"], ["fault", "子命令：复制一份索引并改坏，再查一次，看故障怎样报出来"], ["--role family / --role staff", "以哪个政策角色检索，决定能在哪些政策块里找（staff-roster 只有 staff 能看）。这是教学输入，不是登录，也不是权限检查（第 08 步才做）"], ["--as-of 2026-12-14", "检索日期：W7 按这个日期判断哪个版本有效。写死日期是为了和网页里的快照对得上；不写就用今天"], ["--question \"…\"", "要查的问题；不写就用\"家属探访需要提前多久预约？\""], ["--top-k 5", "最多返回几个片段，默认 3。是\"最多\"不是\"至少\"；W7 没有分数门槛，不相关的片段也可能进来"], ["--times 4", "repeat 一共查几次，默认 3"], ["--run-dir var/…", "记录写到哪个目录。必须是新目录或空目录，已有文件就拒绝（退出码 2），也不能在 W7 里。重复演示请换一个新名字"]], "done": ["W7PolicySearch：实现 PolicySearchPort.search，复用 W7 的筛选、向量化、排序和索引校验", "结果转换：去掉内部诊断，只保留返回片段的未验证说明", "空结果和故障分开；故障一律 DataAccessError", "W7 导入管理：路径不依赖当前目录、查同名冲突、不写 .pyc、同进程复用", "索引和模型在同一实例里复用；只导入模块不加载模型", "四个课堂演示和 W7 / W8 真实对照"], "unverified": ["只在 macOS arm64 + Python 3.12.12 上运行过；其他平台的分数可能有极小差别", "只用一个主问题做了 W7 / W8 对照；另一个问题只做了演示", "多线程同时第一次查询时的模型加载只有锁保护，没有专门的并发测试", "本页只在 Chromium 里检查过"], "limits": ["policy_role 由调用方传入；本步不做认证、不做权限策略", "W7 没有分数门槛：不相关的问题也会返回片段", "index.v2 的块都没有 effective_date，“已生效 / 尚未生效”只在转换测试里覆盖", "问题超过模型 128 个 token 时 W7 报错，连接模块报 DataAccessError（W8 允许 200 个字符）", "打开离线模式会改本进程的 HF_HUB_OFFLINE、TRANSFORMERS_OFFLINE", "W7 目录会留在本进程 sys.path 的最前面"], "later": ["权限策略：由可信身份算出 policy_role 和数据范围（第 08 步）", "业务 service：searchPolicy 用例、审计、错误映射（第 09–10 步）", "MCP server 和终端（第 13–15 步）", "最终自然语言回答（本课不做）"], "files": [["src/carekind_w8/adapters/w7_loader.py", "找到 W7、检查同名冲突、导入 W7 模块且不写 .pyc、同进程复用", "被 w7_policy.py、policy_demo.py 使用"], ["src/carekind_w8/adapters/w7_policy.py", "W7PolicySearch：调用 W7 load_index() / retrieve()，管理索引和模型生命周期，故障 → DataAccessError", "实现 ports/interfaces.py 的 PolicySearchPort"], ["src/carekind_w8/adapters/w7_policy_mapping.py", "W7 结果 dict → PolicySearchResult；去掉内部诊断，只保留返回片段的说明", "使用 domain/models.py 的类型"], ["src/carekind_w8/cli/policy_demo.py", "课堂演示：search / repeat / compare / fault", "调用 w7_policy.py、policy_compare.py"], ["src/carekind_w8/cli/policy_compare.py", "W7 原始入口 vs W8 连接模块逐字段对照", "被 policy_demo compare 调用"], ["tests/adapters/w7_support.py", "临时索引副本、测试替身 VectorEchoEmbedder、CountingFactory", "被两个专项测试和契约接入使用"], ["tests/adapters/test_w7_policy.py", "连接模块专项 15 项", "w7_support.py"], ["tests/adapters/test_w7_loader.py", "路径和导入 10 项（冲突在子进程里制造）", "w7_loader.py"], ["tests/contracts/test_w7_policy_contract.py", "接到第 05 步共用验收清单（2 项运行，3 项按设计跳过）", "read_contracts.py"], ["docs/w7-policy-bridge.md", "本步完整说明（本页的内容来源）", "本页"], ["docs/7 w7-policy-bridge.html", "本页", "—"], ["docs/page-build/", "本页的取数、生成和浏览器检查脚本（capture7.sh、capture_raw7.py、mutate7.py、build7.py、check7.py 等）", "var/page7-capture/"], ["src/carekind_w8/cli/doctor.py（修改）", "只改“尚未验证”清单的文字", "—"], ["tests/adapters/test_adapter_boundaries.py（修改）", "允许的标准库加上 importlib、os、sys、threading、time", "—"]]}
+</script>
+<script type="application/json" id="filemap-spec">
+{
+ "where": {
+  "before": "在 ",
+  "after": " 里，这一步是右侧“谁实际读写？”那一列中间的“07 接入 W7 政策检索”格子。图片里的进度图例还停在第 05 步。"
+ },
+ "columns": [
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "已有的（本步只读）",
+     "nodes": [
+      {
+       "key": "ports",
+       "name": "interfaces.py、models.py（第 04–05 步）",
+       "sub": "PolicySearchPort 和结果格式",
+       "kind": "old",
+       "path": "src/carekind_w8/ports/interfaces.py、src/carekind_w8/domain/models.py",
+       "role": "政策检索接口 PolicySearchPort 和 SearchPolicyInput、PolicyHit、PolicySearchResult。本步一个字都没改；连接模块照着它们写。",
+       "who": "w7_policy.py、w7_policy_mapping.py",
+       "href": "../src/carekind_w8/ports/interfaces.py",
+       "href_text": "打开 interfaces.py"
+      },
+      {
+       "key": "w7",
+       "name": "W7：rag/retrieve.py、embed.py、index.v2",
+       "sub": "W7 的检索程序和索引（只读）",
+       "kind": "old",
+       "path": "../w7-policy-rag/rag/、../w7-policy-rag/artifacts/index.v2/",
+       "role": "真正做筛选、问题向量化、排序和索引校验的代码，以及 5 个块的索引。本步只读复用，没有修改，也没有在里面写 .pyc 或运行记录。",
+       "who": "w7_loader.py 导入，w7_policy.py 调用",
+       "href": "../../w7-policy-rag/rag/retrieve.py",
+       "href_text": "打开 W7 retrieve.py"
+      },
+      {
+       "key": "contracts",
+       "name": "read_contracts.py（第 05 步）",
+       "sub": "共用验收清单",
+       "kind": "old",
+       "path": "tests/contracts/read_contracts.py",
+       "role": "PolicySearchContract 和 assert_policy_result_invariants。本步不复制、不修改，只给连接模块接上工厂。",
+       "who": "test_w7_policy_contract.py",
+       "href": "../tests/contracts/read_contracts.py",
+       "href_text": "打开 read_contracts.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "W7 连接模块（正式代码）",
+     "nodes": [
+      {
+       "key": "loader",
+       "name": "w7_loader.py",
+       "sub": "找到 W7、安全导入",
+       "kind": "new",
+       "path": "src/carekind_w8/adapters/w7_loader.py",
+       "role": "从自己的 __file__ 推算 W7 目录；导入前查同名 rag / eval 包，导入时不写 .pyc，导入后核对模块都来自 W7；同一进程复用。整个 W8 只有它改 sys.path。",
+       "who": "w7_policy.py、policy_demo.py",
+       "href": "../src/carekind_w8/adapters/w7_loader.py"
+      },
+      {
+       "key": "bridge",
+       "name": "w7_policy.py",
+       "sub": "W7PolicySearch",
+       "kind": "new",
+       "path": "src/carekind_w8/adapters/w7_policy.py",
+       "role": "PolicySearchPort 的 W7 实现：调用 W7 load_index() 和 retrieve()；索引和模型在第一次用到时才加载、之后复用；模型只从本机缓存离线加载；故障报 DataAccessError。",
+       "who": "policy_demo.py、测试",
+       "href": "../src/carekind_w8/adapters/w7_policy.py"
+      },
+      {
+       "key": "mapping",
+       "name": "w7_policy_mapping.py",
+       "sub": "W7 结果 → W8 格式",
+       "kind": "new",
+       "path": "src/carekind_w8/adapters/w7_policy_mapping.py",
+       "role": "把 W7 的结果 dict 换成 PolicySearchResult：保留排名、分数、正文、出处、索引和模型标识；去掉 filtering、counts、timings；只保留返回片段的未验证说明；W7 输出不合约定就报错。",
+       "who": "w7_policy.py",
+       "href": "../src/carekind_w8/adapters/w7_policy_mapping.py"
+      },
+      {
+       "key": "adocs",
+       "name": "adapters/ 的 README、CLAUDE、__init__（修改）",
+       "sub": "目录说明",
+       "kind": "mod",
+       "path": "src/carekind_w8/adapters/README.md、CLAUDE.md、__init__.py",
+       "role": "加上第 07 步的三个文件、导入规则和关键函数。",
+       "who": "老师和学员",
+       "href": "../src/carekind_w8/adapters/README.md"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "课堂演示",
+     "nodes": [
+      {
+       "key": "demo",
+       "name": "policy_demo.py",
+       "sub": "课堂演示入口",
+       "kind": "new",
+       "path": "src/carekind_w8/cli/policy_demo.py",
+       "role": "search、repeat、compare、fault 四个子命令。--role 是教学输入，不代表认证已实现。输出用【实际检索结果】【未验证】【故障】区分。",
+       "who": "老师",
+       "run": ".venv/bin/python -m carekind_w8.cli.policy_demo search --role family --as-of 2026-12-14",
+       "href": "../src/carekind_w8/cli/policy_demo.py"
+      },
+      {
+       "key": "compare",
+       "name": "policy_compare.py",
+       "sub": "W7 原始入口 vs W8",
+       "kind": "new",
+       "path": "src/carekind_w8/cli/policy_compare.py",
+       "role": "同一组参数先直接调用 W7 的 load_index() + retrieve()，再经连接模块调用；逐字段比较，分数容差 1e-6；记录索引哈希、模型版本、环境和耗时。",
+       "who": "policy_demo.py compare",
+       "run": ".venv/bin/python -m carekind_w8.cli.policy_demo compare --as-of 2026-12-14 --run-dir var/policy-compare-01",
+       "href": "../src/carekind_w8/cli/policy_compare.py"
+      },
+      {
+       "key": "var",
+       "name": "var/policy-compare-01/ 等",
+       "sub": "演示时才生成",
+       "kind": "local",
+       "path": "var/policy-compare-01/compare.json、var/policy-fault-01/broken-index/",
+       "role": "compare 的对照记录和 fault 改坏的索引副本，只在你的电脑上（var/ 已被 .gitignore 忽略），不写进 W7。课程维护人取数后已移走，老师从空目录开始。",
+       "who": "老师"
+      },
+      {
+       "key": "doctor",
+       "name": "doctor.py（修改）",
+       "sub": "\"尚未验证\"清单",
+       "kind": "mod",
+       "path": "src/carekind_w8/cli/doctor.py",
+       "role": "只改了\"尚未验证\"清单的文字：doctor 自己仍不加载模型、不检索；真实检索对照要单独运行 policy_demo compare。",
+       "who": "老师",
+       "href": "../src/carekind_w8/cli/doctor.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "groups": [
+    {
+     "t": "谁来验收？",
+     "nodes": [
+      {
+       "key": "tcontract",
+       "name": "test_w7_policy_contract.py",
+       "sub": "接上共用验收清单",
+       "kind": "new",
+       "path": "tests/contracts/test_w7_policy_contract.py",
+       "role": "把连接模块接到 PolicySearchContract：故障约定和形状约定照常运行；只适用于 fake 的 3 项\"预先放入片段\"明确跳过并写明原因。",
+       "who": "老师和学员",
+       "run": ".venv/bin/python -m unittest tests.contracts.test_w7_policy_contract tests.adapters.test_w7_policy tests.adapters.test_w7_loader -v",
+       "href": "../tests/contracts/test_w7_policy_contract.py"
+      },
+      {
+       "key": "support",
+       "name": "tests/adapters/w7_support.py",
+       "sub": "测试替身和临时索引",
+       "kind": "new",
+       "path": "tests/adapters/w7_support.py",
+       "role": "在临时目录复制、裁剪或改坏 index.v2；VectorEchoEmbedder 是测试替身（不是模型），只能证明调用和转换，不能当作真实检索证据。",
+       "who": "两个专项测试文件",
+       "href": "../tests/adapters/w7_support.py"
+      },
+      {
+       "key": "tpolicy",
+       "name": "test_w7_policy.py",
+       "sub": "连接模块专项 15 项",
+       "kind": "new",
+       "path": "tests/adapters/test_w7_policy.py",
+       "role": "字段和真实索引记录一致、日期未验证、unverified 只含返回片段、内部诊断不外露、正常空结果、坏索引、模型缺失、索引和模型复用。",
+       "who": "老师和学员",
+       "href": "../tests/adapters/test_w7_policy.py"
+      },
+      {
+       "key": "tloader",
+       "name": "test_w7_loader.py",
+       "sub": "路径和导入 10 项",
+       "kind": "new",
+       "path": "tests/adapters/test_w7_loader.py",
+       "role": "W7 路径、换工作目录、导入时不加载模型、同名包冲突、同进程复用、W7 目录没有新增文件。",
+       "who": "老师和学员",
+       "href": "../tests/adapters/test_w7_loader.py"
+      }
+     ]
+    },
+    {
+     "t": "说明写在哪？",
+     "nodes": [
+      {
+       "key": "md",
+       "name": "w7-policy-bridge.md",
+       "sub": "本步的完整说明",
+       "kind": "new",
+       "path": "docs/w7-policy-bridge.md",
+       "role": "本页的内容来源：调用关系、字段对应、原文核对方法、三个容易误解的地方、测试和真实对照、限制。",
+       "who": "老师和学员",
+       "href": "w7-policy-bridge.md"
+      },
+      {
+       "key": "html",
+       "name": "7 w7-policy-bridge.html",
+       "sub": "本页：阅读版",
+       "kind": "new",
+       "path": "docs/7 w7-policy-bridge.html",
+       "role": "阅读版。输出是一次实际运行的静态快照；浏览器不会加载模型。",
+       "who": "老师和学员"
+      },
+      {
+       "key": "build",
+       "name": "docs/page-build/",
+       "sub": "网页生成脚本",
+       "kind": "new",
+       "path": "docs/page-build/",
+       "role": "capture7.sh 按 README 运行演示取数，build7.py 生成本页，check7.py 用浏览器检查。代码或索引改了要重新运行。",
+       "who": "课程维护人",
+       "href": "page-build/README.md"
+      },
+      {
+       "key": "policy",
+       "name": "权限策略",
+       "sub": "第 08 步",
+       "kind": "later",
+       "path": "第 08 步",
+       "role": "由可信身份算出 policy_role 和数据范围。本步没有提前写；演示里的角色是命令参数。",
+       "who": "—"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "label": "看全部",
+   "desc": "从左往右：已有的接口和 W7 → 本步的连接模块 → 课堂演示 → 验收和说明。蓝色虚线框是后续步骤才有的。"
+  },
+  {
+   "label": "一次政策查询",
+   "order": [
+    "demo",
+    "bridge",
+    "loader",
+    "w7",
+    "mapping",
+    "ports"
+   ],
+   "desc": "policy_demo.py search → W7PolicySearch → w7_loader 导入 W7 → W7 筛选、向量化、排序 → w7_policy_mapping 换成 PolicySearchResult（本页 §4、§5）。"
+  },
+  {
+   "label": "W7 和 W8 对照",
+   "order": [
+    "compare",
+    "w7",
+    "bridge",
+    "var"
+   ],
+   "desc": "policy_compare.py 先直接调用 W7，再经连接模块调用，逐字段比较，记录写进 var/ 下的 compare.json（本页 §8）。"
+  },
+  {
+   "label": "同一张验收清单",
+   "order": [
+    "contracts",
+    "tcontract",
+    "support",
+    "bridge"
+   ],
+   "desc": "第 05 步的验收题不改不复制；test_w7_policy_contract.py 只写工厂，问题向量化换成测试替身（本页 §8）。"
+  },
+  {
+   "label": "制造故障",
+   "order": [
+    "support",
+    "tpolicy",
+    "tloader",
+    "bridge"
+   ],
+   "desc": "w7_support.py 在临时目录改坏索引副本；test_w7_policy.py 检查报 DataAccessError 而不是空结果；test_w7_loader.py 在子进程里放一个假的 rag 包检查冲突。"
+  }
+ ]
+}
+</script>
+<script>
+"use strict";
+// 第 07 步页面：所有内容来自 #page-data（build7.py 从实际运行输出生成），一律用 textContent 写入。
+const PAGE = JSON.parse(document.getElementById("page-data").textContent);
+
+function el(tag, attrs, children) {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(attrs || {})) {
+		if (key === "text") node.textContent = value;
+		else node.setAttribute(key, value);
+	}
+	for (const child of children || []) node.append(child);
+	return node;
+}
+function code(text) { return el("code", {text}); }
+function byId(id) { return document.getElementById(id); }
+function fillList(id, items) { byId(id).replaceChildren(...items.map((text) => el("li", {text}))); }
+function pressOnly(buttons, active) {
+	for (const button of buttons) button.setAttribute("aria-pressed", String(button === active));
+}
+function toggleGroup(selector, onPick) {
+	const buttons = [...document.querySelectorAll(selector)];
+	for (const button of buttons) button.addEventListener("click", () => { pressOnly(buttons, button); onPick(button); });
+}
+function copyButton(text) {
+	const button = el("button", {type: "button", class: "copy", text: "复制"});
+	button.addEventListener("click", () => {
+		navigator.clipboard.writeText(text).then(() => { button.textContent = "已复制"; button.classList.add("done"); },
+			() => { button.textContent = "请手动复制"; });
+	});
+	return button;
+}
+function cmdLine(text) { return el("div", {class: "cmdline"}, [code(text), copyButton(text)]); }
+function label(kind, text) { return el("span", {class: "s7-label " + kind, text}); }
+
+byId("snap-text").textContent = PAGE.snapshot;
+byId("browser-note").textContent = PAGE.browser_note;
+
+// ---- 1 词 ----
+for (const [word, en, like, here] of PAGE.words) {
+	byId("word-list").append(el("div", {class: "word"}, [
+		el("h3", {}, [document.createTextNode(word + " "), el("span", {class: "en", text: en})]),
+		el("p", {class: "like", text: "像：" + like}), el("p", {class: "here", text: "本课：" + here})]));
+}
+
+// ---- 3 准备好的结果 vs 真实检索 ----
+function showImpl(key) {
+	const impl = PAGE.impl[key];
+	byId("impl-title").textContent = impl.title;
+	byId("impl-flow").replaceChildren(...impl.flow.map(([kind, text]) => el("li", {class: kind}, [
+		el("span", {class: "s6-tag" + (kind === "diff" ? " diff" : ""), text: kind === "diff" ? "不同" : "相同"}), document.createTextNode(text)])));
+	byId("impl-out-title").replaceChildren(label(impl.label_kind, impl.label), document.createTextNode(impl.out_title));
+	byId("impl-out").textContent = impl.out;
+	byId("impl-out-note").textContent = impl.note;
+}
+toggleGroup(".impl-btn", (button) => showImpl(button.dataset.impl));
+showImpl("real");
+
+// ---- 4 一次检索 ----
+let walkRole = "family";
+let walkIndex = 0;
+function drawWalk() {
+	const step = PAGE.walk.steps[walkIndex];
+	const role = PAGE.walk.roles[walkRole];
+	byId("walk-title").textContent = step.title;
+	byId("walk-text").textContent = step.text.replaceAll("{role}", walkRole).replaceAll("{kept}", String(role.kept)).replaceAll("{returned}", String(role.returned));
+	const vector = byId("walk-vector");
+	vector.hidden = !step.vector;
+	vector.textContent = step.vector ? PAGE.walk.vector_text : "";
+	byId("walk-col").textContent = step.column;
+	const rows = PAGE.walk.chunks.map((chunk) => {
+		const decision = role.decisions[chunk.chunk_id];
+		const match = role.matches[chunk.chunk_id];
+		let cls = "";
+		let cell = "—";
+		if (step.mode === "filter" || step.mode === "rank") {
+			cls = decision.keep ? "keep" : "drop";
+			cell = decision.keep ? "保留" : "排除：" + decision.why;
+		}
+		if (step.mode === "rank" && decision.keep) {
+			cls = match ? "top" : "keep";
+			cell = match ? `第 ${match.rank} 名 · ${match.score.toFixed(4)}` : "保留，但没进前 3（分数不对外）";
+		}
+		if (step.mode === "convert") {
+			cls = match ? "top" : "drop";
+			cell = match ? `hits[${match.rank - 1}]：rank ${match.rank}、relevance_score ${match.score.toFixed(4)}、出处、未验证` : "不出现在结果里（连编号也不出现）";
+		}
+		return el("tr", {class: cls}, [el("td", {}, [code(chunk.chunk_id)]), el("td", {text: chunk.allowed_roles.join("、")}),
+			el("td", {text: chunk.status}), el("td", {text: chunk.effective_date ?? "未声明"}), el("td", {class: "score", text: cell})]);
+	});
+	byId("walk-rows").replaceChildren(...rows);
+	byId("walk-prev").disabled = walkIndex === 0;
+	byId("walk-next").disabled = walkIndex === PAGE.walk.steps.length - 1;
+	byId("walk-pos").textContent = `第 ${walkIndex + 1} / ${PAGE.walk.steps.length} 步`;
+}
+byId("walk-prev").addEventListener("click", () => { walkIndex = Math.max(0, walkIndex - 1); drawWalk(); });
+byId("walk-next").addEventListener("click", () => { walkIndex = Math.min(PAGE.walk.steps.length - 1, walkIndex + 1); drawWalk(); });
+toggleGroup(".role-btn", (button) => { walkRole = button.dataset.role; drawWalk(); });
+drawWalk();
+byId("code-filter").textContent = PAGE.code.filter;
+
+// ---- 5 转换 ----
+function showConvert(role) {
+	const view = PAGE.convert[role];
+	byId("conv-w7").textContent = view.w7;
+	byId("conv-w8").textContent = view.w8;
+	fillList("conv-w7-notes", view.w7_notes);
+	fillList("conv-w8-notes", view.w8_notes);
+}
+toggleGroup(".conv-btn", (button) => showConvert(button.dataset.role));
+showConvert("staff");
+for (const [w7, w8, how] of PAGE.conv_rows) {
+	byId("conv-rows").append(el("tr", {}, [el("td", {}, [code(w7)]), el("td", {}, [code(w8)]), el("td", {text: how})]));
+}
+byId("code-convert").textContent = PAGE.code.convert;
+byId("code-search").textContent = PAGE.code.search;
+byId("code-loader").textContent = PAGE.code.loader;
+fillList("life-list", PAGE.lifecycle);
+
+// ---- 6 原文 ----
+function showSource(index) {
+	const hit = PAGE.source.hits[index];
+	const text = PAGE.source.corpus;
+	byId("source-text").replaceChildren(document.createTextNode(text.slice(0, hit.start)),
+		el("mark", {text: text.slice(hit.start, hit.end)}), document.createTextNode(text.slice(hit.end)));
+	fillList("source-facts", [
+		`打开：${PAGE.source.path_display}（W7 目录里的政策原文，合成教学资料）`,
+		`字符范围：第 ${hit.start} 到 ${hit.end} 个字符（Python 字符串下标，左闭右开）`,
+		`出处：${hit.document}`,
+		`片段正文与原文这一段比较：${hit.same ? "一字不差" : "不一致"}`,
+	]);
+}
+PAGE.source.hits.forEach((hit, index) => {
+	const button = el("button", {type: "button", class: "src-btn", "aria-pressed": String(index === 0), text: `#${hit.rank} ${hit.chunk_id}`});
+	byId("source-buttons").append(button);
+});
+toggleGroup(".src-btn", (button) => showSource([...document.querySelectorAll(".src-btn")].indexOf(button)));
+showSource(0);
+byId("source-note").textContent = PAGE.source.note;
+
+// ---- 7 三个误解 ----
+fillList("mis-date", PAGE.mis.date);
+fillList("mis-score", PAGE.mis.score);
+fillList("mis-empty", PAGE.mis.empty);
+byId("mis-roster").textContent = PAGE.mis.roster_out;
+byId("mis-fault").textContent = PAGE.mis.fault_out;
+
+// ---- 8 测试和对照 ----
+for (const [item, result] of PAGE.compare_rows) {
+	byId("cmp-rows").append(el("tr", {}, [el("td", {text: item}), el("td", {text: result})]));
+}
+for (const row of PAGE.test_rows) {
+	const status = row.skipped ? `${row.count - row.skipped} 项通过，${row.skipped} 项按设计跳过` : "全部通过";
+	byId("test-rows").append(el("tr", {}, [el("td", {}, [code(row.name)]), el("td", {text: row.what}),
+		el("td", {text: String(row.count)}), el("td", {}, [el("span", {class: "status s-pass", text: status})])]));
+}
+byId("skip-text").textContent = PAGE.skip_text;
+byId("mutation-text").textContent = `课程维护人故意改坏连接模块 ${PAGE.mutations.length} 处（${PAGE.mutations.join("；")}），每一处都让测试失败，改完都恢复了原文件。`;
+
+// ---- 9 演示 ----
+(function drawDemos() {
+	for (const [part, meaning] of PAGE.demo_parts) {
+		byId("demo-parts").append(el("tr", {}, [el("td", {}, [code(part)]), el("td", {text: meaning})]));
+	}
+	const list = byId("demo-list");
+	list.append(el("div", {class: "s6-demo"}, [el("h3", {text: "先进入 W8 目录（从仓库根目录）"}), cmdLine(PAGE.demo_cd)]));
+	for (const demo of PAGE.demos) {
+		const box = el("div", {class: "s6-demo"}, [el("h3", {}, [label(demo.label_kind, demo.label), document.createTextNode(demo.title)])]);
+		box.append(el("p", {class: "s7-goal"}, [el("strong", {text: "这个演示要说明："}), document.createTextNode(demo.goal)]));
+		demo.cmds.forEach((cmd, index) => {
+			box.append(cmdLine(cmd));
+			box.append(el("p", {class: "s7-does"}, [el("strong", {text: "这条命令做什么："}), document.createTextNode(demo.does[index])]));
+		});
+		box.append(el("p", {class: "muted", text: "看哪里：" + demo.look}));
+		for (const output of demo.outs) box.append(el("pre", {class: "s6-out", text: output}));
+		const judge = el("div", {class: "s6-ok s7-judge"}, [el("strong", {text: "怎样判断（逐条对照输出）"})]);
+		const items = el("ol", {});
+		for (const [see, means] of demo.checks) {
+			items.append(el("li", {}, [el("span", {class: "see", text: "应该看到：" + see}), el("span", {class: "means", text: "说明：" + means})]));
+		}
+		judge.append(items, el("p", {class: "ifnot", text: "如果不一样：" + demo.if_not}));
+		box.append(judge);
+		list.append(box);
+	}
+})();
+
+// ---- 10 范围 ----
+fillList("done-list", PAGE.done);
+fillList("unverified-list", PAGE.unverified);
+fillList("limit-list", PAGE.limits);
+fillList("later-list", PAGE.later);
+
+// ---- 11 文件 ----
+for (const [path, what, who] of PAGE.files) {
+	byId("file-rows").append(el("tr", {}, [el("td", {}, [code(path)]), el("td", {text: what}), el("td", {text: who})]));
+}
+
+</script>
+<script>
+// filemap:start 本步文件图（各步页面共用；仓库内副本 docs/page-build/filemap.js，第 07 步起由 build7.py 嵌入页面）
+// 数据在 #filemap-spec（JSON）；全部文字用 textContent 写入，不把文本当 HTML。
+(function () {
+	"use strict";
+	var KINDS = {
+		"new": ["本步新增", "k-new"],
+		"mod": ["本步修改", "k-mod"],
+		"old": ["前几步已有", "k-old"],
+		"ro": ["课程开始前就有（只读）", "k-old"],
+		"local": ["只在你的电脑上，不提交", "k-local"],
+		"later": ["还没有，后续步骤", "k-later"]
+	};
+
+	function el(tag, cls, text) {
+		var node = document.createElement(tag);
+		if (cls) node.className = cls;
+		if (text !== undefined && text !== null) node.textContent = text;
+		return node;
+	}
+
+	// 第 03 步页面：fixtures 各文件的副标题从页面内嵌的 manifest 副本生成，不另写数字。
+	function fixtureSubs() {
+		var source = document.getElementById("fixtures-data");
+		if (!source) return {};
+		var manifest = JSON.parse(source.textContent).manifest;
+		var subs = {};
+		manifest.files.forEach(function (file) {
+			subs["fx:" + file.file] = file.purpose + " · " + file.record_count + " 条";
+		});
+		subs["fx:manifest.json"] = "文件清单 · synthetic=" + manifest.synthetic + "（全是合成数据）";
+		return subs;
+	}
+
+	function render(root, spec) {
+		var subs = spec.fixture_subs ? fixtureSubs() : {};
+		var items = {};
+		var usedKinds = {};
+		var routeButtons = [];
+		var info = el("div", "fm-info");
+		info.setAttribute("aria-live", "polite");
+
+		if (spec.where) {
+			var where = el("p", "fm-where", spec.where.before);
+			var link = el("a", null, "W8 全景图");
+			link.href = "W8_map.html";
+			where.appendChild(link);
+			where.appendChild(document.createTextNode(spec.where.after));
+			root.appendChild(where);
+		}
+
+		var bar = el("div", "fm-bar");
+		bar.setAttribute("role", "group");
+		bar.setAttribute("aria-label", "按一条线索看");
+		bar.appendChild(el("span", "fm-bar-t", "按线索看："));
+		root.appendChild(bar);
+
+		var legend = el("ul", "fm-legend");
+		legend.setAttribute("aria-label", "图例");
+		root.appendChild(legend);
+
+		var board = el("div", "fm-board");
+		var template = [];
+		spec.columns.forEach(function (column) {
+			var col = el("div", "fm-col");
+			column.groups.forEach(function (group) {
+				var box = el("div", "fm-group");
+				if (group.t) box.appendChild(el("p", "fm-q", group.t));
+				group.nodes.forEach(function (node) {
+					usedKinds[node.kind] = true;
+					var button = el("button", "fm-node " + KINDS[node.kind][1]);
+					button.type = "button";
+					button.setAttribute("aria-pressed", "false");
+					var order = el("span", "fm-ord");
+					order.hidden = true;
+					button.appendChild(order);
+					button.appendChild(el("span", "fm-name", node.name));
+					button.appendChild(el("span", "fm-sub", subs[node.key] || node.sub));
+					button.appendChild(el("span", "fm-kind", KINDS[node.kind][0]));
+					button.addEventListener("click", function () { selectNode(node.key); });
+					items[node.key] = {node: node, button: button, order: order};
+					box.appendChild(button);
+				});
+				col.appendChild(box);
+			});
+			board.appendChild(col);
+			template.push("minmax(0, 1fr)");
+			if (column.arrow) {
+				var arrow = el("div", "fm-arrow", "→");
+				arrow.setAttribute("aria-hidden", "true");
+				board.appendChild(arrow);
+				template.push("36px");
+			}
+		});
+		board.style.gridTemplateColumns = template.join(" ");
+		root.appendChild(board);
+		root.appendChild(info);
+
+		Object.keys(KINDS).forEach(function (kind) {
+			if (!usedKinds[kind]) return;
+			var entry = el("li");
+			entry.appendChild(el("i", KINDS[kind][1]));
+			entry.appendChild(document.createTextNode(KINDS[kind][0]));
+			legend.appendChild(entry);
+		});
+
+		function showRoute(route) {
+			info.replaceChildren(el("h4", null, route.label), el("p", null, route.desc));
+			info.appendChild(el("p", "fm-hint", "点图中的任意文件，看它的作用。"));
+		}
+
+		function selectNode(key) {
+			var node = items[key].node;
+			Object.keys(items).forEach(function (other) {
+				items[other].button.setAttribute("aria-pressed", String(other === key));
+			});
+			var heading = el("h4", null, node.path || node.name);
+			var list = el("dl");
+			function row(label, value, asCode) {
+				if (!value) return;
+				list.appendChild(el("dt", null, label));
+				var cell = el("dd");
+				cell.appendChild(asCode ? el("code", null, value) : document.createTextNode(value));
+				list.appendChild(cell);
+			}
+			row("状态", KINDS[node.kind][0]);
+			row("作用", node.role);
+			row("谁会用到", node.who);
+			row("怎么运行", node.run, true);
+			if (node.href) {
+				list.appendChild(el("dt", null, "打开"));
+				var cell = el("dd");
+				var link = el("a", null, node.href_text || "打开这个文件");
+				link.href = node.href;
+				cell.appendChild(link);
+				list.appendChild(cell);
+			}
+			info.replaceChildren(heading, list);
+			// 图很高时（尤其是手机竖排），解释框可能完全在屏幕外：只在这种情况下滚过去，避免桌面上来回跳。
+			var box = info.getBoundingClientRect();
+			if (box.top > window.innerHeight || box.bottom < 0) info.scrollIntoView({block: "nearest", behavior: "smooth"});
+		}
+
+		function chooseRoute(index) {
+			var route = spec.routes[index];
+			routeButtons.forEach(function (button, i) { button.setAttribute("aria-pressed", String(i === index)); });
+			var positions = {};
+			(route.order || []).forEach(function (key, i) {
+				(positions[key] = positions[key] || []).push(i + 1);
+			});
+			Object.keys(items).forEach(function (key) {
+				var item = items[key];
+				var inRoute = !route.order || positions[key];
+				item.button.classList.toggle("fm-dim", !inRoute);
+				item.button.setAttribute("aria-pressed", "false");
+				item.order.hidden = !(route.order && positions[key]);
+				item.order.textContent = positions[key] ? positions[key].join("、") : "";
+			});
+			showRoute(route);
+		}
+
+		spec.routes.forEach(function (route, index) {
+			var button = el("button", null, route.label);
+			button.type = "button";
+			button.addEventListener("click", function () { chooseRoute(index); });
+			routeButtons.push(button);
+			bar.appendChild(button);
+		});
+		chooseRoute(0);
+	}
+
+	var spec = JSON.parse(document.getElementById("filemap-spec").textContent);
+	render(document.getElementById("filemap"), spec);
+})();
+// filemap:end
+</script>
+</body>
+</html>

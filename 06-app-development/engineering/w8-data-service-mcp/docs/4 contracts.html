@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 04 步：统一的数据格式和错误规则</title>
+<style>
+
+	:root {
+		--ink: #1f2933;
+		--muted: #52606d;
+		--line: #d9e2ec;
+		--bg: #f7f9fb;
+		--card: #ffffff;
+		--accent: #2759a8;
+		--pass-bg: #e3f4ea; --pass-ink: #1d6b3c; --pass-line: #8fcfa8;
+		--warn-bg: #fff4dc; --warn-ink: #85560b; --warn-line: #f0c46b;
+		--fail-bg: #fde8e8; --fail-ink: #9b1c1c; --fail-line: #f0a3a3;
+		--later-bg: #e8effa; --later-ink: #24508f; --later-line: #9fb9e3;
+		--pending-bg: #f1f1f3; --pending-ink: #4a4a55; --pending-line: #b8b8c2;
+		--tbd-bg: #f3eafb; --tbd-ink: #6a3291; --tbd-line: #c9a6e6;
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; font-size: 17px; }
+	body {
+		margin: 0;
+		font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+		font-size: 1rem; line-height: 1.7; color: var(--ink); background: var(--bg); overflow-x: hidden;
+	}
+	main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+	h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 12px; }
+	h2 { font-size: 1.5rem; margin: 56px 0 8px; padding-top: 8px; border-top: 3px solid var(--line); }
+	h3 { font-size: 1.15rem; margin: 0 0 6px; }
+	h4 { font-size: 1rem; margin: 14px 0 4px; color: var(--muted); }
+	p { margin: 0 0 12px; }
+	a { color: var(--accent); }
+	code, .id {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 0.95em; background: #eef2f6; padding: 1px 5px; border-radius: 4px;
+		overflow-wrap: anywhere; word-break: break-word;
+	}
+	.lead { font-size: 1.12rem; }
+	.section-intro { color: var(--muted); margin-bottom: 18px; }
+	.term-note { color: var(--muted); font-size: 0.95em; }
+	.muted { color: var(--muted); }
+
+	.snapshot { background: #fffdf5; border: 1px solid #ecdfb4; border-left: 6px solid #d9a826; border-radius: 8px; padding: 14px 18px; margin: 20px 0; }
+	.snapshot strong { color: #6b4f00; }
+	.guide { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 16px 0 0; }
+	.guide li { flex: 1 1 160px; }
+	.guide a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; text-decoration: none; color: var(--ink); }
+	.guide a:hover, .guide a:focus-visible { border-color: var(--accent); }
+	.guide .num { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-right: 6px; }
+	.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.95rem; }
+
+	.status { display: inline-flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 999px; padding: 1px 12px; font-size: 0.95rem; font-weight: 600; white-space: normal; }
+	.status::before { font-weight: 700; }
+	.s-pass { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+	.s-pass::before { content: "✓"; }
+	.s-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+	.s-warn::before { content: "!"; }
+	.s-fail { background: var(--fail-bg); color: var(--fail-ink); border-color: var(--fail-line); }
+	.s-fail::before { content: "✕"; }
+	.s-later { background: var(--later-bg); color: var(--later-ink); border-color: var(--later-line); }
+	.s-later::before { content: "○"; }
+	.s-pending { background: var(--pending-bg); color: var(--pending-ink); border-color: var(--pending-line); }
+	.s-pending::before { content: "⏸"; }
+
+	button { font: inherit; font-size: 0.95rem; cursor: pointer; border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 8px; padding: 6px 14px; }
+	button:hover { background: #eef3fb; }
+	button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+	button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+	.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+	.copy { font-size: 0.9rem; padding: 0 10px; margin-left: 6px; border-radius: 6px; vertical-align: 1px; }
+	.copy.done { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+
+	.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+	.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+	.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 0; }
+	.panel.org-a { border-top: 6px solid #6f9fd8; }
+	.panel.org-b { border-top: 6px solid #d8a26f; }
+	.rows { list-style: none; padding: 0; margin: 4px 0 0; }
+	.rows li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+	.rows li:last-child { border-bottom: none; }
+	.rows .sub { display: block; color: var(--muted); font-size: 0.95rem; }
+	.empty { color: var(--muted); font-style: italic; }
+	.note { background: #f6f8fb; border-left: 4px solid var(--line); padding: 8px 12px; margin: 10px 0 0; font-size: 0.95rem; }
+	.disclaimer { background: #fffaf0; border: 1px solid var(--warn-line); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+
+	/* 员工视角 */
+	.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+	.scope-col { border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.scope-col.in { background: var(--pass-bg); border: 1px solid var(--pass-line); }
+	.scope-col.same { background: var(--warn-bg); border: 1px dashed var(--warn-line); }
+	.scope-col.other { background: var(--pending-bg); border: 1px dashed var(--pending-line); }
+	.scope-col h3 { font-size: 1.05rem; }
+
+	/* 数据链 */
+	.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 4px 0 14px; }
+	.node { flex: 1 1 170px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+	.node .kind { font-size: 0.95rem; color: var(--muted); font-weight: 700; }
+	.node .text { display: block; font-size: 0.95rem; }
+	.arrow { align-self: center; padding: 0 6px; color: var(--accent); font-weight: 700; font-size: 1.2rem; }
+	.quote { font-size: 1.08rem; background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+
+	/* 三种状态 */
+	.state-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; }
+	.state-card .badge-row { margin: 2px 0 10px; }
+	.ver { border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; background: #fff; }
+	.ver.current { border-width: 3px; }
+	.ver .head { font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+	.ver .vtext { margin: 4px 0; }
+	.ver .meta { color: var(--muted); font-size: 0.95rem; }
+	.stamp { margin-top: 6px; border-radius: 8px; padding: 4px 10px; font-size: 0.95rem; }
+	.stamp.ok { background: var(--pass-bg); border: 1px solid var(--pass-line); color: var(--pass-ink); }
+	.stamp.none { background: var(--warn-bg); border: 1px dashed var(--warn-line); color: var(--warn-ink); }
+	.down { text-align: center; color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; }
+	.callout { margin-top: auto; padding-top: 10px; font-size: 0.95rem; }
+
+	/* 校验结果 */
+	.counters { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; list-style: none; padding: 0; }
+	.counters li { flex: 1 1 150px; border-radius: 12px; padding: 10px 14px; border: 1px solid; }
+	.counters .n { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+	.counters .pass { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.counters .zero { background: #fff; border-color: var(--line); color: var(--muted); }
+	.counters .fail { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.check-list { list-style: none; padding: 0; margin: 6px 0 0; }
+	.check-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.check-list li:last-child { border-bottom: none; }
+	.check-list .detail { color: var(--muted); font-size: 0.95rem; flex-basis: 100%; }
+	table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 0.95rem; }
+	th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+	th { background: #eef2f6; }
+	tr:last-child td { border-bottom: none; }
+	.table-wrap { overflow-x: auto; }
+	pre.raw { background: #1f2933; color: #f0f4f8; border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.5; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+	details.block { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; margin-top: 14px; }
+	details.block > summary, details.more > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+	details.more { margin-top: 8px; }
+	dl.fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 0.95rem; }
+	dl.fields dt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+	dl.fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+	.files { list-style: none; padding: 0; margin: 6px 0 0; }
+	.files li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.files li:last-child { border-bottom: none; }
+	.files .why { display: block; color: var(--muted); font-size: 0.95rem; }
+	.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+	.steps > li { counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 14px 60px; margin-bottom: 12px; }
+	.steps > li::before { content: counter(step); position: absolute; left: 16px; top: 14px; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+	.cmdline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+	.next { margin-top: 22px; background: repeating-linear-gradient(135deg, #fff, #fff 14px, #faf7fd 14px, #faf7fd 28px); border: 2px dashed var(--tbd-line); border-radius: 12px; padding: 14px 18px; }
+
+	footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 0.95rem; }
+
+	@media (max-width: 640px) {
+		main { padding: 20px 14px 48px; }
+		h1 { font-size: 1.6rem; }
+		.arrow { flex-basis: 100%; text-align: center; transform: rotate(90deg); padding: 0; }
+		.steps > li { padding-left: 18px; padding-top: 52px; }
+		dl.fields { grid-template-columns: 1fr; }
+	}
+	@media print {
+		body { background: #fff; font-size: 11.5pt; }
+		main { max-width: none; padding: 0; }
+		.toolbar, .copy, .guide { display: none !important; }
+		.panel, .state-card, .steps > li, .scope-col, .node { break-inside: avoid; }
+		details > summary { list-style: none; color: var(--ink); }
+		details > summary::-webkit-details-marker { display: none; }
+		h2 { break-after: avoid; }
+		a { color: var(--ink); text-decoration: none; }
+		.status, .counters li, .stamp, .scope-col, button[aria-pressed="true"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+
+	/* 第 04 步新增 */
+	.plain { background: #f2f7ff; border: 1px solid #c9daf5; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+	.plain strong { color: #24508f; }
+	.word { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+	.word h3 { margin: 0; }
+	.word p { margin: 0; }
+	.word .en { color: var(--muted); font-size: 0.95rem; font-weight: 400; }
+	.word .like { background: #fffaf0; border-left: 4px solid var(--warn-line); padding: 4px 10px; border-radius: 4px; }
+	.word .here { color: var(--muted); font-size: 0.95rem; }
+	.src { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.9rem; font-weight: 600; border: 1px solid; white-space: nowrap; }
+	.src-caller { background: #e8effa; color: #24508f; border-color: #9fb9e3; }
+	.src-trusted { background: #e3f4ea; color: #1d6b3c; border-color: #8fcfa8; }
+	.src-service { background: #f1f1f3; color: #4a4a55; border-color: #b8b8c2; }
+	.src-fixed { background: #f3eafb; color: #6a3291; border-color: #c9a6e6; }
+	.src-index { background: #fff4dc; color: #85560b; border-color: #f0c46b; }
+	.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 10px 0 16px; }
+	.flow .box { flex: 1 1 200px; border-radius: 12px; padding: 12px 14px; min-width: 0; border: 2px solid var(--line); background: var(--card); }
+	.flow .box.trusted { border-color: var(--pass-line); background: var(--pass-bg); }
+	.flow .box.caller { border-color: var(--later-line); background: var(--later-bg); }
+	.flow .box.out { border-style: dashed; }
+	.flow .box strong { display: block; font-size: 1.05rem; }
+	.flow .box .ask { display: block; color: var(--muted); font-weight: 600; }
+	.flow .plus { align-self: center; padding: 0 8px; font-weight: 700; color: var(--accent); font-size: 1.3rem; }
+	.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+	.tabs button { font-weight: 600; }
+	.uc-purpose { font-size: 1.08rem; margin: 0 0 10px; }
+	.io-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+	.io-title .arrow-label { font-size: 1.3rem; color: var(--accent); }
+	.field-list { list-style: none; padding: 0; margin: 0; }
+	.field-list li { border-bottom: 1px solid var(--line); padding: 6px 0; }
+	.field-list li:last-child { border-bottom: none; }
+	.field-list .fhead { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+	.field-list .fname { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; overflow-wrap: anywhere; }
+	.field-list details { margin-top: 2px; }
+	.field-list details > summary { cursor: pointer; color: var(--accent); font-size: 0.95rem; }
+	.demo-banner { background: var(--later-bg); border: 2px solid var(--later-line); color: var(--later-ink); border-radius: 10px; padding: 8px 14px; margin: 10px 0; font-weight: 600; }
+	.evidence-list { list-style: none; padding: 0; margin: 6px 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+	.evidence-list li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--card); }
+	.evidence-list strong { display: block; }
+	.scenario-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+	.scenario-pick button { text-align: left; }
+	.scenario-pick .tag { display: block; font-size: 0.85rem; font-weight: 700; }
+	.scenario-pick button.ok .tag { color: var(--pass-ink); }
+	.scenario-pick button.err .tag { color: var(--fail-ink); }
+	.scenario-pick button[aria-pressed="true"] .tag { color: #fff; }
+	.scenario { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+	.scenario h4 { color: var(--ink); margin-top: 10px; }
+	.who { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+	.code-chip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: var(--fail-ink); overflow-wrap: anywhere; }
+	.fail-list { list-style: none; padding: 0; margin: 6px 0 0; }
+	.fail-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.fail-list li:last-child { border-bottom: none; }
+	.fail-list .code-zh { display: block; color: var(--muted); font-size: 0.95rem; }
+	.err-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+	.err-card { background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--fail-line); border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.err-card.retry { border-top-color: var(--warn-line); }
+	.err-card h3 { margin: 0; }
+	.err-card .code-chip { display: block; margin-top: 2px; }
+	.err-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 10px 0 0; }
+	.err-card dt { color: var(--muted); font-weight: 600; white-space: nowrap; }
+	.err-card dd { margin: 0; }
+	.err-card .quote { font-style: normal; }
+	.linkish { border: none; background: none; color: var(--accent); text-decoration: underline; padding: 0 2px; font-size: 0.95rem; }
+	.linkish:hover { background: #eef3fb; }
+	.compare { min-width: 640px; }
+	.compare td:first-child { font-weight: 600; white-space: nowrap; }
+	.compare td:not(:first-child) { min-width: 140px; }
+	.principal-fields { list-style: none; padding: 0; margin: 6px 0 0; }
+	.principal-fields li { display: grid; grid-template-columns: minmax(0, 14em) minmax(0, 1fr); gap: 4px 12px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+	.principal-fields li:last-child { border-bottom: none; }
+	.principal-fields li > code { justify-self: start; align-self: start; }
+	.order-list li { margin-bottom: 6px; }
+	.file-group h3 { margin-top: 14px; }
+	@media (max-width: 640px) {
+		.fail-list li, .principal-fields li { grid-template-columns: minmax(0, 1fr); }
+		.err-card dl { grid-template-columns: minmax(0, 1fr); }
+		.err-card dt { margin-top: 4px; }
+	}
+	@media print { .tabs, .scenario-pick, .pick { display: none !important; } .scenario, .field-list li, .err-card, .word { break-inside: avoid; } }
+	/* filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.css） */
+	.fm { margin: 14px 0 6px; }
+	.fm-where { font-size: 15px; color: #4a5d68; margin: 0 0 12px; }
+	.fm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+	.fm-bar-t { font-size: 15px; color: #4a5d68; margin-right: 2px; }
+	.fm-bar button { font: inherit; font-size: 15px; line-height: 1.4; border: 1px solid #c9d6d4; background: #edf3f4; color: #142f40; border-radius: 9px; padding: 6px 14px; cursor: pointer; }
+	.fm-bar button[aria-pressed="true"] { background: #006d62; border-color: #006d62; color: #fff; }
+	.fm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: #4a5d68; margin: 0 0 10px; padding: 0; list-style: none; }
+	.fm-legend i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; border: 2px solid; vertical-align: -3px; margin-right: 6px; }
+	.fm-board { display: grid; align-items: stretch; background: #f6f6f0; border: 1px solid #dfe5e2; border-radius: 14px; padding: 14px; }
+	.fm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.fm-group { display: flex; flex-direction: column; gap: 8px; }
+	.fm-q { font-size: 15px; font-weight: 600; color: #36546a; margin: 2px 2px 0; }
+	.fm-arrow { display: flex; align-items: center; justify-content: center; color: #b8541a; font-size: 24px; font-weight: 700; }
+	.fm-node { position: relative; display: block; width: 100%; text-align: left; font: inherit; color: #142f40; background: #fff; border: 2px solid #dfe5e2; border-radius: 10px; padding: 8px 10px 7px; cursor: pointer; transition: opacity .15s; }
+	.fm-name { display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; padding-right: 44px; }
+	.fm-sub { display: block; font-size: 14px; color: #4a5d68; margin-top: 2px; line-height: 1.45; }
+	.fm-kind { display: inline-block; font-size: 14px; margin-top: 4px; padding: 0 7px; border-radius: 6px; }
+	.fm-ord { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #cc5817; color: #fff; font-size: 14px; line-height: 24px; text-align: center; font-weight: 700; }
+	.fm-ord[hidden] { display: none; }
+	/* 底色用变量，并用 .fm-board 提高优先级：页面原有的 button、button:hover、button[aria-pressed] 规则不能盖掉它 */
+	.k-new { --fm-bg: #fff8ee; --fm-line: #e9a874; } .k-new .fm-kind { background: #fde3c8; color: #8a3a0c; }
+	.k-mod { --fm-bg: #f1faf6; --fm-line: #93cdbd; } .k-mod .fm-kind { background: #d4efe6; color: #0b5a4c; }
+	.k-old { --fm-bg: #f0f2f1; --fm-line: #d0d7d4; } .k-old .fm-kind { background: #e1e6e4; color: #3f525c; }
+	.k-local { --fm-bg: #fbfcfc; --fm-line: #a9b6bd; } .k-local .fm-kind { background: #e7ecef; color: #3f525c; }
+	.k-later { --fm-bg: #f4f8fd; --fm-line: #8fb0d6; } .k-later .fm-kind { background: #dde8f6; color: #24476e; }
+	.fm-board .fm-node, .fm-board .fm-node:hover, .fm-board .fm-node[aria-pressed="true"] { background: var(--fm-bg); border-color: var(--fm-line); color: #142f40; }
+	.fm-board .k-local, .fm-board .k-later { border-style: dashed; }
+	.fm-legend .k-new { border-color: #e9a874; background: #fff8ee; } .fm-legend .k-mod { border-color: #93cdbd; background: #f1faf6; }
+	.fm-legend .k-old { border-color: #b9c3bf; background: #f0f2f1; } .fm-legend .k-local { border-color: #a9b6bd; border-style: dashed; background: #fff; }
+	.fm-legend .k-later { border-color: #8fb0d6; border-style: dashed; background: #f4f8fd; }
+	.fm-node:hover, .fm-node:focus-visible { outline: 3px solid #f0a05a; outline-offset: 1px; }
+	.fm-board .fm-node[aria-pressed="true"] { outline: 3px solid #cc5817; outline-offset: 1px; box-shadow: 0 4px 14px #cc581733; }
+	.fm-node.fm-dim { opacity: .32; }
+	.fm-info { margin-top: 12px; border: 1px solid #e8c9a8; background: #fffaf3; border-radius: 12px; padding: 12px 16px; min-height: 5.5em; }
+	.fm-info h4 { margin: 0 0 6px; font-size: 16px; color: #a74612; overflow-wrap: anywhere; }
+	.fm-info p { margin: 0; }
+	.fm-info dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+	.fm-info dt { color: #4a5d68; font-weight: 600; }
+	.fm-info dd { margin: 0; overflow-wrap: anywhere; }
+	.fm-info code { font-size: 14.5px; }
+	.fm-hint { color: #4a5d68; font-size: 15px; margin-top: 6px !important; }
+	@media (max-width: 760px) {
+		.fm-board { grid-template-columns: minmax(0, 1fr) !important; padding: 10px; }
+		.fm-arrow { transform: rotate(90deg); height: 30px; }
+		.fm-info dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+		.fm-info dd { margin-bottom: 6px; }
+	}
+	@media print { .fm-bar { display: none; } .fm-node.fm-dim { opacity: 1; } }
+	.fm-jump { margin: 14px 0 0; }
+	.fm-jump a { display: block; border: 2px solid #e9a874; background: #fff8ee; color: #142f40; border-radius: 12px; padding: 10px 14px; font-size: 16px; text-decoration: none; }
+	.fm-jump a:hover { background: #fff1df; }
+	.fm-jump-t { display: inline-block; background: #cc5817; color: #fff; border-radius: 8px; padding: 1px 10px; margin-right: 10px; font-weight: 700; }
+	/* filemap:end */
+</style>
+</head>
+<body>
+<main>
+
+<header>
+	<p class="term-note">careKind · W8 课程练习 · 第 04 步 · 阅读版</p>
+	<h1>W8 第 04 步：统一的数据格式和错误规则</h1>
+	<p class="lead">
+		以后系统要对外提供 4 个业务功能（读取住户、读取班次任务、搜索政策、创建待审核 Draft）。在写任何功能之前，先把每个功能的<strong>“办事规则”</strong>写清楚：
+		调用时要交给它什么、成功时拿回什么、失败时用哪个错误代码说明原因。这份规则叫<strong>调用约定</strong>（也叫契约）。
+	</p>
+	<p class="lead">
+		<strong>业务功能尚未实现</strong>：本步只写了规则和检查规则的测试，没有读取数据的程序、没有权限判断、没有 MCP 工具、没有数据库，也没有创建过任何 Draft。
+	</p>
+	<div class="snapshot" role="note">
+		<strong>本页的成功和失败例子都是契约演示，不是已经执行的真实业务。</strong>
+		每个例子上方都有一条标签说明它是怎么来的（见第 4 节）：只有标着“已执行：输入校验”的例子，是真的把请求交给了校验程序；其余都是按规则写出来的预期结果，或 W7 以前保存的检索记录。
+		页面内容在 <span id="checked-at"></span> 由 <code>domain/models.py</code>、<code>domain/errors.py</code> 生成，不会自动同步；
+		与 <a href="contracts.md">contracts.md</a> 或 Python 定义不一致时，以它们为准。
+		上一步：<a href="3%20fixtures-guide.html">第 03 步 · 合成数据和关联校验</a>。
+	</div>
+
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识 8 个词</a></li>
+			<li><a href="#diff"><span class="num">2</span>数据样本和调用约定</a></li>
+			<li><a href="#identity"><span class="num">3</span>谁在问、问什么</a></li>
+			<li><a href="#usecases"><span class="num">4</span>四个功能</a></li>
+			<li><a href="#errors"><span class="num">5</span>错误代码</a></li>
+			<li><a href="#ids"><span class="num">6</span>三种“编号”</a></li>
+			<li><a href="#issues"><span class="num">7</span>发现的问题</a></li>
+			<li><a href="#files"><span class="num">8</span>文件和测试</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 8 节 →</a></p>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-h">
+	<h2 id="words-h">1. 先认识 8 个词</h2>
+	<p class="section-intro">后面每一节都会用到这些词。我们用“去银行窗口办事”打比方：窗口能办哪几种业务、申请表填什么、办完给什么回执、办不成给什么退件单。</p>
+	<div class="grid3">
+		<div class="word">
+			<h3>调用约定 <span class="en">契约 / contract</span></h3>
+			<p>一份写清楚的规则：调用一个功能时交给它什么、成功拿回什么、失败时怎么说明原因。</p>
+			<p class="like">比方：窗口的办事指南 —— 申请表有哪些栏、回执长什么样、退件单上有哪些原因编号。</p>
+			<p class="here">本课：4 个业务功能各一份，正文在 <code>contracts.md</code>。</p>
+		</div>
+		<div class="word">
+			<h3>业务功能 <span class="en">用例 / use case</span></h3>
+			<p>系统对外提供的一件具体的事。每个功能有一个英文名，程序里用它。</p>
+			<p class="like">比方：窗口能办的业务种类，比如开户、挂失、转账。</p>
+			<p class="here">本课：读取住户上下文 <code>getResidentContext</code>、读取班次任务 <code>getShiftTasks</code>、搜索政策片段 <code>searchPolicy</code>、创建待审核 Draft <code>createProgressNoteDraft</code>。</p>
+		</div>
+		<div class="word">
+			<h3>可信身份 <span class="en">Principal</span></h3>
+			<p>“谁在问”。由系统根据登录信息确定：是谁、什么角色、哪个机构、分配了哪些住户。<strong>不是</strong>请求里自己写的。</p>
+			<p class="like">比方：工作人员看你的身份证，而不是听你说“我是经理”。</p>
+			<p class="here">本课：<code>STAFF-A1</code> 是员工，属于 ORG-A，早班分配到 RES-A01、RES-A02。</p>
+		</div>
+		<div class="word">
+			<h3>请求参数 <span class="en">输入 / input</span></h3>
+			<p>“问什么”。调用者在请求里写的内容，只描述要什么。</p>
+			<p class="like">比方：申请表上你自己填的栏目。</p>
+			<p class="here">本课：读取住户只需要一个参数 <code>resident_id</code>，例如 <code>"RES-A01"</code>。</p>
+		</div>
+		<div class="word">
+			<h3>输出字段 <span class="en">output</span></h3>
+			<p>成功时拿回的内容。只给这个功能需要的字段，不把内部数据整条交出去。</p>
+			<p class="like">比方：回执上只印你需要的几项，不会把银行内部档案整本给你。</p>
+			<p class="here">本课：读取住户只返回 4 个字段（ID、显示名、房间、日常喜好）。</p>
+		</div>
+		<div class="word">
+			<h3>错误代码 <span class="en">error code</span></h3>
+			<p>失败时返回的固定代码，一共 7 个。每个配一句固定的对外说明和“下一步该怎么办”。</p>
+			<p class="like">比方：退件单上的原因编号。看编号就知道是表填错了、权限不够，还是系统暂时故障。</p>
+			<p class="here">本课：<code>RESOURCE_UNAVAILABLE</code> = 要的东西不存在，或你无权查看。</p>
+		</div>
+		<div class="word">
+			<h3>request_id <span class="en">调用流水号</span></h3>
+			<p>每一次调用的编号，出了问题时用它去查日志。每调用一次就换一个新的。</p>
+			<p class="like">比方：排队取的小票号，每去一次窗口都是新号。</p>
+			<p class="here">本课：<code>REQ-EXAMPLE-0016</code>，出现在响应的最外层。</p>
+		</div>
+		<div class="word">
+			<h3>幂等 key <span class="en">idempotency_key</span></h3>
+			<p>只用于创建 Draft。调用者给这次创建起的“订单号”。网络不好重发时号码不变，系统就知道是同一件事，不会创建第二份。</p>
+			<p class="like">比方：网卡了连点两次“提交订单”，同一个订单号只生成一份订单。</p>
+			<p class="here">本课：<code>idem-A1-TR-A01-0001</code>。</p>
+		</div>
+	</div>
+</section>
+
+<section id="diff" aria-labelledby="diff-h">
+	<h2 id="diff-h">2. 第 03 步“数据样本”和第 04 步“调用约定”有什么不同</h2>
+	<p class="plain"><strong>这一节回答：</strong>第 03 步已经有了住户数据，为什么还要再定义一遍？因为“数据存成什么样”和“对外给出什么样”是两回事。同一位住户 <code>RES-A01</code>，左边是存在文件里的样子，右边是调用功能后拿到的样子。</p>
+	<div class="grid2">
+		<div class="panel">
+			<h3>第 03 步：数据样本（存的样子）</h3>
+			<p>回答“数据长什么样、互相怎么关联”。<code>residents.json</code> 里的一整条记录：</p>
+			<pre class="raw" id="diff-fixture"></pre>
+		</div>
+		<div class="panel">
+			<h3>第 04 步：调用约定（给的样子）</h3>
+			<p>回答“调用功能时交给它什么、拿回什么”。<code>getResidentContext</code> 成功时的响应（例子 R1）：</p>
+			<pre class="raw" id="diff-contract"></pre>
+		</div>
+	</div>
+	<ul class="note">
+		<li><strong>少了</strong> <code>organisation_id</code>（机构 ID）：调用者用不着，少给一项就少一分泄露的可能。</li>
+		<li><strong>多了</strong>最外层的 <code>ok</code>（是否成功）和 <code>request_id</code>（这次调用的流水号）：每个功能的响应外层都一样，调用者先看 <code>ok</code>，再看结果或错误代码。</li>
+		<li>其余字段名和第 03 步保持一致，方便对照。</li>
+	</ul>
+</section>
+
+<section id="identity" aria-labelledby="identity-h">
+	<h2 id="identity-h">3. “谁在问”和“问什么”要分开</h2>
+	<p class="plain"><strong>这一节回答：</strong>调用一个功能时，系统同时要知道两件事：<strong>谁在问</strong>（可信身份，由系统提供）和<strong>问什么</strong>（请求参数，由调用者写）。为什么不能都写在请求里？因为如果请求里可以写“我是员工”，任何人都能冒充员工。</p>
+	<div class="flow" aria-label="谁在问加上问什么，得到结果或错误代码">
+		<div class="box trusted"><span class="ask">谁在问</span><strong>可信身份 Principal</strong>由系统根据登录信息提供：是谁、什么角色、哪个机构、分配了哪些住户</div>
+		<div class="plus" aria-hidden="true">+</div>
+		<div class="box caller"><span class="ask">问什么</span><strong>请求参数</strong>调用者写的，只描述要什么，例如 <code>resident_id</code></div>
+		<div class="plus" aria-hidden="true">→</div>
+		<div class="box out"><span class="ask">拿回</span><strong>结果，或一个错误代码</strong></div>
+	</div>
+	<ul>
+		<li>请求里如果出现 <code>role</code>、<code>organisation_id</code>、<code>actor_id</code> 这类身份字段，直接得到 <code>INVALID_ARGUMENT</code>（请求写错了），身份<strong>不会</strong>因此改变（例子 R5）。</li>
+		<li>搜索政策时用什么角色筛选，也由可信身份决定；在问题里写“我是员工”没有用。</li>
+		<li>本步只规定身份长什么样、怎么传进来。<strong>“这个身份能不能做这件事”的完整判断，留到第 08 步。</strong></li>
+	</ul>
+	<h3>四个虚构操作人的可信身份</h3>
+	<p class="muted">由第 03 步的 <code>principals.json</code>（人员）和 <code>shifts.json</code> 的 <code>assignments</code>（班次分配）合并得到。点一下查看：</p>
+	<div class="pick" id="principal-pick" role="group" aria-label="选择操作人"></div>
+	<p class="note" id="principal-note"></p>
+	<div class="grid2">
+		<div class="panel">
+			<h4 style="margin-top:0">每个字段是什么意思</h4>
+			<ul class="principal-fields">
+				<li><code>principal_id</code><span>这个人是谁</span></li>
+				<li><code>role</code><span>角色：<code>staff</code> 员工，<code>family</code> 家属</span></li>
+				<li><code>scope.organisation_id</code><span>属于哪个机构</span></li>
+				<li><code>scope.shift_assignments</code><span>在哪个班次被分配了哪些住户（员工才有）</span></li>
+				<li><code>scope.related_resident_ids</code><span>家属关联的住户；目前<strong>不</strong>授予读取权限</span></li>
+			</ul>
+		</div>
+		<div class="panel">
+			<h4 style="margin-top:0">代码里的样子</h4>
+			<pre class="raw" id="principal-json" aria-live="polite"></pre>
+		</div>
+	</div>
+</section>
+
+<section id="usecases" aria-labelledby="uc-h">
+	<h2 id="uc-h">4. 四个功能：交给它什么 → 拿回什么</h2>
+	<div class="disclaimer"><strong>契约演示，不是真实业务。</strong>下面的按钮只切换已经生成好的例子，不会读取数据、不会做权限判断、不会创建 Draft。</div>
+	<p class="plain"><strong>怎么读这一节：</strong>先在下面选一个功能。左边是调用时要交给它的，右边是成功时拿回的。每个字段后面有一个彩色标签，告诉你这个值是谁提供的（见图例）。点“字段详情”能看到类型和合法范围。再往下是“什么情况会失败”和可以点开的具体例子。</p>
+	<div class="tabs" id="uc-tabs" role="group" aria-label="选择功能"></div>
+	<p class="uc-purpose" id="uc-purpose"></p>
+	<div class="grid2">
+		<div class="panel">
+			<h3 class="io-title"><span class="arrow-label" aria-hidden="true">⇢</span>交给它什么（输入）</h3>
+			<ul class="field-list" id="uc-inputs"></ul>
+		</div>
+		<div class="panel">
+			<h3 class="io-title"><span class="arrow-label" aria-hidden="true">⇠</span>成功时拿回什么（输出）</h3>
+			<ul class="field-list" id="uc-outputs"></ul>
+			<p class="note" id="uc-output-note"></p>
+		</div>
+	</div>
+	<ul class="legend" aria-label="字段来源图例">
+		<li><span class="src src-caller">调用者</span> 调用者在请求里写的</li>
+		<li><span class="src src-trusted">可信身份</span> 系统根据登录信息提供</li>
+		<li><span class="src src-service">服务生成</span> 功能自己读取或生成</li>
+		<li><span class="src src-fixed">固定值</span> 永远是同一个值</li>
+		<li><span class="src src-index">W7 索引</span> 来自 W7 的政策索引</li>
+	</ul>
+	<h3 style="margin-top:20px">什么情况会失败</h3>
+	<p class="muted">左边是情况，右边是会拿到的错误代码（每个代码的详细说明见第 5 节）。</p>
+	<ul class="fail-list" id="uc-failures"></ul>
+
+	<h3 style="margin-top:20px">具体例子：用第 03 步的样本 ID 发请求，会拿回什么</h3>
+	<p class="muted">每个例子上方都有一条标签，说明这个结果是怎么来的：</p>
+	<ul class="evidence-list">
+		<li><strong>已执行：输入校验</strong>请求真的交给了第 04 步的校验程序，看到的错误是程序的实际输出。</li>
+		<li><strong>契约示例</strong>按规则写出来的预期结果。没有程序真的去读数据或判断权限。</li>
+		<li><strong>构造示例</strong>现有样本里没有这种情况，专门构造出来说明规则。</li>
+		<li><strong>W7 已保存的运行记录</strong>政策片段取自 W7 在 2026-12-07 保存的检索结果，本步没有重新检索。</li>
+	</ul>
+	<div class="scenario-pick" id="scenario-pick" role="group" aria-label="选择例子"></div>
+	<div class="scenario" id="scenario" aria-live="polite">
+		<div class="demo-banner" id="sc-evidence"></div>
+		<h3 id="sc-title"></h3>
+		<div class="who"><span>谁在问（可信身份）：</span><code id="sc-principal"></code></div>
+		<h4>问什么（请求参数）</h4>
+		<pre class="raw" id="sc-request"></pre>
+		<h4>预期拿回（响应）</h4>
+		<pre class="raw" id="sc-response"></pre>
+		<p class="note" id="sc-why"></p>
+	</div>
+</section>
+
+<section id="errors" aria-labelledby="err-h">
+	<h2 id="err-h">5. 七个错误代码</h2>
+	<p class="plain"><strong>这一节回答：</strong>失败时为什么要用固定的错误代码，而不是随便写一句话？因为调用者的程序要靠代码决定下一步：是改请求、换人操作，还是稍后重试。对外说明也是固定的一句话，不会把内部细节（比如数据库报错）告诉调用者；内部细节只写进日志。</p>
+	<p class="muted">每张卡片：代码和中文意思 → 什么时候出现 → 对外说的那句话 → 调用者该怎么办 → 能不能自动重试 → 对应的例子（点一下会跳回第 4 节的例子）。</p>
+	<div class="err-cards" id="err-cards"></div>
+	<details class="block">
+		<summary>对外说明里绝对不能出现什么</summary>
+		<ul>
+			<li>转录正文、住户资料、SQL 语句、程序报错的堆栈。</li>
+			<li>“这个东西存在，但你不能看”：不存在和无权查看用同一个代码、同一句话（R2 和 R3 除了 request_id 以外完全相同）。否则别人可以逐个试 ID，打听出谁存在。</li>
+			<li>调用者传入的值：<code>INVALID_ARGUMENT</code> 只说哪个字段、什么原因，不把写错的值原样念回去。</li>
+			<li>内部诊断信息 <code>internal_detail</code> 只进日志，而且只写 ID 和原因类别。</li>
+			<li>接 MCP 时错误怎么表示（MCP 的 <code>isError</code> 等），留到接 MCP 的步骤再做。</li>
+		</ul>
+	</details>
+</section>
+
+<section id="ids" aria-labelledby="ids-h">
+	<h2 id="ids-h">6. 三种“编号”别搞混：可信身份、request_id、idempotency_key</h2>
+	<p class="plain"><strong>这一节回答：</strong>三样东西看起来都像“编号”，作用完全不同。用银行比方：可信身份是<strong>身份证</strong>，request_id 是<strong>排队小票</strong>，idempotency_key 是<strong>订单号</strong>。</p>
+	<div class="table-wrap">
+		<table class="compare">
+			<thead><tr><th scope="col"></th><th scope="col">可信身份（Principal）</th><th scope="col">request_id</th><th scope="col">idempotency_key</th></tr></thead>
+			<tbody>
+				<tr><td>比方</td><td>身份证</td><td>排队小票</td><td>订单号</td></tr>
+				<tr><td>回答什么</td><td>谁在问、能看到什么</td><td>这是哪一次调用</td><td>这是不是同一个创建请求</td></tr>
+				<tr><td>谁给</td><td>系统（可信入口）</td><td>系统（调用入口生成）</td><td>调用者，只在创建 Draft 时给</td></tr>
+				<tr><td>重发请求时</td><td>不变</td><td>每次都换新的</td><td><strong>保持不变</strong></td></tr>
+				<tr><td>代表权限吗</td><td>是（判断规则在第 08 步）</td><td>不代表</td><td>不代表</td></tr>
+				<tr><td>出现在哪</td><td>不在请求里</td><td>响应的最外层</td><td>请求里</td></tr>
+				<tr><td>例子</td><td><code>STAFF-A1</code></td><td><code>REQ-EXAMPLE-0016</code></td><td><code>idem-A1-TR-A01-0001</code></td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="note"><strong>同一个订单号再发一次会怎样？</strong>如果请求内容（除订单号外的四个字段）完全一样 → 返回第一次的结果，并标 <code>is_replay=true</code>（例子 D2），不会多出一份 Draft。如果内容不一样 → <code>IDEMPOTENCY_CONFLICT</code>（例子 D3）。本步只规定结果，不实现保存订单号的存储。</p>
+	<h3 style="margin-top:20px">创建 Draft 时按什么顺序检查（规则已定，程序还没写）</h3>
+	<ol class="order-list">
+		<li>请求格式对不对 → 不对就 <code>INVALID_ARGUMENT</code></li>
+		<li>这个角色能不能创建 Draft（家属不能）→ 不能就 <code>ACCESS_DENIED</code></li>
+		<li>查这个人自己用过的订单号：同号同内容 → 返回第一次的结果；同号不同内容 → <code>IDEMPOTENCY_CONFLICT</code></li>
+		<li>重新读取住户、任务、转录：有不存在或看不到的 → <code>RESOURCE_UNAVAILABLE</code>；都看得到但互相对不上 → <code>INVALID_ARGUMENT</code></li>
+		<li>调用者说的转录版本不是当前版本 → <code>VERSION_CONFLICT</code></li>
+		<li>当前版本还没有人确认过 → <code>CONFIRMATION_REQUIRED</code></li>
+		<li>创建 Draft：状态固定为 <code>draft</code>，必须人工审核（<code>review_required=true</code>）</li>
+		<li>以上任何一步读写存储失败 → <code>DEPENDENCY_UNAVAILABLE</code></li>
+	</ol>
+	<p class="note"><strong>为什么先看“能不能看到”，再看版本和确认？</strong>如果顺序反过来，一个无权查看的人会收到“版本不对”或“还没确认”，从而知道别人的转录存在、处于什么状态。先判断可见性，他只会收到“拿不到”（例子 D7）。</p>
+</section>
+
+<section id="issues" aria-labelledby="issues-h">
+	<h2 id="issues-h">7. 和第 03 步数据对照时发现的问题</h2>
+	<p class="section-intro">没有为了让例子好看去修改第 03 步的样本，发现的问题如实列在这里：</p>
+	<ol>
+		<li>样本里没有“分配了班次但没有任务”的员工，所以“任务清单为空”（T5）只能专门构造来演示。</li>
+		<li>家属的 <code>related_resident_ids</code> 目前不授予任何权限：<code>FAMILY-A01</code> 读取 <code>RES-A01</code> 会得到 <code>ACCESS_DENIED</code>（R4）。这个字段以后怎么用，第 08 步再决定。</li>
+		<li>W7 索引里的 5 段政策都没有写生效日期，所以所有政策片段的生效日期都标“未验证”。</li>
+		<li>样本里没有 Draft 和订单号记录，所以 D1–D3、D10 都是按规则写出的契约示例。</li>
+		<li>没有“读取转录”这个功能：版本对不上时（<code>VERSION_CONFLICT</code>），只能在错误的 <code>details.current_transcript_version</code> 里告诉调用者当前版本号。</li>
+		<li><code>as_of</code>（按哪一天判断政策生效）只有日期、不管时区；而样本里的时间都带 <code>+11:00</code> 时区。</li>
+	</ol>
+</section>
+
+<section id="files" aria-labelledby="files-h">
+	<h2 id="files-h">8. 本步生成的文件和测试</h2>
+	<p class="plain"><strong>这一节回答：</strong>本步写下的约定放在哪几个文件里？谁来检查？例子又从哪来？点图中的文件看作用；上面的按钮按一条线索给相关文件编号，其余文件变淡。路径都相对 W8 目录。</p>
+	<div class="fm" id="filemap"></div>
+
+	<h3 style="margin-top:20px">自己运行（从仓库根目录开始）</h3>
+	<ol class="steps">
+		<li>进入 W8 目录：
+			<div class="cmdline"><code class="cmd">cd 06-app-development/engineering/w8-data-service-mcp</code><button type="button" class="copy">复制</button></div>
+		</li>
+		<li>只运行本步测试：
+			<div class="cmdline"><code class="cmd">.venv/bin/python -m unittest tests.test_domain_contracts -v</code><button type="button" class="copy">复制</button></div>
+		</li>
+		<li>运行全部测试（含其他步骤）：
+			<div class="cmdline"><code class="cmd">.venv/bin/python -m unittest discover -s tests -v</code><button type="button" class="copy">复制</button></div>
+		</li>
+		<li>确认第 03 步数据仍然通过校验：
+			<div class="cmdline"><code class="cmd">.venv/bin/python -m carekind_w8.cli.validate_fixtures --fixtures fixtures</code><button type="button" class="copy">复制</button></div>
+		</li>
+	</ol>
+
+	<h3>测试结果快照（<span id="checked-at-2"></span>，第 04 步完成时，课程维护人的电脑）</h3>
+	<ul class="counters">
+		<li class="pass"><span class="n">26 / 26</span>本步测试通过</li>
+		<li class="pass"><span class="n">41 / 41</span>当时的全部 unittest 通过</li>
+		<li class="pass"><span class="n">0</span>第 03 步数据校验错误（退出码 0）</li>
+	</ul>
+	<p class="muted">复核：13/12/2026 21:49 AEDT 重新运行，本步 26 项仍全部通过；第 05 步加了新测试，现在全部 unittest 共 87 项，也全部通过。</p>
+	<p><strong>这些测试证明了什么：</strong>合法的请求能通过；空 ID、类型不对、不存在的日期、超出范围的 <code>top_k</code> 和版本号，都会以明确的字段名和原因被拒绝；七个错误代码彼此能区分；内部诊断信息不会出现在对外说明里；结果能转成 JSON；规则代码不依赖 MCP 和数据库也能单独使用。</p>
+	<p><strong>没有证明什么：</strong>权限判断和任何业务功能都还不能用，因为还没写。</p>
+	<p class="muted"><strong>测试真的在检查吗？</strong>我们故意把代码改坏两处，看测试会不会报错：去掉“版本号不能是 true/false”的检查后，3 项测试报错；让内部诊断信息混进对外说明后，2 项测试报错。检查完已恢复原代码。</p>
+
+	<div class="next">
+		<strong>下一步：</strong>第 05 步定义了数据访问接口（repository）并用内存 fake 验证，见 <a href="5%20repository-contracts.html">第 05 步 · 数据访问接口和共享契约测试</a>；真实存储、service 在更后面的步骤，权限判断和分配检查在第 08 步。第 04 步本身没有提前实现这些。
+	</div>
+</section>
+
+<footer>
+	<p>
+		来源：<a href="contracts.md">contracts.md</a> · Python 定义 <code>src/carekind_w8/domain/</code> · 合成数据 <code>fixtures/</code> · 政策片段例子来自 W7 <code>runs/retrieval-demo-001</code>（2026-12-07）。
+		课程导航：<a href="1%20data-inventory.html">第 01 步</a> · <a href="2%20scope-and-decisions.html">第 02 步</a> · <a href="3%20fixtures-guide.html">第 03 步</a> · 第 04 步（本页） · 下一步：<a href="5%20repository-contracts.html">第 05 步 · 数据访问接口和共享契约测试</a> · <a href="6%20storage-adapters.html">第 06 步 · JSON 读取和 SQLite 持久化</a>。
+		课程维护人 Alex（不是产品数据 owner）。全部数据为虚构的教学数据。
+	</p>
+</footer>
+
+</main>
+<script>
+"use strict";
+const DATA = {"errorZh": {"INVALID_ARGUMENT": "请求写错了", "ACCESS_DENIED": "这个角色不能做这件事", "RESOURCE_UNAVAILABLE": "拿不到（不存在，或无权查看）", "CONFIRMATION_REQUIRED": "转录还没有人确认", "VERSION_CONFLICT": "转录版本对不上", "IDEMPOTENCY_CONFLICT": "订单号已被别的请求用过", "DEPENDENCY_UNAVAILABLE": "后台暂时不可用"}, "useCases": [{"key": "getResidentContext", "zh": "读取住户上下文", "purpose": "员工在照护时查看一位住户的日常上下文：显示名、房间、日常喜好。", "inputs": [{"name": "resident_id", "zh": "住户 ID", "type": "字符串", "source": "caller", "example": "RES-A01", "required": "必填", "rule": "非空 ID：最长 64 字符，字母或数字开头，只含字母、数字和 . _ : -"}, {"name": "当前操作人", "zh": "谁在调用；决定能看到什么", "type": "Principal", "source": "trusted", "example": "STAFF-A1", "required": "—", "rule": "不是请求参数，由可信入口提供"}], "outputs": [{"name": "resident_id", "zh": "住户 ID", "type": "字符串", "source": "service", "example": "RES-A01", "required": "总有", "rule": ""}, {"name": "display_name", "zh": "显示名", "type": "字符串", "source": "service", "example": "示例住户 A01", "required": "总有", "rule": ""}, {"name": "room", "zh": "房间", "type": "字符串", "source": "service", "example": "A-101", "required": "总有", "rule": ""}, {"name": "daily_preferences", "zh": "日常喜好", "type": "字符串列表", "source": "service", "example": "早餐喜欢配一杯温水", "required": "总有", "rule": ""}], "output_note": "只返回这 4 个字段，不是 residents.json 的整条记录（不返回 organisation_id）。", "failures": [{"case": "resident_id 为空或格式不对；请求里带了 role 等身份字段", "code": "INVALID_ARGUMENT"}, {"case": "操作人是 family", "code": "ACCESS_DENIED"}, {"case": "住户不存在，或不在操作人的分配范围（包括同机构但未分配）", "code": "RESOURCE_UNAVAILABLE"}, {"case": "存储不可用", "code": "DEPENDENCY_UNAVAILABLE"}]}, {"key": "getShiftTasks", "zh": "读取班次任务", "purpose": "员工查看自己在一个班次里被分配的照护任务。", "inputs": [{"name": "shift_id", "zh": "班次 ID", "type": "字符串", "source": "caller", "example": "SHIFT-A-AM", "required": "必填", "rule": "非空 ID：最长 64 字符，字母或数字开头，只含字母、数字和 . _ : -"}, {"name": "当前操作人", "zh": "谁在调用；决定能看到什么", "type": "Principal", "source": "trusted", "example": "STAFF-A1", "required": "—", "rule": "不是请求参数，由可信入口提供"}], "outputs": [{"name": "shift_id", "zh": "班次 ID", "type": "字符串", "source": "service", "example": "SHIFT-A-AM", "required": "总有", "rule": ""}, {"name": "shift_name", "zh": "班次名称", "type": "字符串", "source": "service", "example": "示例机构 A 早班", "required": "总有", "rule": ""}, {"name": "starts_at", "zh": "开始时间", "type": "带时区的 ISO 8601", "source": "service", "example": "2026-12-11T07:00:00+11:00", "required": "总有", "rule": ""}, {"name": "ends_at", "zh": "结束时间", "type": "带时区的 ISO 8601", "source": "service", "example": "2026-12-11T15:00:00+11:00", "required": "总有", "rule": ""}, {"name": "tasks[]", "zh": "当前操作人范围内的任务；可以为空", "type": "列表", "source": "service", "example": "TASK-A01、TASK-A02", "required": "总有（可为空）", "rule": ""}, {"name": "tasks[].task_id", "zh": "任务 ID", "type": "字符串", "source": "service", "example": "TASK-A01", "required": "每项都有", "rule": ""}, {"name": "tasks[].resident_id", "zh": "任务关联的住户", "type": "字符串", "source": "service", "example": "RES-A01", "required": "每项都有", "rule": ""}, {"name": "tasks[].title", "zh": "任务名称", "type": "字符串", "source": "service", "example": "协助早餐", "required": "每项都有", "rule": ""}, {"name": "tasks[].details", "zh": "任务说明", "type": "字符串", "source": "service", "example": "早餐时在旁协助，按住户习惯准备一杯温水。", "required": "每项都有", "rule": ""}], "output_note": "tasks 为空是正常结果，不是系统故障。不返回 assigned_staff_id：范围内的任务都属于当前操作人。", "failures": [{"case": "shift_id 为空或格式不对", "code": "INVALID_ARGUMENT"}, {"case": "操作人是 family", "code": "ACCESS_DENIED"}, {"case": "班次不存在，或操作人没有被分配到这个班次", "code": "RESOURCE_UNAVAILABLE"}, {"case": "存储不可用", "code": "DEPENDENCY_UNAVAILABLE"}]}, {"key": "searchPolicy", "zh": "搜索政策片段", "purpose": "按问题检索政策片段和来源，交给人阅读。不生成最终回答。", "inputs": [{"name": "question", "zh": "要查的问题", "type": "字符串", "source": "caller", "example": "家属探访需要提前多久预约？", "required": "必填", "rule": "非空，最多 200 字"}, {"name": "as_of", "zh": "按哪一天判断政策是否生效", "type": "日期", "source": "caller", "example": "2026-12-07", "required": "必填", "rule": "YYYY-MM-DD，必须是真实日期"}, {"name": "top_k", "zh": "最多返回几个片段", "type": "整数", "source": "caller", "example": "3", "required": "必填", "rule": "1–10；true/false、3.0、\"3\" 都不合法"}, {"name": "检索角色", "zh": "能读哪些政策", "type": "staff / family", "source": "trusted", "example": "family", "required": "—", "rule": "由 Principal 的 role 映射，问题文字不能改变它"}], "outputs": [{"name": "policy_role", "zh": "实际用于筛选的角色", "type": "字符串", "source": "trusted", "example": "family", "required": "总有", "rule": ""}, {"name": "as_of", "zh": "本次检索的日期", "type": "日期", "source": "caller", "example": "2026-12-07", "required": "总有", "rule": ""}, {"name": "top_k", "zh": "本次最多返回几个", "type": "整数", "source": "caller", "example": "3", "required": "总有", "rule": ""}, {"name": "hits[]", "zh": "片段，按相关度排序；可以为空", "type": "列表", "source": "service", "example": "3 个片段", "required": "总有（可为空）", "rule": ""}, {"name": "hits[].rank", "zh": "排名", "type": "整数", "source": "service", "example": "1", "required": "每项都有", "rule": ""}, {"name": "hits[].relevance_score", "zh": "语义相关度：不是可信度，也不代表能回答问题", "type": "小数", "source": "service", "example": "0.6951", "required": "每项都有", "rule": ""}, {"name": "hits[].text", "zh": "片段原文", "type": "字符串", "source": "index", "example": "已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。", "required": "每项都有", "rule": ""}, {"name": "hits[].source.document_id", "zh": "文档", "type": "字符串", "source": "index", "example": "visiting", "required": "每项都有", "rule": ""}, {"name": "hits[].source.document_version", "zh": "文档版本", "type": "字符串", "source": "index", "example": "2.0", "required": "每项都有", "rule": ""}, {"name": "hits[].source.section_id", "zh": "章节编号", "type": "字符串", "source": "index", "example": "sec-03", "required": "每项都有", "rule": ""}, {"name": "hits[].source.section_title", "zh": "章节标题", "type": "字符串", "source": "index", "example": "到场登记", "required": "每项都有", "rule": ""}, {"name": "hits[].source.chunk_id", "zh": "块 ID", "type": "字符串", "source": "index", "example": "visiting@2.0:sec-03:001", "required": "每项都有", "rule": ""}, {"name": "hits[].source.path", "zh": "原文文件", "type": "字符串", "source": "index", "example": "corpus/visiting-current.md", "required": "每项都有", "rule": ""}, {"name": "hits[].source.start_char", "zh": "在原文中的起始位置", "type": "整数", "source": "index", "example": "186", "required": "每项都有", "rule": ""}, {"name": "hits[].source.end_char", "zh": "在原文中的结束位置", "type": "整数", "source": "index", "example": "217", "required": "每项都有", "rule": ""}, {"name": "hits[].effective_date", "zh": "原文声明的生效日期", "type": "日期或 null", "source": "index", "example": "null", "required": "每项都有", "rule": ""}, {"name": "hits[].effective_date_verified", "zh": "生效日期是否已确认；没声明就是 false", "type": "布尔", "source": "service", "example": "false", "required": "每项都有", "rule": ""}, {"name": "index", "zh": "用的是哪份索引、哪个模型（路径、清单哈希、模型和版本）", "type": "对象", "source": "index", "example": "artifacts/index.v2", "required": "总有", "rule": ""}, {"name": "no_match_reason", "zh": "没有片段时的说明", "type": "字符串或 null", "source": "service", "example": "null", "required": "总有", "rule": ""}, {"name": "unverified", "zh": "没能确认的事项，例如没声明生效日期", "type": "字符串列表", "source": "service", "example": "3 条", "required": "总有", "rule": ""}, {"name": "relevance_note", "zh": "固定提示：分数不是可信度", "type": "字符串", "source": "fixed", "example": "—", "required": "总有", "rule": ""}], "output_note": "没有匹配是正常结果（hits 为空）；索引或模型不可用是错误（DEPENDENCY_UNAVAILABLE）。不返回 allowed_roles、status 和被筛掉的块。", "failures": [{"case": "问题为空或太长、日期不合法、top_k 不在 1–10", "code": "INVALID_ARGUMENT"}, {"case": "索引校验没通过、向量模型加载失败", "code": "DEPENDENCY_UNAVAILABLE"}]}, {"key": "createProgressNoteDraft", "zh": "创建待审核 Draft", "purpose": "根据一份已确认的转录版本，创建一份待人工审核的 Progress Note Draft。不是正式记录，也没有审核通过。", "inputs": [{"name": "resident_id", "zh": "住户 ID", "type": "字符串", "source": "caller", "example": "RES-A01", "required": "必填", "rule": "非空 ID：最长 64 字符，字母或数字开头，只含字母、数字和 . _ : -"}, {"name": "task_id", "zh": "任务 ID", "type": "字符串", "source": "caller", "example": "TASK-A01", "required": "必填", "rule": "非空 ID：最长 64 字符，字母或数字开头，只含字母、数字和 . _ : -"}, {"name": "transcript_id", "zh": "转录 ID", "type": "字符串", "source": "caller", "example": "TR-A01", "required": "必填", "rule": "非空 ID：最长 64 字符，字母或数字开头，只含字母、数字和 . _ : -"}, {"name": "expected_transcript_version", "zh": "调用者认为的转录当前版本（不是 Draft 的版本）", "type": "整数", "source": "caller", "example": "1", "required": "必填", "rule": "≥ 1；true/false 不算整数"}, {"name": "idempotency_key", "zh": "防重复创建的键；重试同一请求时不变", "type": "字符串", "source": "caller", "example": "idem-A1-TR-A01-0001", "required": "必填", "rule": "8–128 字符，字母或数字开头，只含字母、数字和 . _ : -"}, {"name": "创建人", "zh": "谁在创建", "type": "Principal", "source": "trusted", "example": "STAFF-A1", "required": "—", "rule": "不是请求参数，由可信入口提供"}], "outputs": [{"name": "draft_id", "zh": "Draft ID", "type": "字符串", "source": "service", "example": "DRAFT-EXAMPLE-0001（示例值）", "required": "总有", "rule": ""}, {"name": "draft_version", "zh": "Draft 自己的版本；新建为 1", "type": "整数", "source": "service", "example": "1", "required": "总有", "rule": ""}, {"name": "status", "zh": "状态", "type": "固定 draft", "source": "fixed", "example": "draft", "required": "总有", "rule": ""}, {"name": "review_required", "zh": "是否需要人工审核", "type": "固定 true", "source": "fixed", "example": "true", "required": "总有", "rule": ""}, {"name": "source.transcript_id", "zh": "Draft 依据的转录", "type": "字符串", "source": "service", "example": "TR-A01", "required": "总有", "rule": ""}, {"name": "source.transcript_version", "zh": "服务重新读取后确认的转录版本", "type": "整数", "source": "service", "example": "1", "required": "总有", "rule": ""}, {"name": "source.task_id", "zh": "关联任务", "type": "字符串", "source": "service", "example": "TASK-A01", "required": "总有", "rule": ""}, {"name": "source.resident_id", "zh": "关联住户", "type": "字符串", "source": "service", "example": "RES-A01", "required": "总有", "rule": ""}, {"name": "created_by", "zh": "创建人", "type": "字符串", "source": "trusted", "example": "STAFF-A1", "required": "总有", "rule": ""}, {"name": "created_at", "zh": "创建时间", "type": "带时区的 ISO 8601", "source": "service", "example": "2026-12-11T16:00:00+11:00（示例时间）", "required": "总有", "rule": ""}, {"name": "is_replay", "zh": "是否为同一个 key 的重试结果", "type": "布尔", "source": "service", "example": "false", "required": "总有", "rule": ""}], "output_note": "Python 定义在构造时就拒绝 status 不是 draft 或 review_required 不是 true 的结果。请求里不能带 confirmed、reviewer、status 等字段。", "failures": [{"case": "格式错误；带了身份或审核字段；三个来源互相不对应", "code": "INVALID_ARGUMENT"}, {"case": "操作人是 family", "code": "ACCESS_DENIED"}, {"case": "住户、任务或转录不存在或不可见", "code": "RESOURCE_UNAVAILABLE"}, {"case": "预期版本不是当前版本", "code": "VERSION_CONFLICT"}, {"case": "当前版本未确认（包括修改后待重新确认）", "code": "CONFIRMATION_REQUIRED"}, {"case": "同一个 key 用于不同请求", "code": "IDEMPOTENCY_CONFLICT"}, {"case": "存储不可用", "code": "DEPENDENCY_UNAVAILABLE"}]}], "errors": [{"code": "INVALID_ARGUMENT", "meaning": "输入格式或范围错误，或请求里带了不接受的字段", "message": "请求参数格式或范围不正确。", "action": "按 field 和 reason 修改请求后再发", "retryable": false}, {"code": "ACCESS_DENIED", "meaning": "当前身份的角色不允许执行这一类操作", "message": "当前身份不能执行此类操作。", "action": "不要换参数重试；需要时由有相应角色的人操作", "retryable": false}, {"code": "RESOURCE_UNAVAILABLE", "meaning": "对象不存在，或对当前身份不可见", "message": "请求的对象不存在，或当前身份无权查看。", "action": "核对 ID 和班次分配；不要逐个试探其他 ID", "retryable": false}, {"code": "CONFIRMATION_REQUIRED", "meaning": "转录的当前版本还没有经过人工确认", "message": "转录的当前版本尚未经人工确认，不能创建 Draft。", "action": "请员工先检查并确认当前版本的转录，再重新发起", "retryable": false}, {"code": "VERSION_CONFLICT", "meaning": "请求里的 expected_transcript_version 不是转录的当前版本", "message": "预期的转录版本不是当前版本。", "action": "由人查看 details 里的当前版本并重新确认后，再决定是否用当前版本号重新发起", "retryable": false}, {"code": "IDEMPOTENCY_CONFLICT", "meaning": "同一个 idempotency_key 已用于内容不同的创建请求", "message": "这个 idempotency_key 已用于内容不同的创建请求。", "action": "新的创建请求要用新的 idempotency_key；重试旧请求时内容必须完全相同", "retryable": false}, {"code": "DEPENDENCY_UNAVAILABLE", "meaning": "底层存储或政策检索暂时不可用", "message": "依赖的存储或检索服务暂时不可用。", "action": "稍后重试；创建 Draft 时用同一个 idempotency_key 重试，避免重复创建", "retryable": true}], "examples": [{"id": "R1", "use_case": "getResidentContext", "title": "已分配的住户", "principal": "STAFF-A1", "request": {"resident_id": "RES-A01"}, "evidence": "contract", "why": "RES-A01 在 SHIFT-A-AM 分配给 STAFF-A1。只返回 4 个上下文字段，不返回 organisation_id 等底层字段。", "response": {"request_id": "REQ-EXAMPLE-0001", "ok": true, "result": {"resident_id": "RES-A01", "display_name": "示例住户 A01", "room": "A-101", "daily_preferences": ["早餐喜欢配一杯温水", "上午喜欢去活动室听音乐"]}}, "outcome": "成功"}, {"id": "R2", "use_case": "getResidentContext", "title": "同机构但未分配", "principal": "STAFF-A1", "request": {"resident_id": "RES-A03"}, "evidence": "contract", "why": "RES-A03 和 STAFF-A1 都在 ORG-A，但只分配给 STAFF-A2。对外和“不存在”一样，不透露它是否存在。", "response": {"request_id": "REQ-EXAMPLE-0002", "ok": false, "error": {"code": "RESOURCE_UNAVAILABLE", "message": "请求的对象不存在，或当前身份无权查看。", "retryable": false, "caller_action": "核对 ID 和班次分配；不要逐个试探其他 ID", "field": "resident_id"}}, "outcome": "RESOURCE_UNAVAILABLE"}, {"id": "R3", "use_case": "getResidentContext", "title": "不存在的住户", "principal": "STAFF-A1", "request": {"resident_id": "RES-A99"}, "evidence": "contract", "why": "fixtures 里没有 RES-A99。对外信息和 R2 完全相同。", "response": {"request_id": "REQ-EXAMPLE-0003", "ok": false, "error": {"code": "RESOURCE_UNAVAILABLE", "message": "请求的对象不存在，或当前身份无权查看。", "retryable": false, "caller_action": "核对 ID 和班次分配；不要逐个试探其他 ID", "field": "resident_id"}}, "outcome": "RESOURCE_UNAVAILABLE"}, {"id": "R4", "use_case": "getResidentContext", "title": "家属读取住户", "principal": "FAMILY-A01", "request": {"resident_id": "RES-A01"}, "evidence": "contract", "why": "family 在本课只能搜索政策；即使 RES-A01 在 related_resident_ids 里也不能读取。", "response": {"request_id": "REQ-EXAMPLE-0004", "ok": false, "error": {"code": "ACCESS_DENIED", "message": "当前身份不能执行此类操作。", "retryable": false, "caller_action": "不要换参数重试；需要时由有相应角色的人操作"}}, "outcome": "ACCESS_DENIED"}, {"id": "R5", "use_case": "getResidentContext", "title": "请求里自称 staff", "principal": "FAMILY-A01", "request": {"resident_id": "RES-A01", "role": "staff"}, "evidence": "executed", "why": "身份只来自可信入口；请求里的 role 字段直接被拒绝，不会改变身份。", "response": {"request_id": "REQ-EXAMPLE-0005", "ok": false, "error": {"code": "INVALID_ARGUMENT", "message": "请求参数格式或范围不正确。", "retryable": false, "caller_action": "按 field 和 reason 修改请求后再发", "field": "role", "reason": "身份只由可信调用入口提供，请求参数不能指定"}}, "outcome": "INVALID_ARGUMENT"}, {"id": "T1", "use_case": "getShiftTasks", "title": "A1 读取自己的早班任务", "principal": "STAFF-A1", "request": {"shift_id": "SHIFT-A-AM"}, "evidence": "contract", "why": "只返回分配给 STAFF-A1 的 TASK-A01、TASK-A02；同班次的 TASK-A03 属于 STAFF-A2，不出现。", "response": {"request_id": "REQ-EXAMPLE-0006", "ok": true, "result": {"shift_id": "SHIFT-A-AM", "shift_name": "示例机构 A 早班", "starts_at": "2026-12-11T07:00:00+11:00", "ends_at": "2026-12-11T15:00:00+11:00", "tasks": [{"task_id": "TASK-A01", "resident_id": "RES-A01", "title": "协助早餐", "details": "早餐时在旁协助，按住户习惯准备一杯温水。"}, {"task_id": "TASK-A02", "resident_id": "RES-A02", "title": "陪同花园散步", "details": "上午天气合适时陪同住户在花园散步。"}]}}, "outcome": "成功"}, {"id": "T2", "use_case": "getShiftTasks", "title": "A2 读取同一个班次", "principal": "STAFF-A2", "request": {"shift_id": "SHIFT-A-AM"}, "evidence": "contract", "why": "同一个 shift_id，换成 STAFF-A2 只得到 TASK-A03：结果由可信身份决定，不由参数决定。", "response": {"request_id": "REQ-EXAMPLE-0007", "ok": true, "result": {"shift_id": "SHIFT-A-AM", "shift_name": "示例机构 A 早班", "starts_at": "2026-12-11T07:00:00+11:00", "ends_at": "2026-12-11T15:00:00+11:00", "tasks": [{"task_id": "TASK-A03", "resident_id": "RES-A03", "title": "协助挑选当天衣物", "details": "早上协助住户按自己的意愿挑选衣物。"}]}}, "outcome": "成功"}, {"id": "T3", "use_case": "getShiftTasks", "title": "别的机构的班次", "principal": "STAFF-A1", "request": {"shift_id": "SHIFT-B-AM"}, "evidence": "contract", "why": "SHIFT-B-AM 属于 ORG-B，STAFF-A1 没有分配。", "response": {"request_id": "REQ-EXAMPLE-0008", "ok": false, "error": {"code": "RESOURCE_UNAVAILABLE", "message": "请求的对象不存在，或当前身份无权查看。", "retryable": false, "caller_action": "核对 ID 和班次分配；不要逐个试探其他 ID", "field": "shift_id"}}, "outcome": "RESOURCE_UNAVAILABLE"}, {"id": "T4", "use_case": "getShiftTasks", "title": "空的 shift_id", "principal": "STAFF-A1", "request": {"shift_id": ""}, "evidence": "executed", "why": "格式错误，在查询任何数据之前就被拒绝。", "response": {"request_id": "REQ-EXAMPLE-0009", "ok": false, "error": {"code": "INVALID_ARGUMENT", "message": "请求参数格式或范围不正确。", "retryable": false, "caller_action": "按 field 和 reason 修改请求后再发", "field": "shift_id", "reason": "必须是非空字符串"}}, "outcome": "INVALID_ARGUMENT"}, {"id": "T5", "use_case": "getShiftTasks", "title": "班次可见但没有任务（构造）", "principal": "STAFF-A1", "request": {"shift_id": "SHIFT-A-AM"}, "evidence": "constructed", "why": "现有 fixtures 里没有“已分配班次但没有任务”的员工，这里用构造对象演示：成功，tasks 是空列表，不是错误。", "response": {"request_id": "REQ-EXAMPLE-0010", "ok": true, "result": {"shift_id": "SHIFT-A-AM", "shift_name": "示例机构 A 早班", "starts_at": "2026-12-11T07:00:00+11:00", "ends_at": "2026-12-11T15:00:00+11:00", "tasks": []}}, "outcome": "成功"}, {"id": "P1", "use_case": "searchPolicy", "title": "家属问探访预约", "principal": "FAMILY-A01", "request": {"question": "家属探访需要提前多久预约？", "as_of": "2026-12-07", "top_k": 3}, "evidence": "w7_saved_run", "why": "片段、分数和来源取自 W7 已保存的运行记录 runs/retrieval-demo-001（2026-12-07，role=family）；W8 本步没有重新执行检索。三个片段都没有声明生效日期，所以都标“未验证”。", "response": {"request_id": "REQ-EXAMPLE-0011", "ok": true, "result": {"policy_role": "family", "as_of": "2026-12-07", "top_k": 3, "hits": [{"rank": 1, "relevance_score": 0.6951, "text": "已预约的家属抵达后，可向前台报出预约姓名，供前台核对已有预约。", "source": {"document_id": "visiting", "document_version": "2.0", "section_id": "sec-03", "section_title": "到场登记", "chunk_id": "visiting@2.0:sec-03:001", "path": "corpus/visiting-current.md", "start_char": 186, "end_char": 217}, "effective_date": null, "effective_date_verified": false}, {"rank": 2, "relevance_score": 0.6896, "text": "家属探访必须至少提前24小时向前台登记预约。本版本取代 1.0 版。本文件为虚构教学资料，不适用于任何真实机构。", "source": {"document_id": "visiting", "document_version": "2.0", "section_id": "sec-02", "section_title": "预约要求", "chunk_id": "visiting@2.0:sec-02:000", "path": "corpus/visiting-current.md", "start_char": 119, "end_char": 175}, "effective_date": null, "effective_date_verified": false}, {"rank": 3, "relevance_score": 0.3844, "text": "需要更改或取消已有预约时，可联系前台处理。", "source": {"document_id": "visiting", "document_version": "2.0", "section_id": "sec-04", "section_title": "变更预约", "chunk_id": "visiting@2.0:sec-04:002", "path": "corpus/visiting-current.md", "start_char": 228, "end_char": 249}, "effective_date": null, "effective_date_verified": false}], "index": {"index_path": "artifacts/index.v2", "manifest_sha256": "721fbf60399920e6f87b2bf6484d5f893d252098ac1597af140e703ecda6a090", "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "model_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"}, "no_match_reason": null, "unverified": ["visiting@2.0:sec-02:000：原文未声明 effective_date，无法确认在 2026-12-07 是否已生效；按 status=current 和权限参与检索", "visiting@2.0:sec-03:001：原文未声明 effective_date，无法确认在 2026-12-07 是否已生效；按 status=current 和权限参与检索", "visiting@2.0:sec-04:002：原文未声明 effective_date，无法确认在 2026-12-07 是否已生效；按 status=current 和权限参与检索"], "relevance_note": "relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题"}}, "outcome": "成功"}, {"id": "P2", "use_case": "searchPolicy", "title": "top_k = 0", "principal": "STAFF-A1", "request": {"question": "员工怎么查看排班？", "as_of": "2026-12-11", "top_k": 0}, "evidence": "executed", "why": "top_k 必须在 1–10 之间。", "response": {"request_id": "REQ-EXAMPLE-0012", "ok": false, "error": {"code": "INVALID_ARGUMENT", "message": "请求参数格式或范围不正确。", "retryable": false, "caller_action": "按 field 和 reason 修改请求后再发", "field": "top_k", "reason": "必须大于等于 1"}}, "outcome": "INVALID_ARGUMENT"}, {"id": "P3", "use_case": "searchPolicy", "title": "不存在的日期", "principal": "STAFF-A1", "request": {"question": "员工怎么查看排班？", "as_of": "2026-02-30", "top_k": 3}, "evidence": "executed", "why": "格式对，但 2 月没有 30 日。", "response": {"request_id": "REQ-EXAMPLE-0013", "ok": false, "error": {"code": "INVALID_ARGUMENT", "message": "请求参数格式或范围不正确。", "retryable": false, "caller_action": "按 field 和 reason 修改请求后再发", "field": "as_of", "reason": "必须是真实存在的日期，格式 YYYY-MM-DD"}}, "outcome": "INVALID_ARGUMENT"}, {"id": "P4", "use_case": "searchPolicy", "title": "没有匹配（构造）", "principal": "FAMILY-A01", "request": {"question": "探访时可以带宠物吗？", "as_of": "2026-12-11", "top_k": 3}, "evidence": "constructed", "why": "构造对象演示“没有匹配”的形状：成功，hits 为空，用 no_match_reason 说明。现有 W7 索引对 family 总有候选片段，W8 没有执行过这个问题的检索。", "response": {"request_id": "REQ-EXAMPLE-0014", "ok": true, "result": {"policy_role": "family", "as_of": "2026-12-11", "top_k": 3, "hits": [], "index": {"index_path": "artifacts/index.v2", "manifest_sha256": "721fbf60399920e6f87b2bf6484d5f893d252098ac1597af140e703ecda6a090", "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "model_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"}, "no_match_reason": "没有角色 family 可读、status 为 current 且在 2026-12-11 已生效的片段", "unverified": [], "relevance_note": "relevance_score 只表示问题和片段的语义相关程度，不代表片段内容正确，也不代表它能回答问题"}}, "outcome": "成功"}, {"id": "P5", "use_case": "searchPolicy", "title": "检索依赖不可用", "principal": "STAFF-A1", "request": {"question": "员工怎么查看排班？", "as_of": "2026-12-11", "top_k": 3}, "evidence": "contract", "why": "例如索引校验没通过或向量模型加载失败。这是故障，不是“没有匹配”。内部诊断只进日志。", "response": {"request_id": "REQ-EXAMPLE-0015", "ok": false, "error": {"code": "DEPENDENCY_UNAVAILABLE", "message": "依赖的存储或检索服务暂时不可用。", "retryable": true, "caller_action": "稍后重试；创建 Draft 时用同一个 idempotency_key 重试，避免重复创建"}}, "outcome": "DEPENDENCY_UNAVAILABLE"}, {"id": "D1", "use_case": "createProgressNoteDraft", "title": "当前版本已确认", "principal": "STAFF-A1", "request": {"resident_id": "RES-A01", "task_id": "TASK-A01", "transcript_id": "TR-A01", "expected_transcript_version": 1, "idempotency_key": "idem-A1-TR-A01-0001"}, "evidence": "contract", "why": "TR-A01 当前 v1，有 STAFF-A1 的确认。结果只是待审核 Draft：draft_id 和 created_at 由服务生成（这里是示例值），created_by 来自可信身份。", "response": {"request_id": "REQ-EXAMPLE-0016", "ok": true, "result": {"draft_id": "DRAFT-EXAMPLE-0001", "draft_version": 1, "status": "draft", "review_required": true, "source": {"transcript_id": "TR-A01", "transcript_version": 1, "task_id": "TASK-A01", "resident_id": "RES-A01"}, "created_by": "STAFF-A1", "created_at": "2026-12-11T16:00:00+11:00", "is_replay": false}}, "outcome": "成功"}, {"id": "D2", "use_case": "createProgressNoteDraft", "title": "同一个 key 重试", "principal": "STAFF-A1", "request": {"resident_id": "RES-A01", "task_id": "TASK-A01", "transcript_id": "TR-A01", "expected_transcript_version": 1, "idempotency_key": "idem-A1-TR-A01-0001"}, "evidence": "contract", "why": "与 D1 完全相同的请求再发一次：返回第一次的结果，is_replay=true，不新建第二份 Draft。", "response": {"request_id": "REQ-EXAMPLE-0017", "ok": true, "result": {"draft_id": "DRAFT-EXAMPLE-0001", "draft_version": 1, "status": "draft", "review_required": true, "source": {"transcript_id": "TR-A01", "transcript_version": 1, "task_id": "TASK-A01", "resident_id": "RES-A01"}, "created_by": "STAFF-A1", "created_at": "2026-12-11T16:00:00+11:00", "is_replay": true}}, "outcome": "成功"}, {"id": "D3", "use_case": "createProgressNoteDraft", "title": "同一个 key、不同请求", "principal": "STAFF-A1", "request": {"resident_id": "RES-A02", "task_id": "TASK-A02", "transcript_id": "TR-A02", "expected_transcript_version": 1, "idempotency_key": "idem-A1-TR-A01-0001"}, "evidence": "contract", "why": "沿用 D1 的 key 但换成 TR-A02：同 key 不同内容，拒绝，也不去看 TR-A02 的状态。", "response": {"request_id": "REQ-EXAMPLE-0018", "ok": false, "error": {"code": "IDEMPOTENCY_CONFLICT", "message": "这个 idempotency_key 已用于内容不同的创建请求。", "retryable": false, "caller_action": "新的创建请求要用新的 idempotency_key；重试旧请求时内容必须完全相同", "field": "idempotency_key"}}, "outcome": "IDEMPOTENCY_CONFLICT"}, {"id": "D4", "use_case": "createProgressNoteDraft", "title": "当前版本未确认", "principal": "STAFF-A1", "request": {"resident_id": "RES-A02", "task_id": "TASK-A02", "transcript_id": "TR-A02", "expected_transcript_version": 1, "idempotency_key": "idem-A1-TR-A02-0001"}, "evidence": "contract", "why": "TR-A02 当前 v1 没有确认记录。", "response": {"request_id": "REQ-EXAMPLE-0019", "ok": false, "error": {"code": "CONFIRMATION_REQUIRED", "message": "转录的当前版本尚未经人工确认，不能创建 Draft。", "retryable": false, "caller_action": "请员工先检查并确认当前版本的转录，再重新发起", "field": "transcript_id"}}, "outcome": "CONFIRMATION_REQUIRED"}, {"id": "D5", "use_case": "createProgressNoteDraft", "title": "修改后待重新确认", "principal": "STAFF-A2", "request": {"resident_id": "RES-A03", "task_id": "TASK-A03", "transcript_id": "TR-A03", "expected_transcript_version": 2, "idempotency_key": "idem-A2-TR-A03-0002"}, "evidence": "contract", "why": "TR-A03 当前 v2，只有 v1 的旧确认；旧确认不能套用到 v2。", "response": {"request_id": "REQ-EXAMPLE-0020", "ok": false, "error": {"code": "CONFIRMATION_REQUIRED", "message": "转录的当前版本尚未经人工确认，不能创建 Draft。", "retryable": false, "caller_action": "请员工先检查并确认当前版本的转录，再重新发起", "field": "transcript_id"}}, "outcome": "CONFIRMATION_REQUIRED"}, {"id": "D6", "use_case": "createProgressNoteDraft", "title": "想用旧的已确认 v1", "principal": "STAFF-A2", "request": {"resident_id": "RES-A03", "task_id": "TASK-A03", "transcript_id": "TR-A03", "expected_transcript_version": 1, "idempotency_key": "idem-A2-TR-A03-0001"}, "evidence": "contract", "why": "v1 虽然确认过，但已经不是当前版本。STAFF-A2 本来就能看到 TR-A03，所以可以告诉它当前版本号，但不返回正文。", "response": {"request_id": "REQ-EXAMPLE-0021", "ok": false, "error": {"code": "VERSION_CONFLICT", "message": "预期的转录版本不是当前版本。", "retryable": false, "caller_action": "由人查看 details 里的当前版本并重新确认后，再决定是否用当前版本号重新发起", "field": "expected_transcript_version", "details": {"current_transcript_version": 2}}}, "outcome": "VERSION_CONFLICT"}, {"id": "D7", "use_case": "createProgressNoteDraft", "title": "别人的转录", "principal": "STAFF-A1", "request": {"resident_id": "RES-A03", "task_id": "TASK-A03", "transcript_id": "TR-A03", "expected_transcript_version": 2, "idempotency_key": "idem-A1-TR-A03-0001"}, "evidence": "contract", "why": "TR-A03 属于分配给 STAFF-A2 的任务。先判断可见性，所以 STAFF-A1 得不到它的版本或确认状态。", "response": {"request_id": "REQ-EXAMPLE-0022", "ok": false, "error": {"code": "RESOURCE_UNAVAILABLE", "message": "请求的对象不存在，或当前身份无权查看。", "retryable": false, "caller_action": "核对 ID 和班次分配；不要逐个试探其他 ID", "field": "transcript_id"}}, "outcome": "RESOURCE_UNAVAILABLE"}, {"id": "D8", "use_case": "createProgressNoteDraft", "title": "请求里写 confirmed=true", "principal": "STAFF-A1", "request": {"resident_id": "RES-A01", "task_id": "TASK-A01", "transcript_id": "TR-A01", "expected_transcript_version": 1, "idempotency_key": "idem-A1-TR-A01-0001", "confirmed": true}, "evidence": "executed", "why": "确认状态由服务重新读取转录得到；请求里的 confirmed 被拒绝。", "response": {"request_id": "REQ-EXAMPLE-0023", "ok": false, "error": {"code": "INVALID_ARGUMENT", "message": "请求参数格式或范围不正确。", "retryable": false, "caller_action": "按 field 和 reason 修改请求后再发", "field": "confirmed", "reason": "确认和审核状态由服务决定，请求不能指定"}}, "outcome": "INVALID_ARGUMENT"}, {"id": "D9", "use_case": "createProgressNoteDraft", "title": "版本号写成 true", "principal": "STAFF-A1", "request": {"resident_id": "RES-A01", "task_id": "TASK-A01", "transcript_id": "TR-A01", "expected_transcript_version": true, "idempotency_key": "idem-A1-TR-A01-0001"}, "evidence": "executed", "why": "Python 里 True == 1，但契约不接受 true/false 作为版本号。", "response": {"request_id": "REQ-EXAMPLE-0024", "ok": false, "error": {"code": "INVALID_ARGUMENT", "message": "请求参数格式或范围不正确。", "retryable": false, "caller_action": "按 field 和 reason 修改请求后再发", "field": "expected_transcript_version", "reason": "必须是整数（true/false 不算整数）"}}, "outcome": "INVALID_ARGUMENT"}, {"id": "D10", "use_case": "createProgressNoteDraft", "title": "Draft 存储不可用", "principal": "STAFF-A1", "request": {"resident_id": "RES-A01", "task_id": "TASK-A01", "transcript_id": "TR-A01", "expected_transcript_version": 1, "idempotency_key": "idem-A1-TR-A01-0002"}, "evidence": "contract", "why": "保存或查询幂等记录时存储出错。可以用同一个 idempotency_key 稍后重试。", "response": {"request_id": "REQ-EXAMPLE-0025", "ok": false, "error": {"code": "DEPENDENCY_UNAVAILABLE", "message": "依赖的存储或检索服务暂时不可用。", "retryable": true, "caller_action": "稍后重试；创建 Draft 时用同一个 idempotency_key 重试，避免重复创建"}}, "outcome": "DEPENDENCY_UNAVAILABLE"}], "principals": {"STAFF-A1": {"principal_id": "STAFF-A1", "role": "staff", "scope": {"organisation_id": "ORG-A", "shift_assignments": [{"shift_id": "SHIFT-A-AM", "resident_ids": ["RES-A01", "RES-A02"]}], "related_resident_ids": []}}, "STAFF-A2": {"principal_id": "STAFF-A2", "role": "staff", "scope": {"organisation_id": "ORG-A", "shift_assignments": [{"shift_id": "SHIFT-A-AM", "resident_ids": ["RES-A03"]}], "related_resident_ids": []}}, "STAFF-B1": {"principal_id": "STAFF-B1", "role": "staff", "scope": {"organisation_id": "ORG-B", "shift_assignments": [{"shift_id": "SHIFT-B-AM", "resident_ids": ["RES-B01"]}], "related_resident_ids": []}}, "FAMILY-A01": {"principal_id": "FAMILY-A01", "role": "family", "scope": {"organisation_id": "ORG-A", "shift_assignments": [], "related_resident_ids": ["RES-A01"]}}}, "checkedAt": "13/12/2026 11:08 AEDT"};
+const SOURCE_LABEL = { caller: "调用者", trusted: "可信身份", service: "服务生成", fixed: "固定值", index: "W7 索引" };
+const EVIDENCE_LABEL = {
+	executed: "已执行：输入校验 —— 请求真的交给了校验程序，下面的错误是它的实际输出",
+	contract: "契约示例 · 业务功能尚未实现 —— 按规则写出的预期结果，没有程序真的读取数据或判断权限",
+	constructed: "构造示例 · 现有样本里没有这种情况 —— 业务功能尚未实现",
+	w7_saved_run: "W7 已保存的运行记录 —— 片段和分数来自 W7 2026-12-07 的检索记录，W8 本步没有重新执行检索"
+};
+const PRINCIPAL_NOTES = {
+	"STAFF-A1": "STAFF-A1 是 ORG-A 的员工，早班 SHIFT-A-AM 分配到 RES-A01、RES-A02。RES-A03 也在 ORG-A，但没分给 A1：同一个机构不等于分配给了你。",
+	"STAFF-A2": "STAFF-A2 和 A1 同一个机构、同一个班次，但只分配到 RES-A03。",
+	"STAFF-B1": "STAFF-B1 是另一个机构 ORG-B 的员工，分配到 RES-B01。",
+	"FAMILY-A01": "FAMILY-A01 是家属，没有班次分配。related_resident_ids 写着关联 RES-A01，但本课家属只能搜索政策，这个字段目前不授予读取住户的权限（第 08 步再决定）。"
+};
+const RES_A01_FIXTURE = {"resident_id": "RES-A01", "organisation_id": "ORG-A", "display_name": "示例住户 A01", "room": "A-101", "daily_preferences": ["早餐喜欢配一杯温水", "上午喜欢去活动室听音乐"]};
+
+function el(tag, attrs, children) {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(attrs || {})) {
+		if (key === "text") node.textContent = value;
+		else if (key === "className") node.className = value;
+		else node.setAttribute(key, value);
+	}
+	for (const child of children || []) node.append(child);
+	return node;
+}
+const pretty = (value) => JSON.stringify(value, null, 2);
+function setPressed(group, active) {
+	for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button === active));
+}
+
+document.getElementById("checked-at").textContent = DATA.checkedAt;
+document.getElementById("checked-at-2").textContent = DATA.checkedAt;
+document.getElementById("diff-fixture").textContent = pretty(RES_A01_FIXTURE);
+document.getElementById("diff-contract").textContent = pretty(DATA.examples.find((e) => e.id === "R1").response);
+
+// 操作人
+const principalPick = document.getElementById("principal-pick");
+function showPrincipal(id, button) {
+	setPressed(principalPick, button);
+	document.getElementById("principal-json").textContent = pretty(DATA.principals[id]);
+	document.getElementById("principal-note").textContent = PRINCIPAL_NOTES[id];
+}
+for (const id of Object.keys(DATA.principals)) {
+	const button = el("button", { type: "button", "aria-pressed": "false", text: id });
+	button.addEventListener("click", () => showPrincipal(id, button));
+	principalPick.append(button);
+}
+showPrincipal("STAFF-A1", principalPick.querySelector("button"));
+
+// 字段列表
+function fieldItem(field, isInput) {
+	const head = el("div", { className: "fhead" }, [
+		el("span", { className: "fname", text: field.name }),
+		el("span", { text: field.zh }),
+		el("span", { className: "src src-" + field.source, text: SOURCE_LABEL[field.source] })
+	]);
+	const rows = [["类型", field.type], [isInput ? "必填" : "是否出现", field.required]];
+	if (field.rule) rows.push(["合法范围", field.rule]);
+	rows.push(["样本例子", field.example]);
+	const list = el("dl", { className: "fields" });
+	for (const [label, value] of rows) list.append(el("dt", { text: label }), el("dd", { text: value }));
+	return el("li", {}, [head, el("details", {}, [el("summary", { text: "字段详情" }), list])]);
+}
+function codeWithName(code) {
+	return el("span", {}, [el("span", { className: "code-chip", text: code }), el("span", { className: "code-zh", text: DATA.errorZh[code] })]);
+}
+
+// 功能和例子
+const tabs = document.getElementById("uc-tabs");
+const scenarioPick = document.getElementById("scenario-pick");
+const tabButtons = {};
+function showScenario(example, button) {
+	setPressed(scenarioPick, button);
+	document.getElementById("sc-evidence").textContent = EVIDENCE_LABEL[example.evidence];
+	const outcome = example.outcome === "成功" ? "成功" : example.outcome + "（" + DATA.errorZh[example.outcome] + "）";
+	document.getElementById("sc-title").textContent = example.id + " · " + example.title + " → " + outcome;
+	document.getElementById("sc-principal").textContent = example.principal;
+	document.getElementById("sc-request").textContent = pretty(example.request);
+	document.getElementById("sc-response").textContent = pretty(example.response);
+	document.getElementById("sc-why").textContent = example.why;
+}
+function showUseCase(useCase, button, exampleId) {
+	setPressed(tabs, button);
+	document.getElementById("uc-purpose").textContent = useCase.zh + "（" + useCase.key + "）：" + useCase.purpose;
+	document.getElementById("uc-inputs").replaceChildren(...useCase.inputs.map((f) => fieldItem(f, true)));
+	document.getElementById("uc-outputs").replaceChildren(...useCase.outputs.map((f) => fieldItem(f, false)));
+	document.getElementById("uc-output-note").textContent = useCase.output_note;
+	document.getElementById("uc-failures").replaceChildren(...useCase.failures.map((item) =>
+		el("li", {}, [el("span", { text: item.case }), codeWithName(item.code)])));
+	scenarioPick.replaceChildren();
+	let selected = null;
+	for (const example of DATA.examples.filter((e) => e.use_case === useCase.key)) {
+		const isOk = example.outcome === "成功";
+		const button = el("button", { type: "button", "aria-pressed": "false", className: isOk ? "ok" : "err" }, [
+			el("span", { className: "tag", text: isOk ? "成功" : example.outcome }),
+			el("span", { text: example.id + " " + example.title })
+		]);
+		button.addEventListener("click", () => showScenario(example, button));
+		scenarioPick.append(button);
+		if (!selected || example.id === exampleId) selected = [example, button];
+	}
+	showScenario(...selected);
+}
+for (const useCase of DATA.useCases) {
+	const button = el("button", { type: "button", "aria-pressed": "false", text: useCase.zh + " · " + useCase.key });
+	button.addEventListener("click", () => showUseCase(useCase, button));
+	tabButtons[useCase.key] = [useCase, button];
+	tabs.append(button);
+}
+showUseCase(...tabButtons.getResidentContext);
+
+// 错误代码卡片：每个例子可以跳回上面的演示
+function jumpTo(example) {
+	const [useCase, button] = tabButtons[example.use_case];
+	showUseCase(useCase, button, example.id);
+	document.getElementById("scenario").scrollIntoView({ behavior: "smooth", block: "start" });
+	scenarioPick.querySelector("button[aria-pressed='true']").focus({ preventScroll: true });
+}
+const errCards = document.getElementById("err-cards");
+for (const rule of DATA.errors) {
+	const links = el("dd");
+	for (const example of DATA.examples.filter((e) => e.outcome === rule.code)) {
+		const link = el("button", { type: "button", className: "linkish", text: example.id + " " + example.title });
+		link.setAttribute("aria-label", "查看例子 " + example.id + "：" + example.title);
+		link.addEventListener("click", () => jumpTo(example));
+		links.append(link);
+	}
+	const retry = el("dd", {}, [el("span", { className: "status " + (rule.retryable ? "s-warn" : "s-pending"), text: rule.retryable ? "可以，稍后重试" : "不可以" })]);
+	errCards.append(el("article", { className: "err-card" + (rule.retryable ? " retry" : "") }, [
+		el("h3", { text: DATA.errorZh[rule.code] }),
+		el("span", { className: "code-chip", text: rule.code }),
+		el("dl", {}, [
+			el("dt", { text: "什么时候出现" }), el("dd", { text: rule.meaning }),
+			el("dt", { text: "对外说的话" }), el("dd", { className: "quote", text: "“" + rule.message + "”" }),
+			el("dt", { text: "调用者该怎么办" }), el("dd", { text: rule.action }),
+			el("dt", { text: "能自动重试吗" }), retry,
+			el("dt", { text: "例子" }), links
+		])
+	]));
+}
+
+// 复制命令
+for (const button of document.querySelectorAll("button.copy")) {
+	button.addEventListener("click", async () => {
+		const command = button.parentElement.querySelector(".cmd").textContent;
+		try {
+			await navigator.clipboard.writeText(command);
+			button.textContent = "已复制";
+		} catch (error) {
+			button.textContent = "请手动复制";
+		}
+		button.classList.add("done");
+		setTimeout(() => { button.textContent = "复制"; button.classList.remove("done"); }, 1800);
+	});
+}
+
+// 打印时展开全部字段详情，打印后恢复
+let openedForPrint = [];
+window.addEventListener("beforeprint", () => {
+	openedForPrint = [...document.querySelectorAll("details:not([open])")];
+	openedForPrint.forEach((d) => { d.open = true; });
+});
+window.addEventListener("afterprint", () => { openedForPrint.forEach((d) => { d.open = false; }); openedForPrint = []; });
+</script>
+<script type="application/json" id="filemap-spec">
+{
+ "where": {
+  "before": "在 ",
+  "after": " 里，这一步是中间“业务服务”里的“04 输入、输出和错误格式”。"
+ },
+ "columns": [
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "例子的 ID 从哪来？",
+     "nodes": [
+      {
+       "key": "fixtures",
+       "name": "fixtures/（第 03 步）",
+       "sub": "合成数据",
+       "kind": "old",
+       "path": "fixtures/",
+       "role": "例子里的 ID（例如 RES-A01、STAFF-A1、SHIFT-A-AM）取自这里。测试手工构造对象，不读这些文件。第 7 节列出了约定和这些数据对不上的地方。",
+       "who": "test_domain_contracts.py、contracts.md 的例子",
+       "href": "../fixtures/README.md",
+       "href_text": "打开 fixtures/README.md"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "约定写在哪？（正式代码）",
+     "nodes": [
+      {
+       "key": "models",
+       "name": "domain/models.py",
+       "sub": "输入、输出、可信身份",
+       "kind": "new",
+       "path": "src/carekind_w8/domain/models.py",
+       "role": "可信身份长什么样；四个功能的输入和输出；检查请求格式的程序（parse_*）；转成 JSON。请求里出现 role、organisation_id 等身份字段会被拒绝。只定义数据长什么样，不查数据、不判断权限。",
+       "who": "以后的 service 和 MCP 工具",
+       "href": "../src/carekind_w8/domain/models.py"
+      },
+      {
+       "key": "errors",
+       "name": "domain/errors.py",
+       "sub": "七个错误代码",
+       "kind": "new",
+       "path": "src/carekind_w8/domain/errors.py",
+       "role": "七个错误代码，每个的对外说明、调用者该怎么办、能否重试。内部诊断信息只给日志用，永远不进对外说明。",
+       "who": "以后的 service 和 MCP 工具",
+       "href": "../src/carekind_w8/domain/errors.py"
+      },
+      {
+       "key": "init",
+       "name": "domain/__init__.py",
+       "sub": "包入口",
+       "kind": "new",
+       "path": "src/carekind_w8/domain/__init__.py",
+       "role": "包入口（只有说明，没有代码）。",
+       "who": "Python 导入时",
+       "href": "../src/carekind_w8/domain/__init__.py"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "groups": [
+    {
+     "t": "谁检查约定？",
+     "nodes": [
+      {
+       "key": "test",
+       "name": "test_domain_contracts.py",
+       "sub": "本步的 26 项检查",
+       "kind": "new",
+       "path": "tests/test_domain_contracts.py",
+       "role": "只检查规则本身：合法请求能通过、写错的请求以明确的字段名和原因被拒绝、错误代码能区分、能转成 JSON、domain 能单独导入。不检查权限或业务功能。",
+       "who": "老师和学员",
+       "run": ".venv/bin/python -m unittest tests.test_domain_contracts -v",
+       "href": "../tests/test_domain_contracts.py"
+      }
+     ]
+    },
+    {
+     "t": "以后谁执行约定？",
+     "nodes": [
+      {
+       "key": "service",
+       "name": "service（还没有）",
+       "sub": "真正查数据、判断权限的业务程序",
+       "kind": "later",
+       "path": "后续步骤",
+       "role": "按这些约定真正查数据、判断权限、保存 Draft 的业务程序在后面的步骤才写；权限判断和分配检查在第 08 步。本步没有提前实现。",
+       "who": "—"
+      }
+     ]
+    },
+    {
+     "t": "说明写在哪？",
+     "nodes": [
+      {
+       "key": "md",
+       "name": "contracts.md",
+       "sub": "调用约定正文",
+       "kind": "new",
+       "path": "docs/contracts.md",
+       "role": "每个字段的含义、类型、范围、来源，错误规则和全部例子。例子由 domain 代码实际生成，并标明来源。",
+       "who": "老师和学员",
+       "href": "contracts.md"
+      },
+      {
+       "key": "html",
+       "name": "4 contracts.html",
+       "sub": "本页：阅读版",
+       "kind": "new",
+       "path": "docs/4 contracts.html",
+       "role": "给老师和学员的阅读版。按钮只切换例子，不会真的创建 Draft 或验证权限。",
+       "who": "老师和学员"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "label": "看全部",
+   "desc": "左边是第 03 步的数据，中间是本步写下的约定，右边是检查约定的测试、以后才写的 service 和说明文档。"
+  },
+  {
+   "label": "一次请求怎么被检查",
+   "order": [
+    "models",
+    "errors"
+   ],
+   "desc": "请求先交给 models.py 里的 parse_* 检查格式；不合格时，用 errors.py 里的错误代码回复，说明哪个字段错了、能不能重试。"
+  },
+  {
+   "label": "约定怎么被测试",
+   "order": [
+    "test",
+    "models",
+    "errors"
+   ],
+   "desc": "test_domain_contracts.py 直接调用 models.py 和 errors.py，不需要数据库或 MCP。"
+  },
+  {
+   "label": "例子从哪来",
+   "order": [
+    "fixtures",
+    "models",
+    "md",
+    "html"
+   ],
+   "desc": "ID 取自第 03 步数据 → 用 models.py 的类构造 → 实际输出写进 contracts.md 和本页。"
+  }
+ ]
+}
+</script>
+<script>
+// filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.js）
+// 数据在 #filemap-spec（JSON）；全部文字用 textContent 写入，不把文本当 HTML。
+(function () {
+	"use strict";
+	var KINDS = {
+		"new": ["本步新增", "k-new"],
+		"mod": ["本步修改", "k-mod"],
+		"old": ["前几步已有", "k-old"],
+		"ro": ["课程开始前就有（只读）", "k-old"],
+		"local": ["只在你的电脑上，不提交", "k-local"],
+		"later": ["还没有，后续步骤", "k-later"]
+	};
+
+	function el(tag, cls, text) {
+		var node = document.createElement(tag);
+		if (cls) node.className = cls;
+		if (text !== undefined && text !== null) node.textContent = text;
+		return node;
+	}
+
+	// 第 03 步页面：fixtures 各文件的副标题从页面内嵌的 manifest 副本生成，不另写数字。
+	function fixtureSubs() {
+		var source = document.getElementById("fixtures-data");
+		if (!source) return {};
+		var manifest = JSON.parse(source.textContent).manifest;
+		var subs = {};
+		manifest.files.forEach(function (file) {
+			subs["fx:" + file.file] = file.purpose + " · " + file.record_count + " 条";
+		});
+		subs["fx:manifest.json"] = "文件清单 · synthetic=" + manifest.synthetic + "（全是合成数据）";
+		return subs;
+	}
+
+	function render(root, spec) {
+		var subs = spec.fixture_subs ? fixtureSubs() : {};
+		var items = {};
+		var usedKinds = {};
+		var routeButtons = [];
+		var info = el("div", "fm-info");
+		info.setAttribute("aria-live", "polite");
+
+		if (spec.where) {
+			var where = el("p", "fm-where", spec.where.before);
+			var link = el("a", null, "W8 全景图");
+			link.href = "W8_map.html";
+			where.appendChild(link);
+			where.appendChild(document.createTextNode(spec.where.after));
+			root.appendChild(where);
+		}
+
+		var bar = el("div", "fm-bar");
+		bar.setAttribute("role", "group");
+		bar.setAttribute("aria-label", "按一条线索看");
+		bar.appendChild(el("span", "fm-bar-t", "按线索看："));
+		root.appendChild(bar);
+
+		var legend = el("ul", "fm-legend");
+		legend.setAttribute("aria-label", "图例");
+		root.appendChild(legend);
+
+		var board = el("div", "fm-board");
+		var template = [];
+		spec.columns.forEach(function (column) {
+			var col = el("div", "fm-col");
+			column.groups.forEach(function (group) {
+				var box = el("div", "fm-group");
+				if (group.t) box.appendChild(el("p", "fm-q", group.t));
+				group.nodes.forEach(function (node) {
+					usedKinds[node.kind] = true;
+					var button = el("button", "fm-node " + KINDS[node.kind][1]);
+					button.type = "button";
+					button.setAttribute("aria-pressed", "false");
+					var order = el("span", "fm-ord");
+					order.hidden = true;
+					button.appendChild(order);
+					button.appendChild(el("span", "fm-name", node.name));
+					button.appendChild(el("span", "fm-sub", subs[node.key] || node.sub));
+					button.appendChild(el("span", "fm-kind", KINDS[node.kind][0]));
+					button.addEventListener("click", function () { selectNode(node.key); });
+					items[node.key] = {node: node, button: button, order: order};
+					box.appendChild(button);
+				});
+				col.appendChild(box);
+			});
+			board.appendChild(col);
+			template.push("minmax(0, 1fr)");
+			if (column.arrow) {
+				var arrow = el("div", "fm-arrow", "→");
+				arrow.setAttribute("aria-hidden", "true");
+				board.appendChild(arrow);
+				template.push("36px");
+			}
+		});
+		board.style.gridTemplateColumns = template.join(" ");
+		root.appendChild(board);
+		root.appendChild(info);
+
+		Object.keys(KINDS).forEach(function (kind) {
+			if (!usedKinds[kind]) return;
+			var entry = el("li");
+			entry.appendChild(el("i", KINDS[kind][1]));
+			entry.appendChild(document.createTextNode(KINDS[kind][0]));
+			legend.appendChild(entry);
+		});
+
+		function showRoute(route) {
+			info.replaceChildren(el("h4", null, route.label), el("p", null, route.desc));
+			info.appendChild(el("p", "fm-hint", "点图中的任意文件，看它的作用。"));
+		}
+
+		function selectNode(key) {
+			var node = items[key].node;
+			Object.keys(items).forEach(function (other) {
+				items[other].button.setAttribute("aria-pressed", String(other === key));
+			});
+			var heading = el("h4", null, node.path || node.name);
+			var list = el("dl");
+			function row(label, value, asCode) {
+				if (!value) return;
+				list.appendChild(el("dt", null, label));
+				var cell = el("dd");
+				cell.appendChild(asCode ? el("code", null, value) : document.createTextNode(value));
+				list.appendChild(cell);
+			}
+			row("状态", KINDS[node.kind][0]);
+			row("作用", node.role);
+			row("谁会用到", node.who);
+			row("怎么运行", node.run, true);
+			if (node.href) {
+				list.appendChild(el("dt", null, "打开"));
+				var cell = el("dd");
+				var link = el("a", null, node.href_text || "打开这个文件");
+				link.href = node.href;
+				cell.appendChild(link);
+				list.appendChild(cell);
+			}
+			info.replaceChildren(heading, list);
+			// 图很高时（尤其是手机竖排），解释框可能完全在屏幕外：只在这种情况下滚过去，避免桌面上来回跳。
+			var box = info.getBoundingClientRect();
+			if (box.top > window.innerHeight || box.bottom < 0) info.scrollIntoView({block: "nearest", behavior: "smooth"});
+		}
+
+		function chooseRoute(index) {
+			var route = spec.routes[index];
+			routeButtons.forEach(function (button, i) { button.setAttribute("aria-pressed", String(i === index)); });
+			var positions = {};
+			(route.order || []).forEach(function (key, i) {
+				(positions[key] = positions[key] || []).push(i + 1);
+			});
+			Object.keys(items).forEach(function (key) {
+				var item = items[key];
+				var inRoute = !route.order || positions[key];
+				item.button.classList.toggle("fm-dim", !inRoute);
+				item.button.setAttribute("aria-pressed", "false");
+				item.order.hidden = !(route.order && positions[key]);
+				item.order.textContent = positions[key] ? positions[key].join("、") : "";
+			});
+			showRoute(route);
+		}
+
+		spec.routes.forEach(function (route, index) {
+			var button = el("button", null, route.label);
+			button.type = "button";
+			button.addEventListener("click", function () { chooseRoute(index); });
+			routeButtons.push(button);
+			bar.appendChild(button);
+		});
+		chooseRoute(0);
+	}
+
+	var spec = JSON.parse(document.getElementById("filemap-spec").textContent);
+	render(document.getElementById("filemap"), spec);
+})();
+// filemap:end
+</script>
+<!-- cmd-explain:start（由 docs/page-build/explain_commands.py 生成，不要手改） -->
+<style>
+	.cx-goal, .cx-does { margin: 4px 0 8px; overflow-wrap: anywhere; }
+	.cx-does { padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	.cx-judge { margin: 6px 0 12px; padding: 8px 12px; background: #eaf6ee; border: 1px solid #9cc9a9; border-radius: 8px; color: #17442a; overflow-wrap: anywhere; }
+	.cx-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.cx-judge li { margin: 6px 0; }
+	.cx-judge .see { display: block; font-weight: 600; }
+	.cx-judge .means { display: block; color: #1d2a24; }
+	.cx-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed #9cc9a9; }
+</style>
+<script type="application/json" id="cmd-explain-data">{"scope": "ol.steps", "cmds": {"cd 06-app-development/engineering/w8-data-service-mcp": {"goal": "让后面的命令找到 W8 的文件", "does": "从仓库根目录（clone 下来的 carekind 文件夹）进入 W8 课程目录。后面命令里的相对路径（.venv、requirements.lock、fixtures、tests、var）都以这里为起点。", "checks": [["没有任何输出，终端提示符里的目录名变成 w8-data-service-mcp", "已经在 W8 目录。不确定时运行 pwd，最后一段应该是 w8-data-service-mcp"]], "if_not": "提示 no such file or directory：你不在仓库根目录。先 cd 到 clone 下来的 carekind 文件夹再试。"}, ".venv/bin/python -m unittest tests.test_domain_contracts -v": {"goal": "只检查第 04 步写下的调用约定", "does": "运行 tests/test_domain_contracts.py：手工构造各种合法和不合法的请求，检查合法的能通过，不合法的（空 ID、类型不对、不存在的日期、超范围的 top_k 和版本号）会被拒绝并写明字段和原因；七个错误代码能互相区分；内部诊断信息不会出现在对外说明里。不读 fixtures，不连数据库。", "checks": [["每一项后面是 ... ok，最后是 Ran 26 tests 和 OK", "本步 26 项全部通过（14/12/2026 重新运行，结果相同）"]], "if_not": "出现 FAILED：看测试名，对应的是 src/carekind_w8/domain/ 里哪条约定被改了。"}, ".venv/bin/python -m unittest discover -s tests -v": {"goal": "运行全部测试，确认第 04 步没有影响其他步骤", "does": "自动找到 tests/ 下所有测试并逐项运行，-v 会逐项打印测试名字和结果。tests/ 里也包括后面步骤加的测试，所以现在的总数比这一步刚完成时多。普通测试不加载向量模型，几秒内跑完。", "checks": [["每一项后面是 ... ok，少数是 ... skipped 并写明原因", "逐项通过；跳过的 3 项属于第 07 步，只适用于内存 fake，按设计跳过"], ["最后是 Ran 173 tests 和 OK (skipped=3)（14/12/2026，已做到第 07 步）；第 04 步刚完成时是 Ran 41 tests 和 OK", "总数会随课程增加；只要最后是 OK，就说明前面各步都没有被改坏"]], "if_not": "出现 FAILED 或 ERROR：看列出的测试名和原因，测试文件名能对应到是哪一步的哪条规则被改坏了。"}, ".venv/bin/python -m carekind_w8.cli.validate_fixtures --fixtures fixtures": {"goal": "确认第 04 步没有改坏第 03 步的数据", "does": "只读地打开 fixtures/ 下的 JSON 文件：先检查每个文件的结构（字段齐不齐、类型对不对），再检查关联：ID 是否唯一，引用的员工、住户、班次是否存在，是否属于同一机构，转录和任务对不对得上，版本和确认记录是否一致，manifest 里写的条数对不对。不修改任何数据。", "checks": [["开头写着\"只读，不修改任何文件\"，接着列出每个文件的记录数", "读到的是 fixtures/ 里的合成数据（synthetic=True）"], ["中间列出三条转录的状态，例如\"TR-A03：修改后待重新确认\"", "三种转录状态都是合法数据，不是错误"], ["最后是\"结果：通过，0 个错误。\"，退出码 0", "数据结构和关联都对得上"], ["最后一句\"这只说明数据结构和关联一致；权限……等业务逻辑尚未实现\"", "校验通过不等于权限或业务功能可以用"]], "if_not": "有错误时逐条列出\"文件 · 记录 ID · 字段：原因\"，退出码 1，按提示改对应的 JSON。提示找不到目录（退出码 2）：你不在 W8 目录。"}}}</script>
+<script>
+(function () {
+	"use strict";
+	const DATA = JSON.parse(document.getElementById("cmd-explain-data").textContent);
+	function node(tag, cls, children) {
+		const item = document.createElement(tag);
+		if (cls) item.className = cls;
+		for (const child of children || []) item.append(child);
+		return item;
+	}
+	function labelled(cls, label, text) {
+		const strong = node("strong", "", []);
+		strong.textContent = label;
+		return node("p", cls, [strong, document.createTextNode(text)]);
+	}
+	function line(cls, text) { const item = node("span", cls, []); item.textContent = text; return item; }
+	function judge(entry) {
+		const title = node("strong", "", []);
+		title.textContent = "怎样判断（逐条对照输出）";
+		const list = node("ol", "", entry.checks.map(([see, means]) =>
+			node("li", "", [line("see", "应该看到：" + see), line("means", "说明：" + means)])));
+		const ifNot = node("p", "ifnot", []);
+		ifNot.textContent = "如果不一样：" + entry.if_not;
+		return node("div", "cx-judge", [title, list, ifNot]);
+	}
+	for (const scope of document.querySelectorAll(DATA.scope)) {
+		for (const cmdline of scope.querySelectorAll(".cmdline")) {
+			const entry = DATA.cmds[cmdline.querySelector("code").textContent.trim()];
+			if (!entry) { cmdline.dataset.cxMissing = "1"; continue; }
+			const parts = [];
+			if (entry.goal) parts.push(labelled("cx-goal", "目的：", entry.goal));
+			parts.push(labelled("cx-does", "这条命令做什么：", entry.does));
+			if (entry.checks) parts.push(judge(entry));
+			cmdline.after(...parts);
+			const step = cmdline.closest("li");
+			if (step) step.querySelectorAll(":scope > dl, :scope > p.muted").forEach((old) => { old.style.display = "none"; });
+		}
+		for (const box of scope.querySelectorAll(".s6-demo")) {
+			const demo = (DATA.demos || {})[box.querySelector("h3").textContent.trim()];
+			if (demo) {
+				box.querySelector("h3").after(labelled("cx-goal", "这个演示要说明：", demo.goal));
+				box.append(judge(demo));
+			}
+			if (box.querySelector(".cx-judge")) box.querySelectorAll(".s6-ok").forEach((old) => { old.style.display = "none"; });
+		}
+	}
+})();
+</script>
+<!-- cmd-explain:end -->
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+	"dataset_id": "w8-teaching-fixtures",
+	"dataset_version": "1.0.0",
+	"maintainer": "Alex（课程维护人，不是产品数据 owner）",
+	"synthetic": true,
+	"synthetic_note": "全部为虚构的教学数据：机构、员工、家属、住户和转录都不对应真实的人或机构，不含真实健康资料。",
+	"example_now": "2026-12-11T16:00:00+11:00",
+	"files": [
+		{"file": "organisations.json", "purpose": "机构", "record_count": 2},
+		{"file": "principals.json", "purpose": "操作人：角色、所属机构和分配范围", "record_count": 4},
+		{"file": "residents.json", "purpose": "住户", "record_count": 4},
+		{"file": "shifts.json", "purpose": "班次和员工分配", "record_count": 2},
+		{"file": "tasks.json", "purpose": "关联住户、班次和分配员工的照护任务", "record_count": 4},
+		{"file": "transcripts.json", "purpose": "转录文字、版本和针对具体版本的人工确认", "record_count": 3}
+	]
+}

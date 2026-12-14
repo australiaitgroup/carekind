@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 07 步 · 接入 W7 真实政策检索</title>
+<style>
+__STYLE__
+	/* ---- 第 07 步页面专用（其余沿用第 06 步的 s6-* 组件） ---- */
+	.s7-walk { min-width: 720px; }
+	.s7-walk td:first-child { min-width: 220px; }
+	.s7-walk td:nth-child(2), .s7-walk td:nth-child(3) { white-space: nowrap; }
+	.s7-walk tr.keep td { background: var(--pass-bg); }
+	.s7-walk tr.drop td { background: #f4f4f4; color: var(--muted); }
+	.s7-walk tr.top td { background: #fff1df; }
+	.s7-walk .score { font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.s7-vector { background: #14202b; color: #e8eef3; border-radius: 10px; padding: 10px 14px; overflow-wrap: anywhere; }
+	.s7-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+	.s7-gone { color: var(--fail-ink); }
+	pre.s7-corpus { background: #fbfbf8; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.7; }
+	pre.s7-corpus mark { background: #ffd89e; border-radius: 3px; padding: 1px 0; }
+	.s7-label { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.85rem; border: 1px solid var(--line); margin-right: 6px; }
+	.s7-label.real { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s7-label.double { background: #eef1ff; border-color: #9aa7e0; color: #303f8f; }
+	.s7-label.history { background: #f4ecdf; border-color: #c9a76b; color: #6b4a12; }
+	.s7-label.unverified { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+	.s7-label.fault { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	#cmp-table { min-width: 640px; }
+	#test-table7 { min-width: 640px; }
+	#test-table7 td:first-child { min-width: 250px; }
+	#test-table7 th:nth-child(3), #test-table7 td:nth-child(3) { white-space: nowrap; }
+	#test-table7 td:nth-child(4) { min-width: 118px; }
+	#test-table7 .status { white-space: nowrap; }
+	#conv-table { min-width: 720px; }
+	#file-table { min-width: 760px; }
+	#demo-parts-table td:first-child { min-width: 220px; }
+	.s7-goal { margin: 4px 0 8px; }
+	.s7-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.s7-judge li { margin: 6px 0; }
+	.s7-judge .see { display: block; font-weight: 600; }
+	.s7-judge .means { display: block; color: var(--ink, #1d2a24); }
+	.s7-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed var(--pass-line); }
+	.s7-does { margin: 2px 0 10px; padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	#file-table td:first-child { min-width: 250px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<p class="muted">careKind · W8 Data Service + MCP 课程练习 · 第 07 步</p>
+	<h1>接入 W7 真实政策检索</h1>
+	<p class="lead">第 05 步的政策检索接口只接过一个"假后台"：它把事先抄好的 3 个片段原样交回。这一步新增一个<strong>连接模块</strong>，让 W8 真的去调用 W7 的检索程序：按角色和日期筛选、把问题变成向量、按相似度排序，都用 W7 自己的代码；连接模块负责调用、管理索引和模型、把结果换成 W8 约定的格式。</p>
+	<p class="disclaimer"><strong>只返回证据片段，不生成回答，不调用生成式模型。</strong>演示里的角色（family / staff）是命令参数，是教学输入，<strong>不代表认证或权限策略已经实现</strong>（第 08 步）。页面里的结果是实际运行输出的<strong>静态快照</strong>：浏览器不能执行 Python，也不会加载模型。</p>
+	<p class="muted">本页用标签区分结果的来历：<span class="s7-label real">实际检索结果</span>真实模型 + 真实索引；<span class="s7-label double">测试替身</span>只证明调用和转换；<span class="s7-label history">历史记录</span>以前某次运行抄下来的结果；<span class="s7-label unverified">未验证</span>原文没有声明生效日期。</p>
+	<div class="snapshot"><strong>检查快照（__TIME__，课程维护人的电脑）：</strong><span id="snap-text"></span></div>
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识 7 个词</a></li>
+			<li><a href="#where"><span class="num">2</span>在全景图里的位置</a></li>
+			<li><a href="#same"><span class="num">3</span>准备好的结果 vs 真实检索</a></li>
+			<li><a href="#walk"><span class="num">4</span>一次检索经过什么</a></li>
+			<li><a href="#convert"><span class="num">5</span>为什么要连接模块</a></li>
+			<li><a href="#source"><span class="num">6</span>片段对应原文哪里</a></li>
+			<li><a href="#mis"><span class="num">7</span>三个容易误解的地方</a></li>
+			<li><a href="#tests"><span class="num">8</span>测试和真实对照</a></li>
+			<li><a href="#demo"><span class="num">9</span>课堂演示</a></li>
+			<li><a href="#boundary"><span class="num">10</span>做了什么、没做什么</a></li>
+			<li><a href="#files"><span class="num">11</span>本步文件</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 11 节 →</a></p>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-h">
+	<h2 id="words-h">1. 先认识 7 个词</h2>
+	<p class="section-intro">每个词给一个生活里的比方，再给一个本课的例子。</p>
+	<div class="grid3" id="word-list"></div>
+</section>
+
+<section id="where" aria-labelledby="where-h">
+	<h2 id="where-h">2. 本步在 W8 全景图中的位置</h2>
+	<p class="plain"><strong>这一节回答：</strong>第 07 步接的是"搜政策"这条线最右边的一段：W8 的政策检索接口 → W7 的检索程序。左边负责"这个人是什么角色"的权限策略和业务 service 还没有。</p>
+	<div class="s6-chain" aria-label="W8 链条">
+		<div class="box later"><strong>终端 / MCP</strong>第 13–15 步 · 还没有</div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box later"><strong>权限策略 · 业务 service</strong>第 08–10 步 · 还没有（本步由命令参数指定角色）</div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box"><strong>政策检索接口</strong>第 05 步 · <code>PolicySearchPort</code></div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box here"><strong>W7 连接模块</strong>本步 · <code>adapters/w7_policy.py</code></div><span class="arrow" aria-hidden="true">→</span>
+		<div class="box"><strong>W7 检索程序</strong>W7 · <code>rag/retrieve.py</code>（只读复用）</div>
+	</div>
+	<p class="muted">在 <a href="W8_map.html">W8 全景图</a> 里，本步是右侧"谁实际读写？"那一列中间的"07 接入 W7 政策检索"格子。全景图的进度图例画在图片里，仍写着"05 当前进度"，以本页为准。</p>
+</section>
+
+<section id="same" aria-labelledby="same-h">
+	<h2 id="same-h">3. 第 05 步"准备好的结果"和本步"真实检索"</h2>
+	<p class="plain"><strong>这一节回答：</strong>同样问"家属探访需要提前多久预约？"，交给第 05 步的 fake 和交给本步的连接模块，差在哪？<strong>接口和返回的格式完全一样</strong>，差别是片段从哪来、怎么找到。点按钮切换。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择实现">
+		<button type="button" class="impl-btn" data-impl="fake" aria-pressed="false">准备好的结果（第 05 步 fake）</button>
+		<button type="button" class="impl-btn" data-impl="real" aria-pressed="true">真实检索（本步）</button>
+	</div>
+	<div class="s6-cols">
+		<div class="s6-card"><h3 id="impl-title"></h3><ol class="s6-flow" id="impl-flow"></ol></div>
+		<div class="s6-card"><h3 id="impl-out-title"></h3><pre class="s6-out" id="impl-out"></pre><p class="muted" id="impl-out-note"></p></div>
+	</div>
+</section>
+
+<section id="walk" aria-labelledby="walk-h">
+	<h2 id="walk-h">4. 一次检索怎样经过筛选、向量化、排序，变成返回片段</h2>
+	<p class="plain"><strong>这一节回答：</strong>索引里一共 5 块政策片段。一个问题进来以后，每一块会遇到什么？先选角色，再按"下一步"。表格里的判定、分数都来自 W7 <code>retrieve()</code> 的实际输出（as_of 2026-12-14，top_k 3）。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择角色">
+		<button type="button" class="role-btn" data-role="family" aria-pressed="true">family（家属）</button>
+		<button type="button" class="role-btn" data-role="staff" aria-pressed="false">staff（员工）</button>
+	</div>
+	<div class="s6-stepper"><button type="button" id="walk-prev">← 上一步</button><button type="button" id="walk-next">下一步 →</button><span class="pos" id="walk-pos"></span></div>
+	<div class="s6-card"><p class="s6-steptitle" id="walk-title"></p><p id="walk-text"></p><p class="s7-vector" id="walk-vector" hidden></p>
+		<div class="table-wrap"><table class="s7-walk"><thead><tr><th scope="col">块（chunk_id）</th><th scope="col">可读角色</th><th scope="col">status</th><th scope="col">effective_date</th><th scope="col" id="walk-col"></th></tr></thead><tbody id="walk-rows"></tbody></table></div>
+	</div>
+	<details class="block"><summary>看 W7 筛选这一段代码（<code>rag/retrieve.py</code>，W7 原文，本步没有改）</summary><pre class="s6-code" id="code-filter"></pre></details>
+</section>
+
+<section id="convert" aria-labelledby="convert-h">
+	<h2 id="convert-h">5. 为什么需要连接模块：W7 原始结果 → W8 约定的格式</h2>
+	<p class="plain"><strong>这一节回答：</strong>W7 的结果是给课程排查用的，里面有每一块为什么被排除、筛掉了几块、耗时等内部诊断。W8 对外的格式是第 04 步约定好的。连接模块把字段换过来，<strong>去掉内部诊断</strong>，并且<strong>只保留返回片段的"未验证"说明</strong>。选角色看两边的实际内容。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择角色">
+		<button type="button" class="conv-btn" data-role="family" aria-pressed="false">family</button>
+		<button type="button" class="conv-btn" data-role="staff" aria-pressed="true">staff（看 unverified 4 条 → 3 条）</button>
+	</div>
+	<div class="s7-two">
+		<div class="s6-card"><h3>W7 <code>retrieve()</code> 原始结果（节选）</h3><ul class="s6-flow" id="conv-w7-notes"></ul><pre class="s6-out" id="conv-w7"></pre></div>
+		<div class="s6-card"><h3>W8 <code>PolicySearchResult</code>（对外）</h3><ul class="s6-flow" id="conv-w8-notes"></ul><pre class="s6-out" id="conv-w8"></pre></div>
+	</div>
+	<h3>字段怎么对应</h3>
+	<div class="table-wrap"><table id="conv-table"><thead><tr><th scope="col">W7 字段</th><th scope="col">W8 字段</th><th scope="col">怎么处理</th></tr></thead><tbody id="conv-rows"></tbody></table></div>
+	<details class="block"><summary>看转换这段代码（<code>adapters/w7_policy_mapping.py</code>）</summary><pre class="s6-code" id="code-convert"></pre></details>
+	<details class="block"><summary>看连接模块怎样调用 W7（<code>adapters/w7_policy.py</code>）</summary><pre class="s6-code" id="code-search"></pre></details>
+	<details class="block"><summary>W7 在哪、怎样导入、模型什么时候加载</summary><ul class="s6-flow" id="life-list"></ul><pre class="s6-code" id="code-loader"></pre></details>
+</section>
+
+<section id="source" aria-labelledby="source-h">
+	<h2 id="source-h">6. 片段怎样对应政策原文：老师该打开哪里核对</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个片段都带"原文路径 + 字符范围"。选一个片段，下面显示 W7 原文，橙色是这个片段对应的那一段。你可以在自己电脑上打开同一个文件核对。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择片段" id="source-buttons"></div>
+	<div class="s6-card"><ul class="s6-flow" id="source-facts"></ul><pre class="s7-corpus" id="source-text"></pre></div>
+	<p class="muted" id="source-note"></p>
+</section>
+
+<section id="mis" aria-labelledby="mis-h">
+	<h2 id="mis-h">7. 三个容易误解的地方：日期未验证、相关性分数、空结果</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="s7-label unverified">未验证</span>生效日期</h3><ul class="s6-flow" id="mis-date"></ul></div>
+		<div class="s6-card"><h3>相关性分数不是正确率</h3><ul class="s6-flow" id="mis-score"></ul></div>
+		<div class="s6-card"><h3>空结果 ≠ 故障</h3><ul class="s6-flow" id="mis-empty"></ul></div>
+	</div>
+	<details class="block"><summary>看"员工在哪里查看排班？"两个角色的实际输出</summary><pre class="s6-out" id="mis-roster"></pre></details>
+	<details class="block"><summary>看两种故障的实际输出（坏索引、模型缺失）</summary><pre class="s6-out" id="mis-fault"></pre></details>
+</section>
+
+<section id="tests" aria-labelledby="tests-h">
+	<h2 id="tests-h">8. 测试和真实检索对照</h2>
+	<p class="plain"><strong>这一节回答：</strong>怎么知道连接模块是对的？分两部分看：普通单测<strong>不加载真实模型</strong>（问题向量化换成<span class="s7-label double">测试替身</span>），证明调用、转换、空结果和故障处理；<strong>真实检索对照</strong>单独运行，用真实模型比较 W7 原始入口和 W8 连接模块。</p>
+	<h3>真实检索对照 <span class="s7-label real">实际检索结果</span></h3>
+	<div class="table-wrap"><table id="cmp-table"><thead><tr><th scope="col">项</th><th scope="col">结果</th></tr></thead><tbody id="cmp-rows"></tbody></table></div>
+	<h3>普通单测 <span class="s7-label double">测试替身</span></h3>
+	<div class="table-wrap"><table id="test-table7"><thead><tr><th scope="col">测试类</th><th scope="col">检查什么</th><th scope="col">数量</th><th scope="col">结果</th></tr></thead><tbody id="test-rows"></tbody></table></div>
+	<p id="skip-text"></p>
+	<p><strong>测试真的在检查吗？</strong><span id="mutation-text"></span></p>
+</section>
+
+<section id="demo" aria-labelledby="demo-h">
+	<h2 id="demo-h">9. 课堂演示：运行命令、看哪里、怎样判断</h2>
+	<p class="plain"><strong>这一节回答：</strong>老师在自己电脑上怎么演示？每个命令后面是课程维护人实际运行的输出（本机路径换成了 <code>&lt;W8&gt;</code>）。<strong>按钮只复制命令，不会执行。</strong></p>
+	<p class="muted">前提：已经按第 02 步建好 W8 的 <code>.venv</code>，doctor 的"向量模型本地缓存"一项通过。演示会加载本机缓存的向量模型（离线，不下载）。命令与 <a href="../README.md">W8 README</a>「运行第 07 步」一致。</p>
+	<h3>先认识命令的各个部分</h3>
+	<p class="muted">下面每条演示命令都由这些部分拼起来。看不懂某条命令时，回到这张表对照。</p>
+	<div class="table-wrap"><table id="demo-parts-table"><thead><tr><th scope="col">命令里的部分</th><th scope="col">意思</th></tr></thead><tbody id="demo-parts"></tbody></table></div>
+	<div id="demo-list"></div>
+</section>
+
+<section id="boundary" aria-labelledby="boundary-h">
+	<h2 id="boundary-h">10. 已实现、未验证和仍有的限制</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="status s-pass">已实现</span></h3><ul class="s6-flow" id="done-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">未验证</span></h3><ul class="s6-flow" id="unverified-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">限制</span></h3><ul class="s6-flow" id="limit-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-later">后续实现</span></h3><ul class="s6-flow" id="later-list"></ul></div>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-h">
+	<h2 id="files-h">11. 本步生成了什么文件</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个新文件做什么、和谁配合？先看表格，再用文件图按线索看它们怎么配合。路径都相对 W8 目录。</p>
+	<div class="table-wrap"><table id="file-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th><th scope="col">与谁配合</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+	<div class="fm" id="filemap"></div>
+	<div class="next"><strong>下一步（第 08 步）：</strong>权限策略：由可信身份算出 <code>policy_role</code> 和数据范围，再调用本步的政策检索。本步没有提前实现。<a href="8%20permission-matrix.html">打开第 08 步页面 →</a></div>
+</section>
+
+<footer>
+	<p>来源：<a href="w7-policy-bridge.md">w7-policy-bridge.md</a> 和 <code>src/carekind_w8/adapters/w7_*.py</code>、<code>src/carekind_w8/cli/policy_demo.py</code>、<code>tests/adapters/test_w7_*.py</code>。页面里的输出、测试数量和代码片段由 <code>docs/page-build/build7.py</code> 从实际运行结果和源码生成后嵌入，不会自动同步；代码或索引改了要重新运行 <code>capture7.sh</code> 和 <code>build7.py</code>。</p>
+	<p id="browser-note"></p>
+	<p>其他步骤：<a href="1%20data-inventory.html">第 01 步 盘点</a> · <a href="2%20scope-and-decisions.html">第 02 步 边界</a> · <a href="3%20fixtures-guide.html">第 03 步 合成数据</a> · <a href="4%20contracts.html">第 04 步 调用约定</a> · <a href="5%20repository-contracts.html">第 05 步 数据访问接口</a> · <a href="6%20storage-adapters.html">第 06 步 JSON 和 SQLite</a> · <a href="8%20permission-matrix.html">下一步：第 08 步 权限和审计规则 →</a> · <a href="W8_map.html">W8 全景图</a> · <a href="../README.md">W8 README</a></p>
+</footer>
+</main>
+<script type="application/json" id="page-data">
+__DATA__
+</script>
+<script type="application/json" id="filemap-spec">
+__SPEC__
+</script>
+<script>
+__PAGE_JS__
+</script>
+<script>
+__FILEMAP_JS__</script>
+</body>
+</html>

@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 03 步：合成数据和关联校验</title>
+<style>
+	:root {
+		--ink: #1f2933;
+		--muted: #52606d;
+		--line: #d9e2ec;
+		--bg: #f7f9fb;
+		--card: #ffffff;
+		--accent: #2759a8;
+		--pass-bg: #e3f4ea; --pass-ink: #1d6b3c; --pass-line: #8fcfa8;
+		--warn-bg: #fff4dc; --warn-ink: #85560b; --warn-line: #f0c46b;
+		--fail-bg: #fde8e8; --fail-ink: #9b1c1c; --fail-line: #f0a3a3;
+		--later-bg: #e8effa; --later-ink: #24508f; --later-line: #9fb9e3;
+		--pending-bg: #f1f1f3; --pending-ink: #4a4a55; --pending-line: #b8b8c2;
+		--tbd-bg: #f3eafb; --tbd-ink: #6a3291; --tbd-line: #c9a6e6;
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; font-size: 17px; }
+	body {
+		margin: 0;
+		font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+		font-size: 1rem; line-height: 1.7; color: var(--ink); background: var(--bg); overflow-x: hidden;
+	}
+	main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+	h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 12px; }
+	h2 { font-size: 1.5rem; margin: 56px 0 8px; padding-top: 8px; border-top: 3px solid var(--line); }
+	h3 { font-size: 1.15rem; margin: 0 0 6px; }
+	h4 { font-size: 1rem; margin: 14px 0 4px; color: var(--muted); }
+	p { margin: 0 0 12px; }
+	a { color: var(--accent); }
+	code, .id {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 0.95em; background: #eef2f6; padding: 1px 5px; border-radius: 4px;
+		overflow-wrap: anywhere; word-break: break-word;
+	}
+	.lead { font-size: 1.12rem; }
+	.section-intro { color: var(--muted); margin-bottom: 18px; }
+	.term-note { color: var(--muted); font-size: 0.95em; }
+	.muted { color: var(--muted); }
+
+	.snapshot { background: #fffdf5; border: 1px solid #ecdfb4; border-left: 6px solid #d9a826; border-radius: 8px; padding: 14px 18px; margin: 20px 0; }
+	.snapshot strong { color: #6b4f00; }
+	.guide { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 16px 0 0; }
+	.guide li { flex: 1 1 160px; }
+	.guide a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; text-decoration: none; color: var(--ink); }
+	.guide a:hover, .guide a:focus-visible { border-color: var(--accent); }
+	.guide .num { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-right: 6px; }
+	.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.95rem; }
+
+	.status { display: inline-flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 999px; padding: 1px 12px; font-size: 0.95rem; font-weight: 600; white-space: normal; }
+	.status::before { font-weight: 700; }
+	.s-pass { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+	.s-pass::before { content: "✓"; }
+	.s-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+	.s-warn::before { content: "!"; }
+	.s-fail { background: var(--fail-bg); color: var(--fail-ink); border-color: var(--fail-line); }
+	.s-fail::before { content: "✕"; }
+	.s-later { background: var(--later-bg); color: var(--later-ink); border-color: var(--later-line); }
+	.s-later::before { content: "○"; }
+	.s-pending { background: var(--pending-bg); color: var(--pending-ink); border-color: var(--pending-line); }
+	.s-pending::before { content: "⏸"; }
+
+	button { font: inherit; font-size: 0.95rem; cursor: pointer; border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 8px; padding: 6px 14px; }
+	button:hover { background: #eef3fb; }
+	button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+	button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+	.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+	.copy { font-size: 0.9rem; padding: 0 10px; margin-left: 6px; border-radius: 6px; vertical-align: 1px; }
+	.copy.done { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+
+	.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+	.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+	.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 0; }
+	.panel.org-a { border-top: 6px solid #6f9fd8; }
+	.panel.org-b { border-top: 6px solid #d8a26f; }
+	.rows { list-style: none; padding: 0; margin: 4px 0 0; }
+	.rows li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+	.rows li:last-child { border-bottom: none; }
+	.rows .sub { display: block; color: var(--muted); font-size: 0.95rem; }
+	.empty { color: var(--muted); font-style: italic; }
+	.note { background: #f6f8fb; border-left: 4px solid var(--line); padding: 8px 12px; margin: 10px 0 0; font-size: 0.95rem; }
+	.disclaimer { background: #fffaf0; border: 1px solid var(--warn-line); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+
+	/* 员工视角 */
+	.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+	.scope-col { border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.scope-col.in { background: var(--pass-bg); border: 1px solid var(--pass-line); }
+	.scope-col.same { background: var(--warn-bg); border: 1px dashed var(--warn-line); }
+	.scope-col.other { background: var(--pending-bg); border: 1px dashed var(--pending-line); }
+	.scope-col h3 { font-size: 1.05rem; }
+
+	/* 数据链 */
+	.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 4px 0 14px; }
+	.node { flex: 1 1 170px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+	.node .kind { font-size: 0.95rem; color: var(--muted); font-weight: 700; }
+	.node .text { display: block; font-size: 0.95rem; }
+	.arrow { align-self: center; padding: 0 6px; color: var(--accent); font-weight: 700; font-size: 1.2rem; }
+	.quote { font-size: 1.08rem; background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+
+	/* 三种状态 */
+	.state-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; }
+	.state-card .badge-row { margin: 2px 0 10px; }
+	.ver { border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; background: #fff; }
+	.ver.current { border-width: 3px; }
+	.ver .head { font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+	.ver .vtext { margin: 4px 0; }
+	.ver .meta { color: var(--muted); font-size: 0.95rem; }
+	.stamp { margin-top: 6px; border-radius: 8px; padding: 4px 10px; font-size: 0.95rem; }
+	.stamp.ok { background: var(--pass-bg); border: 1px solid var(--pass-line); color: var(--pass-ink); }
+	.stamp.none { background: var(--warn-bg); border: 1px dashed var(--warn-line); color: var(--warn-ink); }
+	.down { text-align: center; color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; }
+	.callout { margin-top: auto; padding-top: 10px; font-size: 0.95rem; }
+
+	/* 校验结果 */
+	.counters { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; list-style: none; padding: 0; }
+	.counters li { flex: 1 1 150px; border-radius: 12px; padding: 10px 14px; border: 1px solid; }
+	.counters .n { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+	.counters .pass { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.counters .zero { background: #fff; border-color: var(--line); color: var(--muted); }
+	.counters .fail { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.check-list { list-style: none; padding: 0; margin: 6px 0 0; }
+	.check-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.check-list li:last-child { border-bottom: none; }
+	.check-list .detail { color: var(--muted); font-size: 0.95rem; flex-basis: 100%; }
+	table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 0.95rem; }
+	th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+	th { background: #eef2f6; }
+	tr:last-child td { border-bottom: none; }
+	.table-wrap { overflow-x: auto; }
+	pre.raw { background: #1f2933; color: #f0f4f8; border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.5; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+	details.block { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; margin-top: 14px; }
+	details.block > summary, details.more > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+	details.more { margin-top: 8px; }
+	dl.fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 0.95rem; }
+	dl.fields dt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+	dl.fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+	.files { list-style: none; padding: 0; margin: 6px 0 0; }
+	.files li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.files li:last-child { border-bottom: none; }
+	.files .why { display: block; color: var(--muted); font-size: 0.95rem; }
+	.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+	.steps > li { counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 14px 60px; margin-bottom: 12px; }
+	.steps > li::before { content: counter(step); position: absolute; left: 16px; top: 14px; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+	.cmdline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+	.next { margin-top: 22px; background: repeating-linear-gradient(135deg, #fff, #fff 14px, #faf7fd 14px, #faf7fd 28px); border: 2px dashed var(--tbd-line); border-radius: 12px; padding: 14px 18px; }
+
+	footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 0.95rem; }
+
+	@media (max-width: 640px) {
+		main { padding: 20px 14px 48px; }
+		h1 { font-size: 1.6rem; }
+		.arrow { flex-basis: 100%; text-align: center; transform: rotate(90deg); padding: 0; }
+		.steps > li { padding-left: 18px; padding-top: 52px; }
+		dl.fields { grid-template-columns: 1fr; }
+	}
+	@media print {
+		body { background: #fff; font-size: 11.5pt; }
+		main { max-width: none; padding: 0; }
+		.toolbar, .copy, .guide { display: none !important; }
+		.panel, .state-card, .steps > li, .scope-col, .node { break-inside: avoid; }
+		details > summary { list-style: none; color: var(--ink); }
+		details > summary::-webkit-details-marker { display: none; }
+		h2 { break-after: avoid; }
+		a { color: var(--ink); text-decoration: none; }
+		.status, .counters li, .stamp, .scope-col, button[aria-pressed="true"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+	/* 阅读辅助：先认识的词、每节"这一节回答" */
+	.ex-answer { background: #f2f7ff; border: 1px solid #c9daf5; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+	.ex-answer > strong:first-child { color: #24508f; }
+	.ex-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.ex-word { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+	.ex-word h3 { margin: 0; }
+	.ex-word p { margin: 0; }
+	.ex-word .ex-en { color: var(--muted); font-size: 0.95rem; font-weight: 400; }
+	.ex-word .ex-like { background: #fffaf0; border-left: 4px solid #e0b252; padding: 4px 10px; border-radius: 4px; }
+	.ex-word .ex-here { color: var(--muted); font-size: 0.95rem; }
+	@media print { .ex-word { break-inside: avoid; } }
+	/* filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.css） */
+	.fm { margin: 14px 0 6px; }
+	.fm-where { font-size: 15px; color: #4a5d68; margin: 0 0 12px; }
+	.fm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+	.fm-bar-t { font-size: 15px; color: #4a5d68; margin-right: 2px; }
+	.fm-bar button { font: inherit; font-size: 15px; line-height: 1.4; border: 1px solid #c9d6d4; background: #edf3f4; color: #142f40; border-radius: 9px; padding: 6px 14px; cursor: pointer; }
+	.fm-bar button[aria-pressed="true"] { background: #006d62; border-color: #006d62; color: #fff; }
+	.fm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: #4a5d68; margin: 0 0 10px; padding: 0; list-style: none; }
+	.fm-legend i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; border: 2px solid; vertical-align: -3px; margin-right: 6px; }
+	.fm-board { display: grid; align-items: stretch; background: #f6f6f0; border: 1px solid #dfe5e2; border-radius: 14px; padding: 14px; }
+	.fm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.fm-group { display: flex; flex-direction: column; gap: 8px; }
+	.fm-q { font-size: 15px; font-weight: 600; color: #36546a; margin: 2px 2px 0; }
+	.fm-arrow { display: flex; align-items: center; justify-content: center; color: #b8541a; font-size: 24px; font-weight: 700; }
+	.fm-node { position: relative; display: block; width: 100%; text-align: left; font: inherit; color: #142f40; background: #fff; border: 2px solid #dfe5e2; border-radius: 10px; padding: 8px 10px 7px; cursor: pointer; transition: opacity .15s; }
+	.fm-name { display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; padding-right: 44px; }
+	.fm-sub { display: block; font-size: 14px; color: #4a5d68; margin-top: 2px; line-height: 1.45; }
+	.fm-kind { display: inline-block; font-size: 14px; margin-top: 4px; padding: 0 7px; border-radius: 6px; }
+	.fm-ord { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #cc5817; color: #fff; font-size: 14px; line-height: 24px; text-align: center; font-weight: 700; }
+	.fm-ord[hidden] { display: none; }
+	/* 底色用变量，并用 .fm-board 提高优先级：页面原有的 button、button:hover、button[aria-pressed] 规则不能盖掉它 */
+	.k-new { --fm-bg: #fff8ee; --fm-line: #e9a874; } .k-new .fm-kind { background: #fde3c8; color: #8a3a0c; }
+	.k-mod { --fm-bg: #f1faf6; --fm-line: #93cdbd; } .k-mod .fm-kind { background: #d4efe6; color: #0b5a4c; }
+	.k-old { --fm-bg: #f0f2f1; --fm-line: #d0d7d4; } .k-old .fm-kind { background: #e1e6e4; color: #3f525c; }
+	.k-local { --fm-bg: #fbfcfc; --fm-line: #a9b6bd; } .k-local .fm-kind { background: #e7ecef; color: #3f525c; }
+	.k-later { --fm-bg: #f4f8fd; --fm-line: #8fb0d6; } .k-later .fm-kind { background: #dde8f6; color: #24476e; }
+	.fm-board .fm-node, .fm-board .fm-node:hover, .fm-board .fm-node[aria-pressed="true"] { background: var(--fm-bg); border-color: var(--fm-line); color: #142f40; }
+	.fm-board .k-local, .fm-board .k-later { border-style: dashed; }
+	.fm-legend .k-new { border-color: #e9a874; background: #fff8ee; } .fm-legend .k-mod { border-color: #93cdbd; background: #f1faf6; }
+	.fm-legend .k-old { border-color: #b9c3bf; background: #f0f2f1; } .fm-legend .k-local { border-color: #a9b6bd; border-style: dashed; background: #fff; }
+	.fm-legend .k-later { border-color: #8fb0d6; border-style: dashed; background: #f4f8fd; }
+	.fm-node:hover, .fm-node:focus-visible { outline: 3px solid #f0a05a; outline-offset: 1px; }
+	.fm-board .fm-node[aria-pressed="true"] { outline: 3px solid #cc5817; outline-offset: 1px; box-shadow: 0 4px 14px #cc581733; }
+	.fm-node.fm-dim { opacity: .32; }
+	.fm-info { margin-top: 12px; border: 1px solid #e8c9a8; background: #fffaf3; border-radius: 12px; padding: 12px 16px; min-height: 5.5em; }
+	.fm-info h4 { margin: 0 0 6px; font-size: 16px; color: #a74612; overflow-wrap: anywhere; }
+	.fm-info p { margin: 0; }
+	.fm-info dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+	.fm-info dt { color: #4a5d68; font-weight: 600; }
+	.fm-info dd { margin: 0; overflow-wrap: anywhere; }
+	.fm-info code { font-size: 14.5px; }
+	.fm-hint { color: #4a5d68; font-size: 15px; margin-top: 6px !important; }
+	@media (max-width: 760px) {
+		.fm-board { grid-template-columns: minmax(0, 1fr) !important; padding: 10px; }
+		.fm-arrow { transform: rotate(90deg); height: 30px; }
+		.fm-info dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+		.fm-info dd { margin-bottom: 6px; }
+	}
+	@media print { .fm-bar { display: none; } .fm-node.fm-dim { opacity: 1; } }
+	.fm-jump { margin: 14px 0 0; }
+	.fm-jump a { display: block; border: 2px solid #e9a874; background: #fff8ee; color: #142f40; border-radius: 12px; padding: 10px 14px; font-size: 16px; text-decoration: none; }
+	.fm-jump a:hover { background: #fff1df; }
+	.fm-jump-t { display: inline-block; background: #cc5817; color: #fff; border-radius: 8px; padding: 1px 10px; margin-right: 10px; font-weight: 700; }
+	/* filemap:end */
+</style>
+</head>
+<body>
+<main>
+
+<header>
+	<p class="term-note">careKind · W8 课程练习 · 第 03 步 · 阅读版</p>
+	<h1>W8 第 03 步：合成数据和关联校验</h1>
+	<p class="lead">
+		这一步建了<strong>一小套完全虚构的数据</strong>：两个机构的员工、家属、住户、班次、照护任务和转录，
+		还写了一个<strong>只读的校验命令</strong>，检查这些数据的 ID 和关联是否一致。
+		<strong>还没有实现任何业务功能</strong>：没有权限判断、没有 service、没有 MCP 工具、没有 Draft、没有数据库。
+	</p>
+	<div class="snapshot" role="note">
+		<strong>本页内嵌的是数据和校验结果的快照，打开网页不会读取或检查你电脑上的文件。</strong>
+		数据集 <code id="ds-version"></code>，校验时间 <span id="checked-at"></span>，在课程维护人的电脑上运行（macOS Apple Silicon）。
+		页面里的机构、员工、住户、任务和转录文字都直接来自 <code>fixtures/*.json</code> 的副本，没有另写例子。
+		网页靠人工同步；与 JSON 或 <a href="fixtures-guide.md">fixtures-guide.md</a> 不一致时，以它们为准。
+		上一步：<a href="2%20scope-and-decisions.html">第 02 步 · 课堂范围和环境</a>。
+	</div>
+
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识 6 个词</a></li>
+			<li><a href="#orgs"><span class="num">2</span>两个机构有什么</a></li>
+			<li><a href="#staff"><span class="num">3</span>点一名员工看分配</a></li>
+			<li><a href="#chain"><span class="num">4</span>一条完整数据链</a></li>
+			<li><a href="#states"><span class="num">5</span>三种转录状态</a></li>
+			<li><a href="#validation"><span class="num">6</span>校验结果快照</a></li>
+			<li><a href="#files"><span class="num">7</span>文件和运行命令</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 7 节 →</a></p>
+		<p style="margin-top:14px">状态标签同时用文字和符号表示：</p>
+		<ul class="legend">
+			<li><span class="status s-pass">通过 / 已确认</span></li>
+			<li><span class="status s-warn">未确认 / 待重新确认</span></li>
+			<li><span class="status s-fail">失败</span></li>
+			<li><span class="status s-pending">未验证</span></li>
+			<li><span class="status s-later">业务逻辑尚未实现</span></li>
+		</ul>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-title">
+	<h2 id="words-title">1. 先认识 6 个词</h2>
+	<p class="section-intro">这一步讲的是“编一套练习用的数据，并检查它前后对得上”。下面的例子都来自本页内嵌的数据。</p>
+	<div class="ex-words">
+		<div class="ex-word">
+			<h3>合成数据 <span class="ex-en">fixtures</span></h3>
+			<p>专门为课程编出来的虚构数据。名字都带“示例”，不对应任何真实的机构、员工或住户。</p>
+			<p class="ex-like">比方：驾校的练习场：路是真的路，但不是上路开车。</p>
+			<p class="ex-here">本课：<code>fixtures/</code> 里 6 个数据文件，外加一份文件清单 <code>manifest.json</code>。</p>
+		</div>
+		<div class="ex-word">
+			<h3>JSON <span class="ex-en">数据文件格式</span></h3>
+			<p>一种用 <code>{ }</code> 和 <code>[ ]</code> 写数据的文本格式，人和程序都能直接读。</p>
+			<p class="ex-like">比方：一张张填好的表格，每格都有栏目名。</p>
+			<p class="ex-here">本课：<code>residents.json</code> 里每位住户一条，例如 <code>RES-A01</code>，房间 A-101。</p>
+		</div>
+		<div class="ex-word">
+			<h3>ID 和关联 <span class="ex-en">引用</span></h3>
+			<p>每条记录都有一个不重复的编号（ID）。另一条记录写上这个编号，就表示“连到它”。</p>
+			<p class="ex-like">比方：快递单号：写上单号，就能找到那件包裹。</p>
+			<p class="ex-here">本课：任务 <code>TASK-A01</code> 写着 <code>resident_id: RES-A01</code>，意思是这项任务是给住户 RES-A01 做的。</p>
+		</div>
+		<div class="ex-word">
+			<h3>分配 <span class="ex-en">assignment</span></h3>
+			<p>班次里写明“哪位员工负责哪几位住户”。同一个机构不等于分配给了你。</p>
+			<p class="ex-like">比方：值班表：今天谁负责哪几个房间。</p>
+			<p class="ex-here">本课：早班 <code>SHIFT-A-AM</code>：STAFF-A1 负责 RES-A01、RES-A02；STAFF-A2 负责 RES-A03。</p>
+		</div>
+		<div class="ex-word">
+			<h3>版本和确认 <span class="ex-en">version / confirmation</span></h3>
+			<p>转录每修改一次就多一个版本；确认是有人对<strong>某一个版本</strong>说“这段文字没错”。改过之后要重新确认。</p>
+			<p class="ex-like">比方：合同改了条款，就得重新签字；旧签名不算数。</p>
+			<p class="ex-here">本课：<code>TR-A03</code> 的 v1 确认过，改成 v2 之后还没有人确认。</p>
+		</div>
+		<div class="ex-word">
+			<h3>校验和负例 <span class="ex-en">validation / negative test</span></h3>
+			<p>校验 = 程序自动检查数据有没有对不上的地方；负例 = 故意改坏一份副本，看校验能不能发现。</p>
+			<p class="ex-like">比方：给阅卷老师塞几份故意写错的卷子，看老师能不能挑出来。</p>
+			<p class="ex-here">本课：8 项检查全部通过；故意改坏的 7 份副本全部被发现。</p>
+		</div>
+	</div>
+</section>
+
+<section id="orgs" aria-labelledby="orgs-title">
+	<h2 id="orgs-title">2. 两个机构分别有什么</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>这套虚构数据里有哪些人和东西？两个机构，每个机构都有员工、住户、班次和任务；家属只在机构 A。每一行开头的编号就是这条记录的 ID。</p>
+	<p class="section-intro">名称都写"示例"，全部虚构。每个机构都有员工、住户、班次和任务；家属只在机构 A。</p>
+	<div class="grid2" id="org-panels"></div>
+</section>
+
+<section id="staff" aria-labelledby="staff-title">
+	<h2 id="staff-title">3. 点击一名员工，看这名员工实际分配到什么</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>“分配”到底是什么意思？点一名员工，页面会分成三栏：分配给这名员工的、同机构但没分配给这名员工的、别的机构的。</p>
+	<div class="disclaimer" role="note">
+		<strong>这只是教学展示。</strong>下面的分组是浏览器按 JSON 里的班次分配算出来的，帮助理解数据关系；
+		<strong>没有实现服务端权限</strong>，也不代表以后的权限检查已经通过。
+	</div>
+	<div class="pick" role="group" aria-label="选择操作人" id="staff-picker"></div>
+	<p id="staff-summary" aria-live="polite"></p>
+	<div class="grid3" id="staff-scope"></div>
+	<p class="note"><strong>在同一机构 ≠ 已分配给这名员工。</strong>只有班次里明确分配的住户和任务才算在这名员工的分配范围里。</p>
+</section>
+
+<section id="chain" aria-labelledby="chain-title">
+	<h2 id="chain-title">4. 选择一条完整的数据链</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>一条记录怎么通过 ID 连到另一条？选一项任务，顺着 ID 看下去：员工 → 班次 → 住户 → 任务 → 转录。每个框里的“字段”就是 JSON 里的原样内容，最下面一行说明这条链为什么是对得上的。</p>
+	<p class="section-intro">每个节点都是 JSON 里的一条真实记录。选择一项任务，看它连着哪位员工、哪个班次、哪位住户，以及它的转录内容。</p>
+	<div class="pick" role="group" aria-label="选择任务" id="chain-picker"></div>
+	<div id="chain-view" aria-live="polite"></div>
+</section>
+
+<section id="states" aria-labelledby="states-title">
+	<h2 id="states-title">5. 三种转录状态并排看</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>转录为什么要分版本？“确认”到底确认的是什么？三条转录正好是三种情况：当前版本已确认、当前版本还没确认、改过之后等重新确认。</p>
+	<p class="section-intro">
+		<strong>确认针对的是某一个具体版本。</strong>每条确认记录都写明版本号、确认人和时间；没有确认记录的版本就是未确认。
+		三种状态都是<strong>合法的教学数据</strong>。确认转录只表示有人检查过这个版本的文字，不表示任务完成，也不表示 Draft 审核通过。
+	</p>
+	<div class="grid3" id="state-cards"></div>
+</section>
+
+<section id="validation" aria-labelledby="validation-title">
+	<h2 id="validation-title">6. 本次实际校验结果（快照）</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>怎么知道这些数据前后对得上？校验命令自动检查 8 项，全部通过；再故意改坏 7 份副本，校验命令全部发现。<strong>注意：校验只检查数据本身，不检查权限或任何业务功能。</strong></p>
+	<p class="section-intro">以下是 <span id="checked-at-2"></span> 实际运行的结果，不是实时结果。</p>
+	<ul class="counters" id="counters"></ul>
+	<div class="grid2">
+		<div class="panel">
+			<h3>正式数据的检查项</h3>
+			<p class="muted" style="margin:0">命令：<code id="validate-cmd"></code></p>
+			<ul class="check-list" id="check-list"></ul>
+		</div>
+		<div class="panel">
+			<h3>负例测试：故意改坏副本，校验器能不能发现</h3>
+			<p class="muted" style="margin:0">在临时目录里复制正式数据再改坏；正式 <code>fixtures/</code> 不受影响。</p>
+			<ul class="check-list" id="negative-list"></ul>
+		</div>
+	</div>
+	<div class="grid2" style="margin-top:18px">
+		<div class="panel" style="border-top:6px solid var(--pass-line)">
+			<h3>校验通过代表</h3>
+			<ul>
+				<li>JSON 结构符合本步的最小数据约定</li>
+				<li>ID 唯一，引用都能找到</li>
+				<li>机构、班次分配、任务、转录之间前后一致</li>
+			</ul>
+		</div>
+		<div class="panel" style="border-top:6px solid var(--pending-line)">
+			<h3>尚未验证</h3>
+			<ul>
+				<li><span class="status s-pending">未验证</span> 权限功能：没有代码按这些数据允许或拒绝访问</li>
+				<li><span class="status s-later">后续实现</span> 读取住户和任务、搜索政策、创建 Draft 的 service 与 MCP 工具</li>
+				<li><span class="status s-later">后续实现</span> 后续步骤的 domain 契约、repository、数据库</li>
+			</ul>
+		</div>
+	</div>
+	<details class="block">
+		<summary>查看校验命令的完整原始输出</summary>
+		<pre class="raw" id="raw-output"></pre>
+	</details>
+
+	<h3 style="margin-top:28px">后续业务测试场景 <span class="status s-later">业务逻辑尚未实现</span></h3>
+	<p class="muted">下面只是以后要写的测试和预期结果，<strong>没有任何代码执行过</strong>。数据校验通过不等于这些场景通过。</p>
+	<div class="table-wrap">
+		<table>
+			<thead><tr><th>场景</th><th>用到的数据</th><th>预期</th></tr></thead>
+			<tbody id="scenario-rows"></tbody>
+		</table>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-title">
+	<h2 id="files-title">7. 本步生成的文件和运行命令</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>七份合成数据怎么连起来？谁检查它们没写错，谁又检查“检查器”？fixtures 各文件的用途和条数取自本页内嵌的 manifest 副本。点图中的文件看作用；上面的按钮按一条线索给相关文件编号，其余文件变淡。路径都相对 W8 目录。</p>
+	<div class="fm" id="filemap"></div>
+
+	<h3 style="margin-top:28px">在自己的电脑上运行</h3>
+	<p class="muted">前提：已经按第 02 步建好 W8 的 <code>.venv</code>。命令与 <a href="../README.md">W8 README</a> 一致；<strong>按钮只复制命令，不会执行</strong>。</p>
+	<ol class="steps">
+		<li>
+			<div class="cmdline"><code>cd 06-app-development/engineering/w8-data-service-mcp</code><button type="button" class="copy" data-copy="cd 06-app-development/engineering/w8-data-service-mcp">复制</button></div>
+			<p class="muted" style="margin:0">在仓库根目录（clone 下来的 <code>carekind</code> 文件夹）运行，进入 W8 目录。后面的命令都在 W8 目录运行。</p>
+		</li>
+		<li>
+			<div class="cmdline"><code>.venv/bin/python -m carekind_w8.cli.validate_fixtures --fixtures fixtures</code><button type="button" class="copy" data-copy=".venv/bin/python -m carekind_w8.cli.validate_fixtures --fixtures fixtures">复制</button></div>
+			<p class="muted" style="margin:0">正常结果：最后是"结果：通过，0 个错误。"，退出码 0。有错误时逐条列出"文件 · 记录 ID · 字段：原因"，退出码 1。</p>
+		</li>
+		<li>
+			<div class="cmdline"><code>.venv/bin/python -m unittest discover -s tests -v</code><button type="button" class="copy" data-copy=".venv/bin/python -m unittest discover -s tests -v">复制</button></div>
+			<p class="muted" style="margin:0">正常结果：最后一行是 <code>OK</code>。</p>
+		</li>
+	</ol>
+	<div class="next">
+		<span class="status s-later">下一步</span>
+		<strong>第 04 步</strong>：定义四个业务功能的输入、输出和错误规则（调用约定），见 <a href="4%20contracts.html">第 04 步 · 调用约定</a>。repository、service 和权限判断在更后面的步骤实现。
+	</div>
+</section>
+
+<footer>
+	<p>依据：<a href="fixtures-guide.md">docs/fixtures-guide.md</a>、<code>fixtures/*.json</code>（内嵌副本）、校验命令和 unittest 的实际输出。本网页由人整理，不会自动同步；数据修改后需要手动更新本页。</p>
+	<p>上一步：<a href="2%20scope-and-decisions.html">第 02 步 · 课堂范围和环境</a> · 第 01 步：<a href="1%20data-inventory.html">数据盘点</a> · 下一步：<a href="4%20contracts.html">第 04 步 · 调用约定</a>。教学用途，全部数据都是虚构的。</p>
+</footer>
+
+</main>
+
+<script type="application/json" id="fixtures-data">{
+	"organisations": [
+		{
+			"organisation_id": "ORG-A",
+			"name": "示例机构 A（虚构）"
+		},
+		{
+			"organisation_id": "ORG-B",
+			"name": "示例机构 B（虚构）"
+		}
+	],
+	"principals": [
+		{
+			"principal_id": "STAFF-A1",
+			"display_name": "示例员工 A1",
+			"role": "staff",
+			"organisation_id": "ORG-A",
+			"assigned_shift_ids": [
+				"SHIFT-A-AM"
+			]
+		},
+		{
+			"principal_id": "STAFF-A2",
+			"display_name": "示例员工 A2",
+			"role": "staff",
+			"organisation_id": "ORG-A",
+			"assigned_shift_ids": [
+				"SHIFT-A-AM"
+			]
+		},
+		{
+			"principal_id": "STAFF-B1",
+			"display_name": "示例员工 B1",
+			"role": "staff",
+			"organisation_id": "ORG-B",
+			"assigned_shift_ids": [
+				"SHIFT-B-AM"
+			]
+		},
+		{
+			"principal_id": "FAMILY-A01",
+			"display_name": "示例家属 A01",
+			"role": "family",
+			"organisation_id": "ORG-A",
+			"related_resident_ids": [
+				"RES-A01"
+			]
+		}
+	],
+	"residents": [
+		{
+			"resident_id": "RES-A01",
+			"organisation_id": "ORG-A",
+			"display_name": "示例住户 A01",
+			"room": "A-101",
+			"daily_preferences": [
+				"早餐喜欢配一杯温水",
+				"上午喜欢去活动室听音乐"
+			]
+		},
+		{
+			"resident_id": "RES-A02",
+			"organisation_id": "ORG-A",
+			"display_name": "示例住户 A02",
+			"room": "A-102",
+			"daily_preferences": [
+				"天气好时喜欢去花园走走"
+			]
+		},
+		{
+			"resident_id": "RES-A03",
+			"organisation_id": "ORG-A",
+			"display_name": "示例住户 A03",
+			"room": "A-103",
+			"daily_preferences": [
+				"喜欢自己挑选当天的衣服"
+			]
+		},
+		{
+			"resident_id": "RES-B01",
+			"organisation_id": "ORG-B",
+			"display_name": "示例住户 B01",
+			"room": "B-201",
+			"daily_preferences": [
+				"喜欢参加上午的合唱活动"
+			]
+		}
+	],
+	"shifts": [
+		{
+			"shift_id": "SHIFT-A-AM",
+			"organisation_id": "ORG-A",
+			"name": "示例机构 A 早班",
+			"starts_at": "2026-12-11T07:00:00+11:00",
+			"ends_at": "2026-12-11T15:00:00+11:00",
+			"assignments": [
+				{
+					"staff_id": "STAFF-A1",
+					"resident_ids": [
+						"RES-A01",
+						"RES-A02"
+					]
+				},
+				{
+					"staff_id": "STAFF-A2",
+					"resident_ids": [
+						"RES-A03"
+					]
+				}
+			]
+		},
+		{
+			"shift_id": "SHIFT-B-AM",
+			"organisation_id": "ORG-B",
+			"name": "示例机构 B 早班",
+			"starts_at": "2026-12-11T07:00:00+11:00",
+			"ends_at": "2026-12-11T15:00:00+11:00",
+			"assignments": [
+				{
+					"staff_id": "STAFF-B1",
+					"resident_ids": [
+						"RES-B01"
+					]
+				}
+			]
+		}
+	],
+	"tasks": [
+		{
+			"task_id": "TASK-A01",
+			"organisation_id": "ORG-A",
+			"shift_id": "SHIFT-A-AM",
+			"resident_id": "RES-A01",
+			"assigned_staff_id": "STAFF-A1",
+			"title": "协助早餐",
+			"details": "早餐时在旁协助，按住户习惯准备一杯温水。"
+		},
+		{
+			"task_id": "TASK-A02",
+			"organisation_id": "ORG-A",
+			"shift_id": "SHIFT-A-AM",
+			"resident_id": "RES-A02",
+			"assigned_staff_id": "STAFF-A1",
+			"title": "陪同花园散步",
+			"details": "上午天气合适时陪同住户在花园散步。"
+		},
+		{
+			"task_id": "TASK-A03",
+			"organisation_id": "ORG-A",
+			"shift_id": "SHIFT-A-AM",
+			"resident_id": "RES-A03",
+			"assigned_staff_id": "STAFF-A2",
+			"title": "协助挑选当天衣物",
+			"details": "早上协助住户按自己的意愿挑选衣物。"
+		},
+		{
+			"task_id": "TASK-B01",
+			"organisation_id": "ORG-B",
+			"shift_id": "SHIFT-B-AM",
+			"resident_id": "RES-B01",
+			"assigned_staff_id": "STAFF-B1",
+			"title": "陪同参加合唱活动",
+			"details": "上午陪同住户到活动室参加合唱。"
+		}
+	],
+	"transcripts": [
+		{
+			"transcript_id": "TR-A01",
+			"task_id": "TASK-A01",
+			"resident_id": "RES-A01",
+			"organisation_id": "ORG-A",
+			"current_version": 1,
+			"versions": [
+				{
+					"version": 1,
+					"text": "示例住户 A01 早餐吃了吐司，喝了一杯温水，说九点半想去活动室听音乐。",
+					"created_by": "STAFF-A1",
+					"created_at": "2026-12-11T08:40:00+11:00",
+					"note": "首次转录"
+				}
+			],
+			"confirmations": [
+				{
+					"version": 1,
+					"confirmed_by": "STAFF-A1",
+					"confirmed_at": "2026-12-11T08:45:00+11:00"
+				}
+			]
+		},
+		{
+			"transcript_id": "TR-A02",
+			"task_id": "TASK-A02",
+			"resident_id": "RES-A02",
+			"organisation_id": "ORG-A",
+			"current_version": 1,
+			"versions": [
+				{
+					"version": 1,
+					"text": "陪示例住户 A02 在花园散步约十分钟，路上聊了天气，回来后在客厅休息。",
+					"created_by": "STAFF-A1",
+					"created_at": "2026-12-11T10:20:00+11:00",
+					"note": "首次转录"
+				}
+			],
+			"confirmations": []
+		},
+		{
+			"transcript_id": "TR-A03",
+			"task_id": "TASK-A03",
+			"resident_id": "RES-A03",
+			"organisation_id": "ORG-A",
+			"current_version": 2,
+			"versions": [
+				{
+					"version": 1,
+					"text": "协助示例住户 A03 挑选了蓝色外套。",
+					"created_by": "STAFF-A2",
+					"created_at": "2026-12-11T09:30:00+11:00",
+					"note": "首次转录"
+				},
+				{
+					"version": 2,
+					"text": "协助示例住户 A03 挑选了蓝色外套和灰色围巾。",
+					"created_by": "STAFF-A2",
+					"created_at": "2026-12-11T11:05:00+11:00",
+					"note": "编辑：补充了围巾"
+				}
+			],
+			"confirmations": [
+				{
+					"version": 1,
+					"confirmed_by": "STAFF-A2",
+					"confirmed_at": "2026-12-11T09:35:00+11:00"
+				}
+			]
+		}
+	],
+	"manifest": {
+		"dataset_id": "w8-teaching-fixtures",
+		"dataset_version": "1.0.0",
+		"maintainer": "Alex（课程维护人，不是产品数据 owner）",
+		"synthetic": true,
+		"synthetic_note": "全部为虚构的教学数据：机构、员工、家属、住户和转录都不对应真实的人或机构，不含真实健康资料。",
+		"example_now": "2026-12-11T16:00:00+11:00",
+		"files": [
+			{
+				"file": "organisations.json",
+				"purpose": "机构",
+				"record_count": 2
+			},
+			{
+				"file": "principals.json",
+				"purpose": "操作人：角色、所属机构和分配范围",
+				"record_count": 4
+			},
+			{
+				"file": "residents.json",
+				"purpose": "住户",
+				"record_count": 4
+			},
+			{
+				"file": "shifts.json",
+				"purpose": "班次和员工分配",
+				"record_count": 2
+			},
+			{
+				"file": "tasks.json",
+				"purpose": "关联住户、班次和分配员工的照护任务",
+				"record_count": 4
+			},
+			{
+				"file": "transcripts.json",
+				"purpose": "转录文字、版本和针对具体版本的人工确认",
+				"record_count": 3
+			}
+		]
+	}
+}</script>
+<script type="application/json" id="validation-data">{
+	"checked_at": "12/12/2026 23:01 AEDT",
+	"command": ".venv/bin/python -m carekind_w8.cli.validate_fixtures --fixtures fixtures",
+	"exit_code": 0,
+	"issue_count": 0,
+	"output": "W8 合成数据校验（只读，不修改任何文件）· 目录：fixtures\n数据集 w8-teaching-fixtures v1.0.0 · 维护人 Alex（课程维护人，不是产品数据 owner） · synthetic=True · 固定示例时间 2026-12-11T16:00:00+11:00\n\n文件与记录数\n  organisations.json   2 条\n  principals.json      4 条\n  residents.json       4 条\n  shifts.json          2 条\n  tasks.json           4 条\n  transcripts.json     3 条\n\n检查项\n  ✅ JSON 可读，必要字段和类型正确\n  ✅ 各实体 ID 唯一\n  ✅ 引用的机构、员工、住户、班次、任务存在\n  ✅ 任务、班次、住户、员工的机构和分配关系一致\n  ✅ 转录与所引用任务的住户、机构一致\n  ✅ 版本号不重复，current_version 是实际存在的最新版本\n  ✅ 确认记录指向真实版本，确认人存在且属于相应机构\n  ✅ manifest 的文件清单和记录数量正确\n\n转录状态（三种都是合法的教学数据）\n  TR-A01：当前版本已确认（v1 已确认）\n  TR-A02：当前版本未确认（v1 未确认）\n  TR-A03：修改后待重新确认（当前 v2 未确认；v1 曾确认，不适用于 v2）\n\n结果：通过，0 个错误。\n这只说明数据结构和关联一致；权限、读取住户和任务、创建 Draft 等业务逻辑尚未实现。\n",
+	"checks": [
+		{
+			"name": "JSON 可读，必要字段和类型正确",
+			"passed": true
+		},
+		{
+			"name": "各实体 ID 唯一",
+			"passed": true
+		},
+		{
+			"name": "引用的机构、员工、住户、班次、任务存在",
+			"passed": true
+		},
+		{
+			"name": "任务、班次、住户、员工的机构和分配关系一致",
+			"passed": true
+		},
+		{
+			"name": "转录与所引用任务的住户、机构一致",
+			"passed": true
+		},
+		{
+			"name": "版本号不重复，current_version 是实际存在的最新版本",
+			"passed": true
+		},
+		{
+			"name": "确认记录指向真实版本，确认人存在且属于相应机构",
+			"passed": true
+		},
+		{
+			"name": "manifest 的文件清单和记录数量正确",
+			"passed": true
+		}
+	],
+	"tests": {
+		"ran": 15,
+		"passed": 15
+	},
+	"negatives": [
+		{
+			"case": "重复 ID：residents.json 多了一条 RES-A01",
+			"expected": "residents.json · RES-A01 · resident_id：ID 重复",
+			"passed": true
+		},
+		{
+			"case": "引用不存在的住户：TASK-A01 指向 RES-A99",
+			"expected": "tasks.json · TASK-A01 · resident_id：引用的住户 RES-A99 不存在（residents.json 中没有）",
+			"passed": true
+		},
+		{
+			"case": "任务和住户机构不一致：把 RES-A02 改到 ORG-B",
+			"expected": "tasks.json · TASK-A02 · resident_id：住户 RES-A02 属于 ORG-B，与本记录的机构 ORG-A 不一致",
+			"passed": true
+		},
+		{
+			"case": "转录的 resident_id 与任务不一致：TR-A01 改成 RES-A02",
+			"expected": "transcripts.json · TR-A01 · resident_id：转录写的是 RES-A02，但任务 TASK-A01 的 resident_id 是 RES-A01",
+			"passed": true
+		},
+		{
+			"case": "current_version 不存在：TR-A03 指向 v3",
+			"expected": "transcripts.json · TR-A03 · current_version：current_version 是 v3，但 versions 里没有这个版本",
+			"passed": true
+		},
+		{
+			"case": "确认记录指向不存在的版本：TR-A01 的确认改成 v5",
+			"expected": "transcripts.json · TR-A01 · confirmations[0].version：确认指向 v5，但 versions 里没有这个版本",
+			"passed": true
+		},
+		{
+			"case": "附加：TASK-A03 改给同机构但未分配的 STAFF-A1",
+			"expected": "tasks.json · TASK-A03 · assigned_staff_id：员工 STAFF-A1 在班次 SHIFT-A-AM 没有被分配住户 RES-A03（同一机构不等于已分配）",
+			"passed": true
+		}
+	],
+	"scenarios": [
+		{
+			"name": "已分配",
+			"data": "STAFF-A1 读取 RES-A01 / TASK-A01",
+			"expected": "允许"
+		},
+		{
+			"name": "同机构但未分配",
+			"data": "STAFF-A1 读取 RES-A03 / TASK-A03",
+			"expected": "拒绝"
+		},
+		{
+			"name": "跨机构",
+			"data": "STAFF-A1 读取 RES-B01 / TASK-B01；STAFF-B1 读取 RES-A01",
+			"expected": "拒绝"
+		},
+		{
+			"name": "family",
+			"data": "FAMILY-A01 读取关联住户 RES-A01 或任务 TASK-A01",
+			"expected": "拒绝（family 只能搜索允许 family 阅读的政策）"
+		},
+		{
+			"name": "当前已确认",
+			"data": "STAFF-A1 用 TR-A01（v1 已确认）创建 Draft",
+			"expected": "允许，Draft 状态为“待审核”"
+		},
+		{
+			"name": "未确认",
+			"data": "STAFF-A1 用 TR-A02（v1 未确认）创建 Draft",
+			"expected": "拒绝"
+		},
+		{
+			"name": "编辑后待重新确认",
+			"data": "STAFF-A2 用 TR-A03（当前 v2 未确认）创建 Draft",
+			"expected": "拒绝；也不能改用旧的 v1"
+		}
+	]
+}</script>
+<script>
+(function () {
+	"use strict";
+
+	// 所有内容都从上面两个内嵌 JSON 生成，用 textContent 写入，不把数据当 HTML 插入
+	var data = JSON.parse(document.getElementById("fixtures-data").textContent);
+	var validation = JSON.parse(document.getElementById("validation-data").textContent);
+
+	function el(tag, className, text) {
+		var node = document.createElement(tag);
+		if (className) { node.className = className; }
+		if (text !== undefined && text !== null) { node.textContent = text; }
+		return node;
+	}
+	function add(parent) {
+		for (var i = 1; i < arguments.length; i++) {
+			var child = arguments[i];
+			if (child === null || child === undefined) { continue; }
+			parent.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+		}
+		return parent;
+	}
+	function idTag(id) { return el("code", "id", id); }
+	function status(kind, text) { return el("span", "status s-" + kind, text); }
+	function byId(list, field) {
+		var map = {};
+		list.forEach(function (item) { map[item[field]] = item; });
+		return map;
+	}
+	function time(iso) { return iso.replace("T", " ").replace(/:00\+11:00$/, "（+11:00）"); }
+
+	var orgs = byId(data.organisations, "organisation_id");
+	var people = byId(data.principals, "principal_id");
+	var residents = byId(data.residents, "resident_id");
+	var shifts = byId(data.shifts, "shift_id");
+	var transcriptByTask = byId(data.transcripts, "task_id");
+
+	// 一个员工在所有班次中被分配的住户
+	function assignedResidents(staffId) {
+		var result = [];
+		data.shifts.forEach(function (shift) {
+			shift.assignments.forEach(function (a) {
+				if (a.staff_id === staffId) { a.resident_ids.forEach(function (rid) { if (result.indexOf(rid) < 0) { result.push(rid); } }); }
+			});
+		});
+		return result;
+	}
+
+	function fieldDetails(summaryText, record) {
+		var details = el("details", "more");
+		add(details, el("summary", null, summaryText));
+		var list = el("dl", "fields");
+		Object.keys(record).forEach(function (key) {
+			var value = record[key];
+			add(list, el("dt", null, key), el("dd", null, typeof value === "string" ? value : JSON.stringify(value)));
+		});
+		return add(details, list);
+	}
+
+	// ---------- 1 机构 ----------
+	function rowList(items) {
+		var ul = el("ul", "rows");
+		items.forEach(function (item) { add(ul, item); });
+		return ul;
+	}
+	function row(id, main, sub) {
+		var li = el("li");
+		add(li, idTag(id), " ", main);
+		if (sub) { add(li, el("span", "sub", sub)); }
+		return li;
+	}
+	data.organisations.forEach(function (org, index) {
+		var orgId = org.organisation_id;
+		var panel = el("div", "panel " + (index === 0 ? "org-a" : "org-b"));
+		add(panel, add(el("h3"), org.name, " ", idTag(orgId)));
+		var staff = data.principals.filter(function (p) { return p.organisation_id === orgId; });
+		add(panel, el("h4", null, "员工和家属"), rowList(staff.map(function (p) {
+			var sub = p.role === "staff" ? "staff · 班次 " + p.assigned_shift_ids.join("、") : "family · 关联住户 " + p.related_resident_ids.join("、") + "（不等于可以读取）";
+			return row(p.principal_id, p.display_name, sub);
+		})));
+		add(panel, el("h4", null, "住户"), rowList(data.residents.filter(function (r) { return r.organisation_id === orgId; }).map(function (r) {
+			return row(r.resident_id, r.display_name, "房间 " + r.room + " · " + r.daily_preferences.join("；"));
+		})));
+		add(panel, el("h4", null, "班次和分配"), rowList(data.shifts.filter(function (s) { return s.organisation_id === orgId; }).map(function (s) {
+			var assignments = s.assignments.map(function (a) { return a.staff_id + " → " + a.resident_ids.join("、"); }).join("；");
+			return row(s.shift_id, s.name, time(s.starts_at) + " 至 " + s.ends_at.slice(11, 16) + " · " + assignments);
+		})));
+		add(panel, el("h4", null, "任务"), rowList(data.tasks.filter(function (t) { return t.organisation_id === orgId; }).map(function (t) {
+			return row(t.task_id, t.title, "住户 " + t.resident_id + " · 员工 " + t.assigned_staff_id + " · 班次 " + t.shift_id);
+		})));
+		add(document.getElementById("org-panels"), panel);
+	});
+
+	// ---------- 2 员工视角 ----------
+	var staffPicker = document.getElementById("staff-picker");
+	function residentItem(rid, extra) {
+		var r = residents[rid];
+		return row(rid, r.display_name, extra || ("房间 " + r.room));
+	}
+	function taskItem(t) { return row(t.task_id, t.title, "住户 " + t.resident_id + " · 员工 " + t.assigned_staff_id); }
+	function scopeColumn(kind, title, items, emptyText) {
+		var col = el("div", "scope-col " + kind);
+		add(col, el("h3", null, title));
+		if (items.length === 0) { add(col, el("p", "empty", emptyText)); } else { add(col, rowList(items)); }
+		return col;
+	}
+	function showPrincipal(pid) {
+		var p = people[pid];
+		Array.prototype.forEach.call(staffPicker.children, function (btn) { btn.setAttribute("aria-pressed", String(btn.dataset.pid === pid)); });
+		var scope = document.getElementById("staff-scope");
+		scope.textContent = "";
+		var summary = document.getElementById("staff-summary");
+		var orgName = orgs[p.organisation_id].name;
+		var otherResidents = data.residents.filter(function (r) { return r.organisation_id !== p.organisation_id; });
+		var otherTasks = data.tasks.filter(function (t) { return t.organisation_id !== p.organisation_id; });
+		var otherItems = otherResidents.map(function (r) { return residentItem(r.resident_id, orgs[r.organisation_id].name); })
+			.concat(otherTasks.map(taskItem));
+
+		if (p.role === "family") {
+			summary.textContent = p.display_name + "（" + pid + "）是 family，属于" + orgName + "。family 没有班次分配；按第 02 步的教学角色，只能搜索允许 family 阅读的政策。";
+			var related = p.related_resident_ids.map(function (rid) { return residentItem(rid, "关联住户：仅记录关系，不等于可以读取住户或任务"); });
+			add(scope,
+				scopeColumn("in", "分配到的住户和任务", [], "没有。family 不被分配班次、住户或任务。"),
+				scopeColumn("same", "同机构的关联住户", related, "没有关联住户。"),
+				scopeColumn("other", "其他机构（不在范围内）", otherItems, "没有。"));
+			return;
+		}
+		var mine = assignedResidents(pid);
+		var myTasks = data.tasks.filter(function (t) { return t.assigned_staff_id === pid; });
+		var sameOrgResidents = data.residents.filter(function (r) { return r.organisation_id === p.organisation_id && mine.indexOf(r.resident_id) < 0; });
+		var sameOrgTasks = data.tasks.filter(function (t) { return t.organisation_id === p.organisation_id && t.assigned_staff_id !== pid; });
+		summary.textContent = p.display_name + "（" + pid + "）是 staff，属于" + orgName + "，参加班次 " + p.assigned_shift_ids.join("、") +
+			"。分配到 " + mine.length + " 位住户、" + myTasks.length + " 项任务；同机构另有 " + sameOrgResidents.length + " 位住户没有分配给这名员工。";
+		add(scope,
+			scopeColumn("in", "✓ 已分配给这名员工", mine.map(function (rid) { return residentItem(rid); }).concat(myTasks.map(taskItem)), "没有分配。"),
+			scopeColumn("same", "同机构，但没有分配给这名员工", sameOrgResidents.map(function (r) {
+				var owner = data.tasks.filter(function (t) { return t.resident_id === r.resident_id; }).map(function (t) { return t.assigned_staff_id; });
+				return residentItem(r.resident_id, "分配给 " + (owner.length ? owner.join("、") : "无人"));
+			}).concat(sameOrgTasks.map(taskItem)), "没有。同机构的住户都分配给这名员工了。"),
+			scopeColumn("other", "其他机构（不在范围内）", otherItems, "没有。"));
+	}
+	data.principals.forEach(function (p) {
+		var btn = el("button", null, p.display_name + "（" + p.principal_id + "）");
+		btn.type = "button";
+		btn.dataset.pid = p.principal_id;
+		btn.setAttribute("aria-pressed", "false");
+		btn.addEventListener("click", function () { showPrincipal(p.principal_id); });
+		add(staffPicker, btn);
+	});
+
+	// ---------- 4 三种状态（数据链也要用） ----------
+	function transcriptState(tr) {
+		var confirmed = tr.confirmations.map(function (c) { return c.version; });
+		if (confirmed.indexOf(tr.current_version) >= 0) { return { kind: "pass", label: "当前版本已确认" }; }
+		if (confirmed.length) { return { kind: "warn", label: "修改后待重新确认" }; }
+		return { kind: "warn", label: "当前版本未确认" };
+	}
+	function confirmationOf(tr, version) {
+		return tr.confirmations.filter(function (c) { return c.version === version; })[0] || null;
+	}
+	function versionBox(tr, v) {
+		var isCurrent = v.version === tr.current_version;
+		var box = el("div", "ver" + (isCurrent ? " current" : ""));
+		var head = add(el("div", "head"), "v" + v.version);
+		if (isCurrent) { add(head, status("later", "当前版本")); } else { add(head, el("span", "muted", "旧版本（保留）")); }
+		add(box, head, el("p", "vtext", "“" + v.text + "”"), el("div", "meta", v.note + " · " + v.created_by + " · " + time(v.created_at)));
+		var c = confirmationOf(tr, v.version);
+		add(box, c ? el("div", "stamp ok", "✓ 确认 v" + v.version + "：" + c.confirmed_by + " · " + time(c.confirmed_at))
+			: el("div", "stamp none", "没有针对 v" + v.version + " 的确认记录（没有确认人、没有确认时间）"));
+		return box;
+	}
+	data.transcripts.forEach(function (tr) {
+		var st = transcriptState(tr);
+		var card = el("article", "state-card");
+		add(card, add(el("h3"), idTag(tr.transcript_id), " ", el("span", "muted", "任务 " + tr.task_id)));
+		add(card, add(el("div", "badge-row"), status(st.kind, st.label)));
+		tr.versions.forEach(function (v, i) {
+			if (i > 0) { add(card, el("p", "down", "↓ 编辑后产生新版本")); }
+			add(card, versionBox(tr, v));
+		});
+		var callout = el("p", "callout");
+		if (st.label === "当前版本已确认") { callout.textContent = "当前版本 v" + tr.current_version + " 有自己的确认记录。"; }
+		else if (st.label === "当前版本未确认") { callout.textContent = "当前版本 v" + tr.current_version + " 还没有人确认。这是合法状态，不是坏数据。"; }
+		else { callout.textContent = "v1 的确认只属于 v1，不能套用到 v" + tr.current_version + "。旧版本和旧确认都保留，v" + tr.current_version + " 要由人重新确认。"; }
+		add(card, callout, fieldDetails("查看全部字段", tr));
+		add(document.getElementById("state-cards"), card);
+	});
+
+	// ---------- 3 数据链 ----------
+	var chainPicker = document.getElementById("chain-picker");
+	function node(kind, id, text, record) {
+		var box = el("div", "node");
+		add(box, el("div", "kind", kind), idTag(id), el("span", "text", text));
+		if (record) { add(box, fieldDetails("字段", record)); }
+		return box;
+	}
+	function showChain(taskId) {
+		Array.prototype.forEach.call(chainPicker.children, function (btn) { btn.setAttribute("aria-pressed", String(btn.dataset.task === taskId)); });
+		var task = data.tasks.filter(function (t) { return t.task_id === taskId; })[0];
+		var staff = people[task.assigned_staff_id];
+		var shift = shifts[task.shift_id];
+		var resident = residents[task.resident_id];
+		var tr = transcriptByTask[taskId] || null;
+		var view = document.getElementById("chain-view");
+		view.textContent = "";
+		var chain = el("div", "chain");
+		add(chain,
+			node("员工", staff.principal_id, staff.display_name + " · " + staff.organisation_id, staff), el("span", "arrow", "→"),
+			node("班次", shift.shift_id, shift.name, shift), el("span", "arrow", "→"),
+			node("住户", resident.resident_id, resident.display_name + " · 房间 " + resident.room, resident), el("span", "arrow", "→"),
+			node("任务", task.task_id, task.title, task), el("span", "arrow", "→"),
+			tr ? node("转录", tr.transcript_id, "当前 v" + tr.current_version, null) : node("转录", "—", "这项任务没有转录", null));
+		add(view, chain);
+		if (!tr) {
+			add(view, el("p", "note", "数据里没有这项任务的转录。本步只为机构 A 的三项任务准备了三种转录状态。"));
+			return;
+		}
+		var current = tr.versions.filter(function (v) { return v.version === tr.current_version; })[0];
+		var st = transcriptState(tr);
+		add(view, add(el("p"), "当前版本 v" + current.version + " 的文字 ", status(st.kind, st.label)));
+		add(view, el("div", "quote", current.text));
+		var c = confirmationOf(tr, current.version);
+		add(view, el("p", "muted", c ? "确认记录：" + c.confirmed_by + " 于 " + time(c.confirmed_at) + " 确认 v" + c.version + "。"
+			: "当前版本没有确认记录。" + (tr.confirmations.length ? "旧版本的确认不适用于当前版本，见第 4 节。" : "")));
+		add(view, el("p", "note", "关联一致：任务 " + task.task_id + " 的员工 " + staff.principal_id + " 在班次 " + shift.shift_id +
+			" 被分配了住户 " + resident.resident_id + "；转录的 resident_id（" + tr.resident_id + "）和 organisation_id（" + tr.organisation_id + "）与任务相同。"));
+	}
+	data.tasks.forEach(function (t) {
+		var btn = el("button", null, t.task_id + " " + t.title);
+		btn.type = "button";
+		btn.dataset.task = t.task_id;
+		btn.setAttribute("aria-pressed", "false");
+		btn.addEventListener("click", function () { showChain(t.task_id); });
+		add(chainPicker, btn);
+	});
+
+	// ---------- 5 校验结果 ----------
+	["checked-at", "checked-at-2"].forEach(function (id) { document.getElementById(id).textContent = validation.checked_at; });
+	document.getElementById("ds-version").textContent = data.manifest.dataset_id + " v" + data.manifest.dataset_version;
+	document.getElementById("validate-cmd").textContent = validation.command;
+	var counters = document.getElementById("counters");
+	function counter(cls, n, label) { return add(el("li", cls), el("span", "n", String(n)), label); }
+	add(counters,
+		counter("pass", validation.checks.filter(function (c) { return c.passed; }).length + " / " + validation.checks.length, "检查项通过"),
+		counter(validation.issue_count === 0 ? "zero" : "fail", validation.issue_count, "正式数据错误数（退出码 " + validation.exit_code + "）"),
+		counter("pass", validation.tests.passed + " / " + validation.tests.ran, "unittest 通过"),
+		counter("pass", validation.negatives.filter(function (n) { return n.passed; }).length + " / " + validation.negatives.length, "负例被发现"));
+	validation.checks.forEach(function (c) {
+		add(document.getElementById("check-list"), add(el("li"), status(c.passed ? "pass" : "fail", c.passed ? "通过" : "失败"), c.name));
+	});
+	validation.negatives.forEach(function (n) {
+		var li = add(el("li"), status(n.passed ? "pass" : "fail", n.passed ? "已发现" : "未发现"), n.case);
+		add(li, el("span", "detail", "校验器报告：" + n.expected));
+		add(document.getElementById("negative-list"), li);
+	});
+	document.getElementById("raw-output").textContent = validation.output;
+	validation.scenarios.forEach(function (s) {
+		var tr = el("tr");
+		add(tr, el("td", null, s.name), el("td", null, s.data), add(el("td"), status("later", "业务逻辑尚未实现"), " 预期" + s.expected));
+		add(document.getElementById("scenario-rows"), tr);
+	});
+
+
+	showPrincipal("STAFF-A1");
+	showChain("TASK-A01");
+
+	// ---------- 打印展开、复制命令 ----------
+	var allDetails = function () { return Array.prototype.slice.call(document.querySelectorAll("details")); };
+	var openBeforePrint = null;
+	window.addEventListener("beforeprint", function () {
+		if (openBeforePrint !== null) { return; }
+		openBeforePrint = allDetails().map(function (d) { return d.open; });
+		allDetails().forEach(function (d) { d.open = true; });
+	});
+	window.addEventListener("afterprint", function () {
+		if (openBeforePrint === null) { return; }
+		var saved = openBeforePrint;
+		openBeforePrint = null;
+		allDetails().forEach(function (d, i) { d.open = saved[i] || false; });
+	});
+	function fallbackCopy(text) {
+		var area = document.createElement("textarea");
+		area.value = text;
+		area.setAttribute("readonly", "");
+		area.style.position = "fixed";
+		area.style.opacity = "0";
+		document.body.appendChild(area);
+		area.select();
+		var ok = false;
+		try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
+		document.body.removeChild(area);
+		return ok;
+	}
+	function showResult(btn, ok) {
+		btn.textContent = ok ? "已复制" : "复制失败";
+		btn.classList.toggle("done", ok);
+		setTimeout(function () { btn.textContent = "复制"; btn.classList.remove("done"); }, 1600);
+	}
+	document.addEventListener("click", function (event) {
+		var btn = event.target.closest("button[data-copy]");
+		if (!btn) { return; }
+		var text = btn.getAttribute("data-copy");
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(function () { showResult(btn, true); }, function () { showResult(btn, fallbackCopy(text)); });
+		} else {
+			showResult(btn, fallbackCopy(text));
+		}
+	});
+	document.querySelectorAll("button.copy[data-copy]").forEach(function (btn) {
+		btn.setAttribute("aria-label", "复制命令 " + btn.getAttribute("data-copy"));
+	});
+})();
+</script>
+<script type="application/json" id="filemap-spec">
+{
+ "fixture_subs": true,
+ "where": {
+  "before": "在 ",
+  "after": " 里，这一步是右上角绿色的“03 合成数据文件”：以后第 06 步的 JSON 读取程序就读这些文件。"
+ },
+ "columns": [
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "合成数据 fixtures/",
+     "nodes": [
+      {
+       "key": "fx:organisations.json",
+       "name": "organisations.json",
+       "sub": "",
+       "kind": "new",
+       "path": "fixtures/organisations.json",
+       "role": "机构。其他文件都用 organisation_id 指回这里，用来演示不同机构的数据要分开。全是虚构的合成数据。",
+       "who": "validate_fixtures.py；后面步骤的测试数据也从这里抄",
+       "href": "../fixtures/organisations.json"
+      },
+      {
+       "key": "fx:principals.json",
+       "name": "principals.json",
+       "sub": "",
+       "kind": "new",
+       "path": "fixtures/principals.json",
+       "role": "操作人：角色、所属机构和分配范围。后面讲的“谁在问”就从这里来。全是虚构的合成数据。",
+       "who": "validate_fixtures.py；后面步骤的测试数据也从这里抄",
+       "href": "../fixtures/principals.json"
+      },
+      {
+       "key": "fx:residents.json",
+       "name": "residents.json",
+       "sub": "",
+       "kind": "new",
+       "path": "fixtures/residents.json",
+       "role": "住户：所属机构、房间和日常偏好。全是虚构的合成数据。",
+       "who": "validate_fixtures.py；后面步骤的测试数据也从这里抄",
+       "href": "../fixtures/residents.json"
+      },
+      {
+       "key": "fx:shifts.json",
+       "name": "shifts.json",
+       "sub": "",
+       "kind": "new",
+       "path": "fixtures/shifts.json",
+       "role": "班次，以及哪名员工在这个班次负责哪些住户。全是虚构的合成数据。",
+       "who": "validate_fixtures.py；后面步骤的测试数据也从这里抄",
+       "href": "../fixtures/shifts.json"
+      },
+      {
+       "key": "fx:tasks.json",
+       "name": "tasks.json",
+       "sub": "",
+       "kind": "new",
+       "path": "fixtures/tasks.json",
+       "role": "照护任务：用 ID 指向住户、班次和被分配的员工。全是虚构的合成数据。",
+       "who": "validate_fixtures.py；后面步骤的测试数据也从这里抄",
+       "href": "../fixtures/tasks.json"
+      },
+      {
+       "key": "fx:transcripts.json",
+       "name": "transcripts.json",
+       "sub": "",
+       "kind": "new",
+       "path": "fixtures/transcripts.json",
+       "role": "转录文字和版本号，以及针对某个具体版本的人工确认。三种状态都在这里：已确认、未确认、修改后待重新确认。全是虚构的合成数据。",
+       "who": "validate_fixtures.py；后面步骤的测试数据也从这里抄",
+       "href": "../fixtures/transcripts.json"
+      },
+      {
+       "key": "fx:manifest.json",
+       "name": "manifest.json",
+       "sub": "",
+       "kind": "new",
+       "path": "fixtures/manifest.json",
+       "role": "清单：有哪些文件、数据集版本、维护人、synthetic=true、固定的示例时间。全是虚构的合成数据。",
+       "who": "validate_fixtures.py；后面步骤的测试数据也从这里抄",
+       "href": "../fixtures/manifest.json"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "谁检查数据没写错？",
+     "nodes": [
+      {
+       "key": "validate",
+       "name": "cli/validate_fixtures.py",
+       "sub": "只读的数据校验命令",
+       "kind": "new",
+       "path": "src/carekind_w8/cli/validate_fixtures.py",
+       "role": "检查七份 JSON 的结构、ID 引用和关联关系。只读：不修改、不修复任何文件。数据合法退出码 0，发现错误退出码 1。“未确认”和“修改后待重新确认”是合法的教学状态，不算错误。",
+       "who": "老师和学员；改了 fixtures/ 之后必须运行",
+       "run": ".venv/bin/python -m carekind_w8.cli.validate_fixtures --fixtures fixtures",
+       "href": "../src/carekind_w8/cli/validate_fixtures.py"
+      },
+      {
+       "key": "venv",
+       "name": ".venv（第 02 步）",
+       "sub": "运行环境",
+       "kind": "old",
+       "path": "<W8>/.venv/",
+       "role": "校验和测试都用第 02 步建好的 .venv 运行。",
+       "who": "下面两条命令"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "groups": [
+    {
+     "t": "谁检查“检查器”？",
+     "nodes": [
+      {
+       "key": "test",
+       "name": "test_validate_fixtures.py",
+       "sub": "校验器的 unittest",
+       "kind": "new",
+       "path": "tests/test_validate_fixtures.py",
+       "role": "先确认正式数据能通过；再在临时目录复制一份、故意改坏，看校验器能不能发现。正式数据不受影响。",
+       "who": "老师和学员",
+       "run": ".venv/bin/python -m unittest discover -s tests -v",
+       "href": "../tests/test_validate_fixtures.py"
+      }
+     ]
+    },
+    {
+     "t": "说明写在哪？",
+     "nodes": [
+      {
+       "key": "md",
+       "name": "fixtures-guide.md",
+       "sub": "本步的文字说明",
+       "kind": "new",
+       "path": "docs/fixtures-guide.md",
+       "role": "文件用途、数据链、三种转录状态、校验能证明什么和不能证明什么。是本页的内容来源。",
+       "who": "老师和学员",
+       "href": "fixtures-guide.md"
+      },
+      {
+       "key": "html",
+       "name": "3 fixtures-guide.html",
+       "sub": "本页：阅读版",
+       "kind": "new",
+       "path": "docs/3 fixtures-guide.html",
+       "role": "阅读版，内嵌 fixtures 的副本和校验结果的快照。员工视角只是浏览器里的展示，不是服务端权限。",
+       "who": "老师和学员"
+      },
+      {
+       "key": "dirdocs",
+       "name": "fixtures/、tests/ 的说明",
+       "sub": "README.md、CLAUDE.md",
+       "kind": "new",
+       "path": "fixtures/README.md、fixtures/CLAUDE.md、tests/README.md、tests/CLAUDE.md",
+       "role": "仓库要求的目录说明（给人和给 AI），例如“只用合成数据”“改了 fixtures 要重新校验”。",
+       "who": "维护仓库的人",
+       "href": "../fixtures/README.md",
+       "href_text": "打开 fixtures/README.md"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "label": "看全部",
+   "desc": "左边是七份合成数据，中间的校验命令检查它们，右边的测试检查校验命令本身。"
+  },
+  {
+   "label": "数据怎么连起来",
+   "order": [
+    "fx:organisations.json",
+    "fx:principals.json",
+    "fx:residents.json",
+    "fx:shifts.json",
+    "fx:tasks.json",
+    "fx:transcripts.json"
+   ],
+   "desc": "机构 → 操作人和住户 → 班次分配 → 任务 → 转录。每一层都用 ID 指向上一层，就像快递单号：拿着单号能查到包裹在哪。第 4 节可以点开一条完整的链。"
+  },
+  {
+   "label": "数据怎么被检查",
+   "order": [
+    "venv",
+    "validate",
+    "test"
+   ],
+   "desc": "用第 02 步的 .venv 运行 validate_fixtures.py 检查数据；test_validate_fixtures.py 再确认校验器真的能抓到错误。"
+  },
+  {
+   "label": "我该先读什么",
+   "order": [
+    "html",
+    "md"
+   ],
+   "desc": "先看本页，细节以 fixtures-guide.md 为准。"
+  }
+ ]
+}
+</script>
+<script>
+// filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.js）
+// 数据在 #filemap-spec（JSON）；全部文字用 textContent 写入，不把文本当 HTML。
+(function () {
+	"use strict";
+	var KINDS = {
+		"new": ["本步新增", "k-new"],
+		"mod": ["本步修改", "k-mod"],
+		"old": ["前几步已有", "k-old"],
+		"ro": ["课程开始前就有（只读）", "k-old"],
+		"local": ["只在你的电脑上，不提交", "k-local"],
+		"later": ["还没有，后续步骤", "k-later"]
+	};
+
+	function el(tag, cls, text) {
+		var node = document.createElement(tag);
+		if (cls) node.className = cls;
+		if (text !== undefined && text !== null) node.textContent = text;
+		return node;
+	}
+
+	// 第 03 步页面：fixtures 各文件的副标题从页面内嵌的 manifest 副本生成，不另写数字。
+	function fixtureSubs() {
+		var source = document.getElementById("fixtures-data");
+		if (!source) return {};
+		var manifest = JSON.parse(source.textContent).manifest;
+		var subs = {};
+		manifest.files.forEach(function (file) {
+			subs["fx:" + file.file] = file.purpose + " · " + file.record_count + " 条";
+		});
+		subs["fx:manifest.json"] = "文件清单 · synthetic=" + manifest.synthetic + "（全是合成数据）";
+		return subs;
+	}
+
+	function render(root, spec) {
+		var subs = spec.fixture_subs ? fixtureSubs() : {};
+		var items = {};
+		var usedKinds = {};
+		var routeButtons = [];
+		var info = el("div", "fm-info");
+		info.setAttribute("aria-live", "polite");
+
+		if (spec.where) {
+			var where = el("p", "fm-where", spec.where.before);
+			var link = el("a", null, "W8 全景图");
+			link.href = "W8_map.html";
+			where.appendChild(link);
+			where.appendChild(document.createTextNode(spec.where.after));
+			root.appendChild(where);
+		}
+
+		var bar = el("div", "fm-bar");
+		bar.setAttribute("role", "group");
+		bar.setAttribute("aria-label", "按一条线索看");
+		bar.appendChild(el("span", "fm-bar-t", "按线索看："));
+		root.appendChild(bar);
+
+		var legend = el("ul", "fm-legend");
+		legend.setAttribute("aria-label", "图例");
+		root.appendChild(legend);
+
+		var board = el("div", "fm-board");
+		var template = [];
+		spec.columns.forEach(function (column) {
+			var col = el("div", "fm-col");
+			column.groups.forEach(function (group) {
+				var box = el("div", "fm-group");
+				if (group.t) box.appendChild(el("p", "fm-q", group.t));
+				group.nodes.forEach(function (node) {
+					usedKinds[node.kind] = true;
+					var button = el("button", "fm-node " + KINDS[node.kind][1]);
+					button.type = "button";
+					button.setAttribute("aria-pressed", "false");
+					var order = el("span", "fm-ord");
+					order.hidden = true;
+					button.appendChild(order);
+					button.appendChild(el("span", "fm-name", node.name));
+					button.appendChild(el("span", "fm-sub", subs[node.key] || node.sub));
+					button.appendChild(el("span", "fm-kind", KINDS[node.kind][0]));
+					button.addEventListener("click", function () { selectNode(node.key); });
+					items[node.key] = {node: node, button: button, order: order};
+					box.appendChild(button);
+				});
+				col.appendChild(box);
+			});
+			board.appendChild(col);
+			template.push("minmax(0, 1fr)");
+			if (column.arrow) {
+				var arrow = el("div", "fm-arrow", "→");
+				arrow.setAttribute("aria-hidden", "true");
+				board.appendChild(arrow);
+				template.push("36px");
+			}
+		});
+		board.style.gridTemplateColumns = template.join(" ");
+		root.appendChild(board);
+		root.appendChild(info);
+
+		Object.keys(KINDS).forEach(function (kind) {
+			if (!usedKinds[kind]) return;
+			var entry = el("li");
+			entry.appendChild(el("i", KINDS[kind][1]));
+			entry.appendChild(document.createTextNode(KINDS[kind][0]));
+			legend.appendChild(entry);
+		});
+
+		function showRoute(route) {
+			info.replaceChildren(el("h4", null, route.label), el("p", null, route.desc));
+			info.appendChild(el("p", "fm-hint", "点图中的任意文件，看它的作用。"));
+		}
+
+		function selectNode(key) {
+			var node = items[key].node;
+			Object.keys(items).forEach(function (other) {
+				items[other].button.setAttribute("aria-pressed", String(other === key));
+			});
+			var heading = el("h4", null, node.path || node.name);
+			var list = el("dl");
+			function row(label, value, asCode) {
+				if (!value) return;
+				list.appendChild(el("dt", null, label));
+				var cell = el("dd");
+				cell.appendChild(asCode ? el("code", null, value) : document.createTextNode(value));
+				list.appendChild(cell);
+			}
+			row("状态", KINDS[node.kind][0]);
+			row("作用", node.role);
+			row("谁会用到", node.who);
+			row("怎么运行", node.run, true);
+			if (node.href) {
+				list.appendChild(el("dt", null, "打开"));
+				var cell = el("dd");
+				var link = el("a", null, node.href_text || "打开这个文件");
+				link.href = node.href;
+				cell.appendChild(link);
+				list.appendChild(cell);
+			}
+			info.replaceChildren(heading, list);
+			// 图很高时（尤其是手机竖排），解释框可能完全在屏幕外：只在这种情况下滚过去，避免桌面上来回跳。
+			var box = info.getBoundingClientRect();
+			if (box.top > window.innerHeight || box.bottom < 0) info.scrollIntoView({block: "nearest", behavior: "smooth"});
+		}
+
+		function chooseRoute(index) {
+			var route = spec.routes[index];
+			routeButtons.forEach(function (button, i) { button.setAttribute("aria-pressed", String(i === index)); });
+			var positions = {};
+			(route.order || []).forEach(function (key, i) {
+				(positions[key] = positions[key] || []).push(i + 1);
+			});
+			Object.keys(items).forEach(function (key) {
+				var item = items[key];
+				var inRoute = !route.order || positions[key];
+				item.button.classList.toggle("fm-dim", !inRoute);
+				item.button.setAttribute("aria-pressed", "false");
+				item.order.hidden = !(route.order && positions[key]);
+				item.order.textContent = positions[key] ? positions[key].join("、") : "";
+			});
+			showRoute(route);
+		}
+
+		spec.routes.forEach(function (route, index) {
+			var button = el("button", null, route.label);
+			button.type = "button";
+			button.addEventListener("click", function () { chooseRoute(index); });
+			routeButtons.push(button);
+			bar.appendChild(button);
+		});
+		chooseRoute(0);
+	}
+
+	var spec = JSON.parse(document.getElementById("filemap-spec").textContent);
+	render(document.getElementById("filemap"), spec);
+})();
+// filemap:end
+</script>
+<!-- cmd-explain:start（由 docs/page-build/explain_commands.py 生成，不要手改） -->
+<style>
+	.cx-goal, .cx-does { margin: 4px 0 8px; overflow-wrap: anywhere; }
+	.cx-does { padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	.cx-judge { margin: 6px 0 12px; padding: 8px 12px; background: #eaf6ee; border: 1px solid #9cc9a9; border-radius: 8px; color: #17442a; overflow-wrap: anywhere; }
+	.cx-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.cx-judge li { margin: 6px 0; }
+	.cx-judge .see { display: block; font-weight: 600; }
+	.cx-judge .means { display: block; color: #1d2a24; }
+	.cx-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed #9cc9a9; }
+</style>
+<script type="application/json" id="cmd-explain-data">{"scope": "ol.steps", "cmds": {"cd 06-app-development/engineering/w8-data-service-mcp": {"goal": "让后面的命令找到 W8 的文件", "does": "从仓库根目录（clone 下来的 carekind 文件夹）进入 W8 课程目录。后面命令里的相对路径（.venv、requirements.lock、fixtures、tests、var）都以这里为起点。", "checks": [["没有任何输出，终端提示符里的目录名变成 w8-data-service-mcp", "已经在 W8 目录。不确定时运行 pwd，最后一段应该是 w8-data-service-mcp"]], "if_not": "提示 no such file or directory：你不在仓库根目录。先 cd 到 clone 下来的 carekind 文件夹再试。"}, ".venv/bin/python -m carekind_w8.cli.validate_fixtures --fixtures fixtures": {"goal": "检查第 03 步的合成数据有没有写错、互相对不对得上", "does": "只读地打开 fixtures/ 下的 JSON 文件：先检查每个文件的结构（字段齐不齐、类型对不对），再检查关联：ID 是否唯一，引用的员工、住户、班次是否存在，是否属于同一机构，转录和任务对不对得上，版本和确认记录是否一致，manifest 里写的条数对不对。不修改任何数据。", "checks": [["开头写着\"只读，不修改任何文件\"，接着列出每个文件的记录数", "读到的是 fixtures/ 里的合成数据（synthetic=True）"], ["中间列出三条转录的状态，例如\"TR-A03：修改后待重新确认\"", "三种转录状态都是合法数据，不是错误"], ["最后是\"结果：通过，0 个错误。\"，退出码 0", "数据结构和关联都对得上"], ["最后一句\"这只说明数据结构和关联一致；权限……等业务逻辑尚未实现\"", "校验通过不等于权限或业务功能可以用"]], "if_not": "有错误时逐条列出\"文件 · 记录 ID · 字段：原因\"，退出码 1，按提示改对应的 JSON。提示找不到目录（退出码 2）：你不在 W8 目录。"}, ".venv/bin/python -m unittest discover -s tests -v": {"goal": "运行全部自动测试，其中第 03 步的 15 项专门检查校验器本身没写错", "does": "自动找到 tests/ 下所有测试并逐项运行，-v 会逐项打印测试名字和结果。tests/ 里也包括后面步骤加的测试，所以现在的总数比这一步刚完成时多。普通测试不加载向量模型，几秒内跑完。", "checks": [["每一项后面是 ... ok，少数是 ... skipped 并写明原因", "逐项通过；跳过的 3 项属于第 07 步，只适用于内存 fake，按设计跳过"], ["最后是 Ran 173 tests 和 OK (skipped=3)（14/12/2026，已做到第 07 步）；第 03 步刚完成时只有 tests/test_validate_fixtures.py 的 15 项，最后是 Ran 15 tests 和 OK。这 15 项在临时目录里把数据故意改坏，确认校验器能报出来", "总数会随课程增加；只要最后是 OK，就说明前面各步都没有被改坏"]], "if_not": "出现 FAILED 或 ERROR：看列出的测试名和原因，测试文件名能对应到是哪一步的哪条规则被改坏了。"}}}</script>
+<script>
+(function () {
+	"use strict";
+	const DATA = JSON.parse(document.getElementById("cmd-explain-data").textContent);
+	function node(tag, cls, children) {
+		const item = document.createElement(tag);
+		if (cls) item.className = cls;
+		for (const child of children || []) item.append(child);
+		return item;
+	}
+	function labelled(cls, label, text) {
+		const strong = node("strong", "", []);
+		strong.textContent = label;
+		return node("p", cls, [strong, document.createTextNode(text)]);
+	}
+	function line(cls, text) { const item = node("span", cls, []); item.textContent = text; return item; }
+	function judge(entry) {
+		const title = node("strong", "", []);
+		title.textContent = "怎样判断（逐条对照输出）";
+		const list = node("ol", "", entry.checks.map(([see, means]) =>
+			node("li", "", [line("see", "应该看到：" + see), line("means", "说明：" + means)])));
+		const ifNot = node("p", "ifnot", []);
+		ifNot.textContent = "如果不一样：" + entry.if_not;
+		return node("div", "cx-judge", [title, list, ifNot]);
+	}
+	for (const scope of document.querySelectorAll(DATA.scope)) {
+		for (const cmdline of scope.querySelectorAll(".cmdline")) {
+			const entry = DATA.cmds[cmdline.querySelector("code").textContent.trim()];
+			if (!entry) { cmdline.dataset.cxMissing = "1"; continue; }
+			const parts = [];
+			if (entry.goal) parts.push(labelled("cx-goal", "目的：", entry.goal));
+			parts.push(labelled("cx-does", "这条命令做什么：", entry.does));
+			if (entry.checks) parts.push(judge(entry));
+			cmdline.after(...parts);
+			const step = cmdline.closest("li");
+			if (step) step.querySelectorAll(":scope > dl, :scope > p.muted").forEach((old) => { old.style.display = "none"; });
+		}
+		for (const box of scope.querySelectorAll(".s6-demo")) {
+			const demo = (DATA.demos || {})[box.querySelector("h3").textContent.trim()];
+			if (demo) {
+				box.querySelector("h3").after(labelled("cx-goal", "这个演示要说明：", demo.goal));
+				box.append(judge(demo));
+			}
+			if (box.querySelector(".cx-judge")) box.querySelectorAll(".s6-ok").forEach((old) => { old.style.display = "none"; });
+		}
+	}
+})();
+</script>
+<!-- cmd-explain:end -->
+</body>
+</html>

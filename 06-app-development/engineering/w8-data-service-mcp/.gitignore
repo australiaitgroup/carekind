@@ -1,0 +1,32 @@
+# W8 本地环境与运行产物：只提交源码、文档、pyproject.toml 和 requirements.lock
+
+# 虚拟环境
+.venv/
+
+# 凭证：本课不需要密钥；如果以后有，只提交 .env.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python 缓存与构建产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# 后续步骤的运行产物：SQLite 数据库和本地运行目录
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+var/
