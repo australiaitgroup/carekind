@@ -1,0 +1,30 @@
+[
+	{
+		"resident_id": "RES-A01",
+		"organisation_id": "ORG-A",
+		"display_name": "示例住户 A01",
+		"room": "A-101",
+		"daily_preferences": ["早餐喜欢配一杯温水", "上午喜欢去活动室听音乐"]
+	},
+	{
+		"resident_id": "RES-A02",
+		"organisation_id": "ORG-A",
+		"display_name": "示例住户 A02",
+		"room": "A-102",
+		"daily_preferences": ["天气好时喜欢去花园走走"]
+	},
+	{
+		"resident_id": "RES-A03",
+		"organisation_id": "ORG-A",
+		"display_name": "示例住户 A03",
+		"room": "A-103",
+		"daily_preferences": ["喜欢自己挑选当天的衣服"]
+	},
+	{
+		"resident_id": "RES-B01",
+		"organisation_id": "ORG-B",
+		"display_name": "示例住户 B01",
+		"room": "B-201",
+		"daily_preferences": ["喜欢参加上午的合唱活动"]
+	}
+]

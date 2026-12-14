@@ -1,0 +1,72 @@
+[
+	{
+		"transcript_id": "TR-A01",
+		"task_id": "TASK-A01",
+		"resident_id": "RES-A01",
+		"organisation_id": "ORG-A",
+		"current_version": 1,
+		"versions": [
+			{
+				"version": 1,
+				"text": "示例住户 A01 早餐吃了吐司，喝了一杯温水，说九点半想去活动室听音乐。",
+				"created_by": "STAFF-A1",
+				"created_at": "2026-12-11T08:40:00+11:00",
+				"note": "首次转录"
+			}
+		],
+		"confirmations": [
+			{
+				"version": 1,
+				"confirmed_by": "STAFF-A1",
+				"confirmed_at": "2026-12-11T08:45:00+11:00"
+			}
+		]
+	},
+	{
+		"transcript_id": "TR-A02",
+		"task_id": "TASK-A02",
+		"resident_id": "RES-A02",
+		"organisation_id": "ORG-A",
+		"current_version": 1,
+		"versions": [
+			{
+				"version": 1,
+				"text": "陪示例住户 A02 在花园散步约十分钟，路上聊了天气，回来后在客厅休息。",
+				"created_by": "STAFF-A1",
+				"created_at": "2026-12-11T10:20:00+11:00",
+				"note": "首次转录"
+			}
+		],
+		"confirmations": []
+	},
+	{
+		"transcript_id": "TR-A03",
+		"task_id": "TASK-A03",
+		"resident_id": "RES-A03",
+		"organisation_id": "ORG-A",
+		"current_version": 2,
+		"versions": [
+			{
+				"version": 1,
+				"text": "协助示例住户 A03 挑选了蓝色外套。",
+				"created_by": "STAFF-A2",
+				"created_at": "2026-12-11T09:30:00+11:00",
+				"note": "首次转录"
+			},
+			{
+				"version": 2,
+				"text": "协助示例住户 A03 挑选了蓝色外套和灰色围巾。",
+				"created_by": "STAFF-A2",
+				"created_at": "2026-12-11T11:05:00+11:00",
+				"note": "编辑：补充了围巾"
+			}
+		],
+		"confirmations": [
+			{
+				"version": 1,
+				"confirmed_by": "STAFF-A2",
+				"confirmed_at": "2026-12-11T09:35:00+11:00"
+			}
+		]
+	}
+]

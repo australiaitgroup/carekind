@@ -1,0 +1,38 @@
+[
+	{
+		"task_id": "TASK-A01",
+		"organisation_id": "ORG-A",
+		"shift_id": "SHIFT-A-AM",
+		"resident_id": "RES-A01",
+		"assigned_staff_id": "STAFF-A1",
+		"title": "协助早餐",
+		"details": "早餐时在旁协助，按住户习惯准备一杯温水。"
+	},
+	{
+		"task_id": "TASK-A02",
+		"organisation_id": "ORG-A",
+		"shift_id": "SHIFT-A-AM",
+		"resident_id": "RES-A02",
+		"assigned_staff_id": "STAFF-A1",
+		"title": "陪同花园散步",
+		"details": "上午天气合适时陪同住户在花园散步。"
+	},
+	{
+		"task_id": "TASK-A03",
+		"organisation_id": "ORG-A",
+		"shift_id": "SHIFT-A-AM",
+		"resident_id": "RES-A03",
+		"assigned_staff_id": "STAFF-A2",
+		"title": "协助挑选当天衣物",
+		"details": "早上协助住户按自己的意愿挑选衣物。"
+	},
+	{
+		"task_id": "TASK-B01",
+		"organisation_id": "ORG-B",
+		"shift_id": "SHIFT-B-AM",
+		"resident_id": "RES-B01",
+		"assigned_staff_id": "STAFF-B1",
+		"title": "陪同参加合唱活动",
+		"details": "上午陪同住户到活动室参加合唱。"
+	}
+]

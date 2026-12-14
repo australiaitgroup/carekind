@@ -1,0 +1,32 @@
+[
+	{
+		"shift_id": "SHIFT-A-AM",
+		"organisation_id": "ORG-A",
+		"name": "示例机构 A 早班",
+		"starts_at": "2026-12-11T07:00:00+11:00",
+		"ends_at": "2026-12-11T15:00:00+11:00",
+		"assignments": [
+			{
+				"staff_id": "STAFF-A1",
+				"resident_ids": ["RES-A01", "RES-A02"]
+			},
+			{
+				"staff_id": "STAFF-A2",
+				"resident_ids": ["RES-A03"]
+			}
+		]
+	},
+	{
+		"shift_id": "SHIFT-B-AM",
+		"organisation_id": "ORG-B",
+		"name": "示例机构 B 早班",
+		"starts_at": "2026-12-11T07:00:00+11:00",
+		"ends_at": "2026-12-11T15:00:00+11:00",
+		"assignments": [
+			{
+				"staff_id": "STAFF-B1",
+				"resident_ids": ["RES-B01"]
+			}
+		]
+	}
+]

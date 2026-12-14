@@ -1,0 +1,30 @@
+[
+	{
+		"principal_id": "STAFF-A1",
+		"display_name": "示例员工 A1",
+		"role": "staff",
+		"organisation_id": "ORG-A",
+		"assigned_shift_ids": ["SHIFT-A-AM"]
+	},
+	{
+		"principal_id": "STAFF-A2",
+		"display_name": "示例员工 A2",
+		"role": "staff",
+		"organisation_id": "ORG-A",
+		"assigned_shift_ids": ["SHIFT-A-AM"]
+	},
+	{
+		"principal_id": "STAFF-B1",
+		"display_name": "示例员工 B1",
+		"role": "staff",
+		"organisation_id": "ORG-B",
+		"assigned_shift_ids": ["SHIFT-B-AM"]
+	},
+	{
+		"principal_id": "FAMILY-A01",
+		"display_name": "示例家属 A01",
+		"role": "family",
+		"organisation_id": "ORG-A",
+		"related_resident_ids": ["RES-A01"]
+	}
+]

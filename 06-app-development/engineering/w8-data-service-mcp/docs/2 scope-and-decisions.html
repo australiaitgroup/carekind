@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 02 步：课堂范围、技术和运行环境</title>
+<style>
+	:root {
+		--ink: #1f2933;
+		--muted: #52606d;
+		--line: #d9e2ec;
+		--bg: #f7f9fb;
+		--card: #ffffff;
+		--accent: #2759a8;
+		--pass-bg: #e3f4ea; --pass-ink: #1d6b3c; --pass-line: #8fcfa8;
+		--warn-bg: #fff4dc; --warn-ink: #85560b; --warn-line: #f0c46b;
+		--fail-bg: #fde8e8; --fail-ink: #9b1c1c; --fail-line: #f0a3a3;
+		--later-bg: #e8effa; --later-ink: #24508f; --later-line: #9fb9e3;
+		--pending-bg: #f1f1f3; --pending-ink: #4a4a55; --pending-line: #b8b8c2;
+		--tbd-bg: #f3eafb; --tbd-ink: #6a3291; --tbd-line: #c9a6e6;
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; font-size: 17px; }
+	body {
+		margin: 0;
+		font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+		font-size: 1rem;
+		line-height: 1.7;
+		color: var(--ink);
+		background: var(--bg);
+		overflow-x: hidden;
+	}
+	main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+	h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 12px; }
+	h2 { font-size: 1.5rem; margin: 56px 0 8px; padding-top: 8px; border-top: 3px solid var(--line); }
+	h3 { font-size: 1.15rem; margin: 0 0 6px; }
+	h4 { font-size: 1rem; margin: 18px 0 6px; color: var(--muted); }
+	p { margin: 0 0 12px; }
+	a { color: var(--accent); }
+	code, .path {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 0.95em;
+		background: #eef2f6;
+		padding: 1px 5px;
+		border-radius: 4px;
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+	.lead { font-size: 1.12rem; }
+	.section-intro { color: var(--muted); margin-bottom: 20px; }
+	.term-note { color: var(--muted); font-size: 0.95em; }
+
+	/* 顶部 */
+	.snapshot {
+		background: #fffdf5;
+		border: 1px solid #ecdfb4;
+		border-left: 6px solid #d9a826;
+		border-radius: 8px;
+		padding: 14px 18px;
+		margin: 20px 0;
+	}
+	.snapshot strong { color: #6b4f00; }
+	.guide { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 16px 0 0; }
+	.guide li { flex: 1 1 220px; }
+	.guide a {
+		display: block; height: 100%;
+		background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+		padding: 12px 14px; text-decoration: none; color: var(--ink);
+	}
+	.guide a:hover, .guide a:focus-visible { border-color: var(--accent); }
+	.guide .num {
+		display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center;
+		border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-right: 8px;
+	}
+	.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.95rem; }
+
+	/* 状态标签：文字 + 符号 + 颜色 */
+	.status {
+		display: inline-flex; align-items: center; gap: 6px;
+		border: 1px solid; border-radius: 999px; padding: 1px 12px;
+		font-size: 0.95rem; font-weight: 600; white-space: normal;
+	}
+	.status::before { font-weight: 700; }
+	.s-pass { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+	.s-pass::before { content: "✓"; }
+	.s-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+	.s-warn::before { content: "!"; }
+	.s-fail { background: var(--fail-bg); color: var(--fail-ink); border-color: var(--fail-line); }
+	.s-fail::before { content: "✕"; }
+	.s-later { background: var(--later-bg); color: var(--later-ink); border-color: var(--later-line); }
+	.s-later::before { content: "○"; }
+	.s-pending { background: var(--pending-bg); color: var(--pending-ink); border-color: var(--pending-line); }
+	.s-pending::before { content: "⏸"; }
+	.s-tbd { background: var(--tbd-bg); color: var(--tbd-ink); border-color: var(--tbd-line); }
+	.s-tbd::before { content: "?"; }
+
+	/* 工具条和按钮 */
+	.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+	button {
+		font: inherit; font-size: 0.95rem; cursor: pointer;
+		border: 1px solid var(--accent); color: var(--accent); background: #fff;
+		border-radius: 8px; padding: 6px 14px;
+	}
+	button:hover { background: #eef3fb; }
+	button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+	.copy { font-size: 0.9rem; padding: 0 10px; margin-left: 6px; border-radius: 6px; vertical-align: 1px; }
+	.copy.done { background: var(--pass-bg); color: var(--pass-ink); border-color: var(--pass-line); }
+
+	/* 卡片 */
+	.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+	.cards.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+	.card {
+		background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+		padding: 18px 20px; display: flex; flex-direction: column; min-width: 0;
+	}
+	.card .plain { color: var(--muted); margin: 4px 0 12px; }
+	.card .badge-row { margin: 4px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+	.card .num-tag { color: var(--muted); font-weight: 700; margin-right: 6px; }
+	details.more { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
+	details.more > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+	details.more dl { margin: 10px 0 0; }
+	details.more dt { font-weight: 700; margin-top: 10px; }
+	details.more dd { margin: 2px 0 0; }
+	details.more ul { margin: 6px 0 0; padding-left: 1.2em; }
+	details.block { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 20px; margin-top: 16px; }
+	details.block > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+	details.block ul { padding-left: 1.2em; }
+
+	/* 第 1 节：做了什么 */
+	.did { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; list-style: none; padding: 0; margin: 0; }
+	.did li { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--pass-line); border-radius: 10px; padding: 12px 16px; }
+	.did strong { display: block; font-size: 1.05rem; }
+	.contrast { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 18px; }
+	.contrast > div { border-radius: 12px; padding: 14px 18px; min-width: 0; }
+	.contrast .yes { background: var(--pass-bg); border: 1px solid var(--pass-line); }
+	.contrast .no { background: var(--pending-bg); border: 1px dashed var(--pending-line); }
+	.contrast h3 { margin-bottom: 8px; }
+	.contrast ul { margin: 0; padding-left: 1.2em; }
+
+	/* 第 3 节：概念 */
+	.example { background: #f6f8fb; border-left: 4px solid var(--line); padding: 8px 12px; margin: 8px 0 0; font-size: 0.95rem; }
+	.versions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+	.ver { border: 2px solid var(--line); border-radius: 8px; padding: 4px 10px; background: #fff; font-size: 0.95rem; }
+	.ver.ok { border-color: var(--pass-line); background: var(--pass-bg); }
+	.ver.wait { border-style: dashed; border-color: var(--warn-line); background: var(--warn-bg); }
+	.two-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0; margin-top: 18px; border: 2px solid var(--accent); border-radius: 12px; overflow: hidden; }
+	.two-actions > div { padding: 14px 18px; background: #fff; min-width: 0; }
+	.two-actions > div + div { border-left: 2px dashed var(--line); }
+	.two-actions .tag { font-size: 0.95rem; font-weight: 700; color: var(--muted); }
+	.big-ne { text-align: center; font-size: 1.15rem; font-weight: 700; color: var(--accent); margin: 10px 0 0; }
+
+	/* 第 5 节：检查结果 */
+	.counters { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; list-style: none; padding: 0; }
+	.counters li { flex: 1 1 140px; border-radius: 12px; padding: 10px 14px; border: 1px solid; }
+	.counters .n { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+	.counters .pass { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.counters .warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+	.counters .fail { background: #fff; border-color: var(--line); color: var(--muted); }
+	.counters .pending { background: var(--pending-bg); border-color: var(--pending-line); color: var(--pending-ink); }
+	.check-list { list-style: none; padding: 0; margin: 8px 0 0; }
+	.check-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+	.check-list li:last-child { border-bottom: none; }
+	.check-list .what { font-weight: 600; }
+	.check-list .detail { color: var(--muted); font-size: 0.95rem; flex-basis: 100%; }
+	.warn-box { margin-top: 16px; background: #fffaf0; border: 1px solid var(--warn-line); border-radius: 12px; padding: 14px 18px; }
+	.warn-box h3 { color: var(--warn-ink); }
+	.cmdline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+
+	/* 第 6 节：文件 */
+	.file-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; }
+	.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+	.panel.read { border-top: 6px solid var(--pass-line); }
+	.panel.config { border-top: 6px solid var(--pending-line); }
+	.files { list-style: none; padding: 0; margin: 8px 0 0; }
+	.files li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.files li:last-child { border-bottom: none; }
+	.files .path { font-weight: 600; }
+	.files .why { display: block; color: var(--muted); font-size: 0.95rem; }
+	.files .changed { font-size: 0.95rem; color: var(--muted); }
+
+	/* 第 7 节：怎么验证 */
+	.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+	.steps > li { counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 14px 60px; margin-bottom: 12px; }
+	.steps > li::before {
+		content: counter(step); position: absolute; left: 16px; top: 14px;
+		width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%;
+		background: var(--accent); color: #fff; font-weight: 700;
+	}
+	.steps dl { margin: 6px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 0.95rem; }
+	.steps dt { font-weight: 700; color: var(--muted); }
+	.steps dd { margin: 0; min-width: 0; }
+	.next { margin-top: 22px; background: repeating-linear-gradient(135deg, #fff, #fff 14px, #faf7fd 14px, #faf7fd 28px); border: 2px dashed var(--tbd-line); border-radius: 12px; padding: 14px 18px; }
+
+	footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 0.95rem; }
+
+	@media (max-width: 640px) {
+		main { padding: 20px 14px 48px; }
+		h1 { font-size: 1.6rem; }
+		.two-actions > div + div { border-left: none; border-top: 2px dashed var(--line); }
+		.steps > li { padding-left: 18px; padding-top: 52px; }
+		.steps dl { grid-template-columns: 1fr; }
+	}
+
+	@media print {
+		body { background: #fff; font-size: 11.5pt; }
+		main { max-width: none; padding: 0; }
+		.toolbar, .copy, .guide { display: none !important; }
+		.card, .panel, .steps > li, .warn-box, .contrast > div, .two-actions { break-inside: avoid; }
+		details > summary { list-style: none; color: var(--ink); }
+		details > summary::-webkit-details-marker { display: none; }
+		h2 { break-after: avoid; }
+		a { color: var(--ink); text-decoration: none; }
+		.status, .counters li, .ver { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+	/* 阅读辅助：先认识的词、每节"这一节回答" */
+	.ex-answer { background: #f2f7ff; border: 1px solid #c9daf5; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+	.ex-answer > strong:first-child { color: #24508f; }
+	.ex-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.ex-word { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+	.ex-word h3 { margin: 0; }
+	.ex-word p { margin: 0; }
+	.ex-word .ex-en { color: var(--muted); font-size: 0.95rem; font-weight: 400; }
+	.ex-word .ex-like { background: #fffaf0; border-left: 4px solid #e0b252; padding: 4px 10px; border-radius: 4px; }
+	.ex-word .ex-here { color: var(--muted); font-size: 0.95rem; }
+	@media print { .ex-word { break-inside: avoid; } }
+	/* filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.css） */
+	.fm { margin: 14px 0 6px; }
+	.fm-where { font-size: 15px; color: #4a5d68; margin: 0 0 12px; }
+	.fm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+	.fm-bar-t { font-size: 15px; color: #4a5d68; margin-right: 2px; }
+	.fm-bar button { font: inherit; font-size: 15px; line-height: 1.4; border: 1px solid #c9d6d4; background: #edf3f4; color: #142f40; border-radius: 9px; padding: 6px 14px; cursor: pointer; }
+	.fm-bar button[aria-pressed="true"] { background: #006d62; border-color: #006d62; color: #fff; }
+	.fm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: #4a5d68; margin: 0 0 10px; padding: 0; list-style: none; }
+	.fm-legend i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; border: 2px solid; vertical-align: -3px; margin-right: 6px; }
+	.fm-board { display: grid; align-items: stretch; background: #f6f6f0; border: 1px solid #dfe5e2; border-radius: 14px; padding: 14px; }
+	.fm-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.fm-group { display: flex; flex-direction: column; gap: 8px; }
+	.fm-q { font-size: 15px; font-weight: 600; color: #36546a; margin: 2px 2px 0; }
+	.fm-arrow { display: flex; align-items: center; justify-content: center; color: #b8541a; font-size: 24px; font-weight: 700; }
+	.fm-node { position: relative; display: block; width: 100%; text-align: left; font: inherit; color: #142f40; background: #fff; border: 2px solid #dfe5e2; border-radius: 10px; padding: 8px 10px 7px; cursor: pointer; transition: opacity .15s; }
+	.fm-name { display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; padding-right: 44px; }
+	.fm-sub { display: block; font-size: 14px; color: #4a5d68; margin-top: 2px; line-height: 1.45; }
+	.fm-kind { display: inline-block; font-size: 14px; margin-top: 4px; padding: 0 7px; border-radius: 6px; }
+	.fm-ord { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #cc5817; color: #fff; font-size: 14px; line-height: 24px; text-align: center; font-weight: 700; }
+	.fm-ord[hidden] { display: none; }
+	/* 底色用变量，并用 .fm-board 提高优先级：页面原有的 button、button:hover、button[aria-pressed] 规则不能盖掉它 */
+	.k-new { --fm-bg: #fff8ee; --fm-line: #e9a874; } .k-new .fm-kind { background: #fde3c8; color: #8a3a0c; }
+	.k-mod { --fm-bg: #f1faf6; --fm-line: #93cdbd; } .k-mod .fm-kind { background: #d4efe6; color: #0b5a4c; }
+	.k-old { --fm-bg: #f0f2f1; --fm-line: #d0d7d4; } .k-old .fm-kind { background: #e1e6e4; color: #3f525c; }
+	.k-local { --fm-bg: #fbfcfc; --fm-line: #a9b6bd; } .k-local .fm-kind { background: #e7ecef; color: #3f525c; }
+	.k-later { --fm-bg: #f4f8fd; --fm-line: #8fb0d6; } .k-later .fm-kind { background: #dde8f6; color: #24476e; }
+	.fm-board .fm-node, .fm-board .fm-node:hover, .fm-board .fm-node[aria-pressed="true"] { background: var(--fm-bg); border-color: var(--fm-line); color: #142f40; }
+	.fm-board .k-local, .fm-board .k-later { border-style: dashed; }
+	.fm-legend .k-new { border-color: #e9a874; background: #fff8ee; } .fm-legend .k-mod { border-color: #93cdbd; background: #f1faf6; }
+	.fm-legend .k-old { border-color: #b9c3bf; background: #f0f2f1; } .fm-legend .k-local { border-color: #a9b6bd; border-style: dashed; background: #fff; }
+	.fm-legend .k-later { border-color: #8fb0d6; border-style: dashed; background: #f4f8fd; }
+	.fm-node:hover, .fm-node:focus-visible { outline: 3px solid #f0a05a; outline-offset: 1px; }
+	.fm-board .fm-node[aria-pressed="true"] { outline: 3px solid #cc5817; outline-offset: 1px; box-shadow: 0 4px 14px #cc581733; }
+	.fm-node.fm-dim { opacity: .32; }
+	.fm-info { margin-top: 12px; border: 1px solid #e8c9a8; background: #fffaf3; border-radius: 12px; padding: 12px 16px; min-height: 5.5em; }
+	.fm-info h4 { margin: 0 0 6px; font-size: 16px; color: #a74612; overflow-wrap: anywhere; }
+	.fm-info p { margin: 0; }
+	.fm-info dl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+	.fm-info dt { color: #4a5d68; font-weight: 600; }
+	.fm-info dd { margin: 0; overflow-wrap: anywhere; }
+	.fm-info code { font-size: 14.5px; }
+	.fm-hint { color: #4a5d68; font-size: 15px; margin-top: 6px !important; }
+	@media (max-width: 760px) {
+		.fm-board { grid-template-columns: minmax(0, 1fr) !important; padding: 10px; }
+		.fm-arrow { transform: rotate(90deg); height: 30px; }
+		.fm-info dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+		.fm-info dd { margin-bottom: 6px; }
+	}
+	@media print { .fm-bar { display: none; } .fm-node.fm-dim { opacity: 1; } }
+	.fm-jump { margin: 14px 0 0; }
+	.fm-jump a { display: block; border: 2px solid #e9a874; background: #fff8ee; color: #142f40; border-radius: 12px; padding: 10px 14px; font-size: 16px; text-decoration: none; }
+	.fm-jump a:hover { background: #fff1df; }
+	.fm-jump-t { display: inline-block; background: #cc5817; color: #fff; border-radius: 8px; padding: 1px 10px; margin-right: 10px; font-weight: 700; }
+	/* filemap:end */
+</style>
+</head>
+<body>
+<main>
+
+<header>
+	<p class="term-note">careKind · W8 课程练习 · 第 02 步 · 阅读版</p>
+	<h1>W8 第 02 步：课堂范围、技术和运行环境</h1>
+	<p class="lead">
+		这一步确定了<strong>这堂课做到哪里</strong>、<strong>用什么技术</strong>，并为 W8 准备了一个<strong>独立的 Python 运行环境</strong>，依赖版本全部固定。
+		环境已经检查通过，但<strong>还没有写任何业务功能</strong>：没有合成数据、没有 service、没有 MCP 工具、没有数据库。
+	</p>
+	<div class="snapshot" role="note">
+		<strong>这是保存下来的检查快照，打开网页不会重新检查你的电脑。</strong>
+		环境检查时间 12/12/2026 18:02 AEDT，在课程维护人的电脑上运行（macOS Apple Silicon）。
+		内容依据：<a href="scope-and-decisions.md">scope-and-decisions.md</a>、<a href="../README.md">W8 README</a>、<code>pyproject.toml</code>、<code>requirements.lock</code> 和当次 doctor 的输出。
+		网页靠人工同步；与 Markdown 或实际配置不一致时，以 Markdown 和配置为准。
+		第 01 步的盘点见 <a href="1%20data-inventory.html">1 data-inventory.html</a>。
+	</div>
+
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识 7 个词</a></li>
+			<li><a href="#did"><span class="num">2</span>本步做了什么</a></li>
+			<li><a href="#scope"><span class="num">3</span>本课做到哪里</a></li>
+			<li><a href="#concepts"><span class="num">4</span>本课自己定义的概念</a></li>
+			<li><a href="#tech"><span class="num">5</span>选了什么技术</a></li>
+			<li><a href="#check"><span class="num">6</span>环境检查结果</a></li>
+			<li><a href="#files"><span class="num">7</span>新文件图</a></li>
+			<li><a href="#verify"><span class="num">8</span>自己验证</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 7 节 →</a></p>
+		<p style="margin-top:14px">状态标签同时用文字和符号表示：</p>
+		<ul class="legend">
+			<li><span class="status s-pass">通过 / 已就绪</span></li>
+			<li><span class="status s-warn">警告</span></li>
+			<li><span class="status s-fail">失败</span></li>
+			<li><span class="status s-pending">未验证</span></li>
+			<li><span class="status s-later">后续实现</span></li>
+			<li><span class="status s-tbd">待确认</span></li>
+		</ul>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-title">
+	<h2 id="words-title">1. 先认识 7 个词</h2>
+	<p class="section-intro">这一步讲的是“开工前把工具准备好”。下面这些词会反复出现，先用生活里的比方认识一下。</p>
+	<div class="ex-words">
+		<div class="ex-word">
+			<h3>运行环境和 .venv <span class="ex-en">虚拟环境</span></h3>
+			<p>一个独立的 Python，加上为这门课装好的一套库。只给 W8 用，不影响电脑上的其他项目。</p>
+			<p class="ex-like">比方：给这门课单独准备的一个工具箱，不和家里别的工具混在一起；弄坏了扔掉重配一个就行。</p>
+			<p class="ex-here">本课：W8 目录里的 <code>.venv</code> 文件夹，用 Python 3.12。</p>
+		</div>
+		<div class="ex-word">
+			<h3>依赖和依赖锁 <span class="ex-en">dependency / lock</span></h3>
+			<p>依赖 = 程序要用到的、别人写好的库；依赖锁 = 把每个库的确切版本都记下来。</p>
+			<p class="ex-like">比方：菜谱写明“某品牌、某规格的面粉”，每个人照着做出来味道才一样。</p>
+			<p class="ex-here">本课：<code>requirements.lock</code> 记了 59 个包的确切版本。</p>
+		</div>
+		<div class="ex-word">
+			<h3>doctor <span class="ex-en">环境检查命令</span></h3>
+			<p>一个只读的检查命令：逐项看环境是否就绪，只报告，不安装、不修改任何东西。</p>
+			<p class="ex-like">比方：出车前的检查清单：轮胎、油量、灯光逐项打勾。</p>
+			<p class="ex-here">本课：<code>.venv/bin/python -m carekind_w8.cli.doctor</code>。</p>
+		</div>
+		<div class="ex-word">
+			<h3>MCP 和 SDK <span class="ex-en">Model Context Protocol</span></h3>
+			<p>MCP = 让 AI 工具按统一方式调用外部程序的接口；SDK = 官方提供的、用来写这种程序的工具包；stdio = 在本机通过命令行通信，不走网络。</p>
+			<p class="ex-like">比方：MCP 像统一规格的插座，SDK 是做插头的工具。</p>
+			<p class="ex-here">本课：官方 MCP Python SDK 2.3.0 已装好；MCP server 还没写。</p>
+		</div>
+		<div class="ex-word">
+			<h3>bridge <span class="ex-en">桥接代码</span></h3>
+			<p>W8 里专门负责调用 W7 的一小段代码。只有它能碰 W7，其他地方都不直接用 W7。</p>
+			<p class="ex-like">比方：两栋楼之间只开一扇门，进出都走这扇门，好管理。</p>
+			<p class="ex-here">本课：后续写一个 bridge 调用 W7 的 <code>retrieve()</code>，不复制 W7 的代码。</p>
+		</div>
+		<div class="ex-word">
+			<h3>service <span class="ex-en">业务程序</span></h3>
+			<p>把“读取住户”“创建 Draft”这些功能和规则包在一起的程序。调用者只找它，不直接碰数据。</p>
+			<p class="ex-like">比方：餐厅的厨房：客人点菜，厨房负责按规矩做好端出来。</p>
+			<p class="ex-here">本课：四个目标能力都要靠 service 实现，现在还没写。</p>
+		</div>
+		<div class="ex-word">
+			<h3>SQLite <span class="ex-en">单文件数据库</span></h3>
+			<p>存在一个文件里的小型数据库。Python 自带，不用另装服务器。</p>
+			<p class="ex-like">比方：一个随身带的账本，不需要去银行开户。</p>
+			<p class="ex-here">本课：后续用来保存 Draft、版本、幂等记录和审计；现在还没有创建数据库文件。</p>
+		</div>
+	</div>
+</section>
+
+<!-- ============ 1 本步做了什么 ============ -->
+<section id="did" aria-labelledby="did-title">
+	<h2 id="did-title">2. 本步做了什么</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>第 02 步一共做了哪四件事？“环境准备好了”到底能说明什么、<strong>不能</strong>说明什么？</p>
+	<ul class="did">
+		<li><strong>确定课堂范围</strong>本课只做四个能力，并写清楚哪些不做。</li>
+		<li><strong>选择技术</strong>Python 3.12、JSON、SQLite、官方 MCP Python SDK。</li>
+		<li><strong>固定依赖</strong>每个库都锁定到具体版本，大家装出来的环境一致。</li>
+		<li><strong>准备独立环境</strong>W8 有自己的 <code>.venv</code>，不影响电脑上的其他 Python 项目。</li>
+	</ul>
+	<div class="contrast">
+		<div class="yes">
+			<h3>环境准备好了，意思是</h3>
+			<ul>
+				<li>依赖都装上了，版本和锁文件一致，彼此没有冲突</li>
+				<li>需要的模块都能导入</li>
+				<li>W7 的检索代码、配置和索引文件都在</li>
+			</ul>
+		</div>
+		<div class="no">
+			<h3>还不能说的</h3>
+			<ul>
+				<li>"业务功能已经实现"：四个目标能力都还没写</li>
+				<li>"W7 检索已验证"：这一步没有执行过检索</li>
+				<li>"MCP 工具能用了"：MCP server 还没写</li>
+			</ul>
+		</div>
+	</div>
+</section>
+
+<!-- ============ 2 本课做到哪里 ============ -->
+<section id="scope" aria-labelledby="scope-title">
+	<h2 id="scope-title">3. 本课做到哪里</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>这门课最后要做出哪几个功能？答案是 4 个，现在都还没写，只是定了目标。卡片下面还写了“本课不做什么”和教学用的两种角色（family、staff）。</p>
+	<p class="section-intro">四个目标能力。现在<strong>全部是"后续实现"</strong>：只定了目标，还没有代码。</p>
+	<div class="toolbar">
+		<button type="button" data-expand="all">展开全部技术细节</button>
+		<button type="button" data-expand="none">收起全部</button>
+	</div>
+	<div class="cards four">
+		<article class="card" aria-labelledby="g1">
+			<h3 id="g1"><span class="num-tag">①</span>读取住户</h3>
+			<div class="badge-row"><span class="status s-later">后续实现</span></div>
+			<p class="plain">按编号读出一位合成住户的基本信息和照护要点。</p>
+			<details class="more"><summary>细节</summary>
+				<dl><dt>数据来源</dt><dd>第 03 步建立的合成 JSON。现在还没有这些文件。</dd>
+				<dt>谁能读</dt><dd><code>staff</code>，限所属机构和分配范围。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="g2">
+			<h3 id="g2"><span class="num-tag">②</span>读取任务</h3>
+			<div class="badge-row"><span class="status s-later">后续实现</span></div>
+			<p class="plain">读出某个班次里分配给某位员工的照护任务。</p>
+			<details class="more"><summary>细节</summary>
+				<dl><dt>数据来源</dt><dd>第 03 步建立的合成 JSON。</dd>
+				<dt>说明</dt><dd>PRD 里没有 Task，本课另给了教学定义（见第 3 节）。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="g3">
+			<h3 id="g3"><span class="num-tag">③</span>搜索政策</h3>
+			<div class="badge-row"><span class="status s-later">后续实现</span><span class="status s-pending">W7 检索未重新验证</span></div>
+			<p class="plain">复用 W7 已有的政策检索，按角色和日期先筛选，再找相关内容。</p>
+			<details class="more"><summary>细节</summary>
+				<dl><dt>做法</dt><dd>后续写一个 bridge，调用 W7 的 <code>retrieve()</code>，不复制 W7 的代码。</dd>
+				<dt>谁能读</dt><dd><code>family</code> 只搜允许 family 读的政策；<code>staff</code> 可以搜索政策。</dd>
+				<dt>现在的状态</dt><dd>只确认了模块能导入、文件存在，没有执行过检索。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="g4">
+			<h3 id="g4"><span class="num-tag">④</span>创建待审核 Draft</h3>
+			<div class="badge-row"><span class="status s-later">后续实现</span></div>
+			<p class="plain">根据一份已确认转录，创建一条 Progress Note 草稿，状态固定为<strong>待审核</strong>。</p>
+			<details class="more"><summary>细节</summary>
+				<dl><dt>保存</dt><dd>后续用 SQLite 保存 Draft、版本、幂等记录和审计。</dd>
+				<dt>不做</dt><dd>不自动确认，不发布到客户系统。审核 Draft 的动作本课不实现。</dd></dl>
+			</details>
+		</article>
+	</div>
+
+	<details class="block">
+		<summary>本课不做什么</summary>
+		<ul>
+			<li>不引入 Agent loop（让模型自己决定连续调用哪些工具）</li>
+			<li>不做 Remote MCP（经网络访问）和 OAuth 登录</li>
+			<li>不做新的语音识别，不用 LLM 生成文书内容</li>
+			<li>不连接真实客户系统</li>
+			<li>工具由人通过命令行显式调用（本地 stdio 方式）</li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>教学角色：只有 family 和 staff</summary>
+		<ul>
+			<li><code>family</code>：只搜索允许 family 阅读的政策。</li>
+			<li><code>staff</code>：搜索政策；后续按所属机构和分配范围读取住户、任务，并创建 Draft。</li>
+			<li>这是<strong>教学权限方案</strong>，不实现产品的全部角色。角色由调用程序传入，不从问题文字里读取。</li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>维护人和待确认事项</summary>
+		<ul>
+			<li>课程维护人：<strong>Alex</strong>。只维护这份课程练习，<strong>不是</strong>产品数据的 owner。</li>
+			<li><span class="status s-tbd">待确认</span> 生产审计保留期：Shift PRD 写"≥ 7 年"，数据保留表写"≥ 12 个月（建议 7 年）"。本课不实现自动清理，也不替产品决定。</li>
+		</ul>
+	</details>
+</section>
+
+<!-- ============ 3 关键概念 ============ -->
+<section id="concepts" aria-labelledby="concepts-title">
+	<h2 id="concepts-title">4. 本课自己定义的概念</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>产品文档（PRD）里没有“任务”和“已确认转写”，可本课要用到它们，所以本课自己下了定义。<strong>最重要的一点：确认转录 ≠ 审核 Draft</strong>，两者确认的是不同的事。</p>
+	<p class="section-intro">PRD 里没有 Task，也没有"已确认转写"。这里是<strong>本课的教学定义</strong>，不是产品定义。例子里的人都是虚构的。</p>
+	<div class="cards">
+		<article class="card" aria-labelledby="k1">
+			<h3 id="k1">Task（照护任务）</h3>
+			<p>一条合成照护任务，同时关联<strong>一位住户</strong>、<strong>一个班次</strong>和<strong>一位被分配的员工</strong>。</p>
+			<p class="example">例：早班里，"示例护理员 A"被分配给"示例住户 01"，任务是"协助早餐"。</p>
+		</article>
+		<article class="card" aria-labelledby="k2">
+			<h3 id="k2">已确认转录</h3>
+			<p>口述转录<strong>经人检查后确认</strong>的那个具体文字版本。文字一改就是新版本，<strong>必须重新确认</strong>。</p>
+			<div class="versions" aria-label="版本示例">
+				<span class="ver ok">v1 "早餐吃了一半" · 已确认</span>
+				<span aria-hidden="true">→ 被修改 →</span>
+				<span class="ver wait">v2 "早餐吃了大半" · 未确认</span>
+			</div>
+			<p class="example">v2 还没确认，不能用来创建 Draft；v1 的确认也不能沿用到 v2 上。</p>
+		</article>
+		<article class="card" aria-labelledby="k3">
+			<h3 id="k3">待审核 Draft</h3>
+			<p>根据已确认转录生成的 Progress Note 草稿。本课里它<strong>一直停在"待审核"</strong>。</p>
+			<p class="example">系统不会自动把它变成正式记录，也不会发到任何客户系统。护士审核这一步本课不实现。</p>
+		</article>
+	</div>
+	<div class="two-actions" role="group" aria-label="两个不同的动作">
+		<div>
+			<span class="tag">动作 A · 本课会用到</span>
+			<h3>确认转录</h3>
+			<p>确认的是："这段文字和我说的话一致。"</p>
+			<p>结果：得到一份已确认转录，可以作为 Draft 的依据。</p>
+		</div>
+		<div>
+			<span class="tag">动作 B · 本课不实现</span>
+			<h3>审核 Draft</h3>
+			<p>确认的是："这条记录可以成为正式记录。"</p>
+			<p>结果：本课的 Draft 一直停在"待审核"。</p>
+		</div>
+	</div>
+	<p class="big-ne">确认了转录 ≠ Draft 审核通过</p>
+</section>
+
+<!-- ============ 4 技术选择 ============ -->
+<section id="tech" aria-labelledby="tech-title">
+	<h2 id="tech-title">5. 我们选了什么技术</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>用了哪些技术、每样拿来做什么、为什么选它、版本是多少？每张卡片的折叠部分是理由和证据，第一次看可以先跳过。</p>
+	<p class="section-intro">每张卡片说明用途和理由。版本号来自 <code>pyproject.toml</code>、<code>requirements.lock</code> 和 doctor 的输出。</p>
+	<div class="cards">
+		<article class="card" aria-labelledby="t-py">
+			<h3 id="t-py">Python 3.12.12</h3>
+			<div class="badge-row"><span class="status s-pass">已安装并检查</span></div>
+			<p class="plain">运行全部代码。用的是本机已有的 Homebrew Python 3.12，没有下载新的运行时。</p>
+			<details class="more"><summary>为什么不用系统默认的 Python 3.15</summary>
+				<dl><dt>证据</dt><dd>W7 固定的 <code>torch==2.8.0</code> 在 PyPI 上只发布了 Python 3.9–3.13 的安装包（12/12/2026 查询），3.15 装不上。</dd>
+				<dt>解释器</dt><dd>建环境用 <code>/opt/homebrew/bin/python3.12</code>；运行时用 W8 的 <code>.venv/bin/python</code>。</dd>
+				<dt>Python 范围</dt><dd><code>pyproject.toml</code> 写 <code>&gt;=3.12,&lt;3.13</code>：只在 3.12 上验证过。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="t-venv">
+			<h3 id="t-venv">独立的 .venv</h3>
+			<div class="badge-row"><span class="status s-pass">已创建</span></div>
+			<p class="plain">放在 W8 目录里的虚拟环境，和其他项目、全局 Python 隔离。</p>
+			<details class="more"><summary>细节</summary>
+				<dl><dt>好处</dt><dd>每个人按同一份锁文件安装，版本一致；出问题删掉 <code>.venv</code> 重建即可。</dd>
+				<dt>不提交</dt><dd><code>.venv</code> 已写进 W8 的 <code>.gitignore</code>。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="t-mcp">
+			<h3 id="t-mcp">官方 MCP Python SDK 2.3.0</h3>
+			<div class="badge-row"><span class="status s-pass">已安装并导入</span><span class="status s-later">MCP server 后续实现</span></div>
+			<p class="plain">后续把 service 暴露成 MCP 工具，在本机用 stdio 方式调用。</p>
+			<details class="more"><summary>为什么选这个版本 · 一个常见坑</summary>
+				<dl><dt>版本</dt><dd><code>mcp==2.3.0</code>，2026-10-02 发布的最新正式版。PyPI 和 GitHub release 都没有标预发布，也没有被撤回。没有用 <code>main</code> 分支或 <code>2.0.0rc1</code>。</dd>
+				<dt>常见坑</dt><dd>v1 的 <code>FastMCP</code> 在 2.x 改名为 <code>MCPServer</code>，要写 <code>from mcp.server.mcpserver import MCPServer</code>。网上很多 v1 教程里的 <code>from mcp.server.fastmcp import FastMCP</code> 在 2.3.0 下会直接报错（已在 <code>.venv</code> 里实际试过）。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="t-json">
+			<h3 id="t-json">JSON</h3>
+			<div class="badge-row"><span class="status s-pass">标准库，无需安装</span><span class="status s-later">第 03 步开始使用</span></div>
+			<p class="plain">存放合成的住户、班次、任务和转录输入。</p>
+			<details class="more"><summary>细节</summary>
+				<dl><dt>理由</dt><dd>Python 自带 <code>json</code>，文件可以直接打开阅读，适合课堂。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="t-sqlite">
+			<h3 id="t-sqlite">SQLite 3.55.0</h3>
+			<div class="badge-row"><span class="status s-pass">可用</span><span class="status s-later">数据库后续创建</span></div>
+			<p class="plain">后续保存 Draft、版本、幂等记录和审计。</p>
+			<details class="more"><summary>细节</summary>
+				<dl><dt>理由</dt><dd>用 Python 标准库的 <code>sqlite3</code>，<strong>不安装</strong>任何同名 pip 包。</dd>
+				<dt>本步检查</dt><dd>只在内存里执行了一条查询，没有创建数据库文件。</dd></dl>
+			</details>
+		</article>
+		<article class="card" aria-labelledby="t-emb">
+			<h3 id="t-emb">W7 检索依赖（保持原版本）</h3>
+			<div class="badge-row"><span class="status s-pass">已安装并导入</span><span class="status s-pending">检索未运行</span></div>
+			<p class="plain"><code>sentence-transformers 5.1.2</code> · <code>transformers 4.57.6</code> · <code>torch 2.8.0</code></p>
+			<details class="more"><summary>为什么不能升级</summary>
+				<dl><dt>理由</dt><dd>与 W7 的 <code>requirements.txt</code> 和索引清单记录的版本完全一致。单独升级可能让问题向量和已建索引不在同一空间。</dd>
+				<dt>没装的</dt><dd>W7 的 <code>openai</code>、<code>python-dotenv</code> 用来调用模型；W8 主线不调用 LLM，所以没装。</dd>
+				<dt>测试</dt><dd>后续用标准库 <code>unittest</code>，与 W7 一致，不额外装 pytest。</dd></dl>
+			</details>
+		</article>
+	</div>
+	<details class="block">
+		<summary>依赖锁：怎么生成、适用哪里</summary>
+		<ul>
+			<li><strong>生成方式</strong>：12/12/2026 在 W8 的 <code>.venv</code> 里运行 <code>pip install -e .</code>，再用 <code>pip freeze</code> 导出，一共 59 个包，都写成 <code>包名==版本</code>。</li>
+			<li><span class="status s-pending">其他平台未验证</span> 只在 macOS Apple Silicon + CPython 3.12 上验证过；Intel Mac、Windows、Linux 可能需要在该平台重新解析。</li>
+			<li><strong>安全</strong>：锁文件里没有凭证、本机路径或私有下载地址（已用 grep 检查）。</li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>怎么复用 W7（只读，bridge 后续实现）</summary>
+		<ul>
+			<li>W8 不复制 W7 的代码，也不改 W7 的源码、索引、冻结清单和运行记录。</li>
+			<li><strong>找到 W7</strong>：从 W8 代码文件自己的位置推算出同级的 <code>w7-policy-rag/</code>，不依赖终端当前在哪个目录。</li>
+			<li><strong>避免撞名</strong>：W7 用的顶层名字是 <code>rag</code> 和 <code>eval</code>。W8 的代码只放在 <code>carekind_w8</code> 包里，并且只让 bridge 一个地方把 W7 目录加入导入路径。导入前先确认没有别的同名包，导入后核对模块确实来自 W7。</li>
+			<li><strong>本步验证过</strong>：在独立进程里导入 <code>rag.retrieve</code> 和 <code>eval.contract</code>，两个模块都来自 W7 目录，W7 目录里没有留下新文件。</li>
+		</ul>
+	</details>
+</section>
+
+<!-- ============ 5 环境检查结果 ============ -->
+<section id="check" aria-labelledby="check-title">
+	<h2 id="check-title">6. 环境检查结果</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>环境检查（doctor）实际跑出来是什么结果？23 项通过、1 项警告、0 项失败、4 项未验证。<strong>“未验证”不是失败</strong>，意思是这一步没有去跑那件事（比如真正执行 W7 检索）。</p>
+	<p class="section-intro">
+		这是 <strong>12/12/2026 18:02 AEDT</strong> 保存的检查快照，<strong>打开网页不会重新检查电脑</strong>。
+		在 W8 目录和另一个目录各运行了一次，两次结果相同。路径里的个人目录已省略，<code>&lt;W8&gt;</code> 指 W8 目录。
+	</p>
+	<div class="cmdline"><code>.venv/bin/python -m carekind_w8.cli.doctor</code> → 退出码 0</div>
+	<div class="cmdline"><code>.venv/bin/python -m pip check</code> → <code>No broken requirements found.</code></div>
+
+	<ul class="counters" aria-label="检查汇总">
+		<li class="pass"><span class="n">23</span>项通过</li>
+		<li class="warn"><span class="n">1</span>项警告</li>
+		<li class="fail"><span class="n">0</span>项失败</li>
+		<li class="pending"><span class="n">4</span>项未验证</li>
+	</ul>
+
+	<div class="warn-box">
+		<h3>唯一的警告：W7 文件名不一致（没有修复）</h3>
+		<p>清单和代码写的是 <code>chunks.v2.jsonl</code>，磁盘上的文件叫 <code>chunks.v2.json</code>。重新切块、重建索引和 W7 的建索引测试会受影响；现有的 <code>index.v2</code> 文件都在，但本步没有用它检索。等老师决定改名还是改引用。</p>
+	</div>
+
+	<details class="block">
+		<summary>未验证的 4 项（本步没有运行）</summary>
+		<ul class="check-list">
+			<li><span class="status s-pending">未验证</span><span class="what">W7 真实检索</span><span class="detail">没有加载向量模型、没有对问题编码，也没有调用 retrieve()</span></li>
+			<li><span class="status s-pending">未验证</span><span class="what">W7 离线测试</span><span class="detail">本步没有重跑；第 01 步记录建索引测试有 4 项因文件名问题失败</span></li>
+			<li><span class="status s-pending">未验证</span><span class="what">W8 bridge、service、MCP server</span><span class="detail">还没有实现</span></li>
+			<li><span class="status s-pending">未验证</span><span class="what">SQLite 数据库文件</span><span class="detail">还没有创建，只检查了标准库模块可用</span></li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>Python 解释器（3 项通过）</summary>
+		<ul class="check-list">
+			<li><span class="status s-pass">通过</span><span class="what">实际解释器</span><span class="detail"><code>&lt;W8&gt;/.venv/bin/python</code></span></li>
+			<li><span class="status s-pass">通过</span><span class="what">运行在 W8 的 .venv</span><span class="detail">是</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">Python 版本</span><span class="detail">3.12.12（要求 &gt;=3.12,&lt;3.13）</span></li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>本课依赖（6 项通过）</summary>
+		<ul class="check-list">
+			<li><span class="status s-pass">通过</span><span class="what">mcp</span><span class="detail">2.3.0，导入成功</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">sentence-transformers</span><span class="detail">5.1.2，导入成功</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">transformers</span><span class="detail">4.57.6，导入成功</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">torch</span><span class="detail">2.8.0，导入成功</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">MCPServer 类</span><span class="detail"><code>from mcp.server.mcpserver import MCPServer</code> 可以导入（没有启动服务）</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">pip check</span><span class="detail">No broken requirements found.</span></li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>SQLite（1 项通过）</summary>
+		<ul class="check-list">
+			<li><span class="status s-pass">通过</span><span class="what">sqlite3</span><span class="detail">标准库可用，SQLite 3.55.0；内存查询返回 1，没有创建文件</span></li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>W7 资源：只检查文件是否存在（10 项通过）</summary>
+		<ul class="check-list">
+			<li><span class="status s-pass">通过</span><span class="what">W7 目录</span><span class="detail"><code>&lt;W8&gt;/../w7-policy-rag</code></span></li>
+			<li><span class="status s-pass">通过</span><span class="what">代码</span><span class="detail"><code>rag/retrieve.py</code>、<code>rag/embed.py</code>、<code>rag/build_index.py</code>、<code>eval/contract.py</code>（4 项，都存在）</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">配置</span><span class="detail"><code>rag/embedding_config.v2.json</code> 存在</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">索引</span><span class="detail"><code>artifacts/index.v2/</code> 的 <code>manifest.json</code>、<code>chunks.jsonl</code>、<code>vectors.jsonl</code>（3 项，都存在）</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">向量模型本地缓存</span><span class="detail">paraphrase-multilingual-MiniLM-L12-v2@e8f8c211 在本机缓存里；没有加载，也没有下载</span></li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>W7 模块导入：只导入，不检索（3 项通过）</summary>
+		<ul class="check-list">
+			<li><span class="status s-pass">通过</span><span class="what">rag / eval 名字冲突</span><span class="detail">环境里没有同名包</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">rag.retrieve</span><span class="detail">来自 W7 目录</span></li>
+			<li><span class="status s-pass">通过</span><span class="what">eval.contract</span><span class="detail">来自 W7 目录</span></li>
+		</ul>
+	</details>
+	<details class="block">
+		<summary>反向检查：不在 W8 环境里运行会怎样</summary>
+		<p>用系统的 Python 3.12（没装 W8 项目）运行 doctor：显示 4 项<span class="status s-fail">失败</span>（不在 W8 的 .venv、项目未安装、读不到依赖要求、缺少 huggingface_hub），退出码 1。说明 doctor 在环境不对时会如实报失败。</p>
+	</details>
+</section>
+
+<!-- ============ 6 新文件 ============ -->
+<section id="files" aria-labelledby="files-title">
+	<h2 id="files-title">7. 新文件有什么用</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>第 02 步新增的这些文件怎么配合，才能在你的电脑上搭出一样的环境，并检查它装好了没有？学员不需要逐行阅读依赖锁。点图中的文件看作用；上面的按钮按一条线索给相关文件编号，其余文件变淡。路径都相对 W8 目录。</p>
+	<div class="fm" id="filemap"></div>
+</section>
+
+<!-- ============ 7 怎么验证 ============ -->
+<section id="verify" aria-labelledby="verify-title">
+	<h2 id="verify-title">8. 我应该看哪里、怎么验证</h2>
+	<p class="ex-answer"><strong>这一节回答：</strong>想在自己电脑上把环境搭起来并检查一遍，应该按什么顺序运行哪些命令？每条命令都写了“正常结果”和“失败时”怎么办。</p>
+	<p class="section-intro">
+		阅读顺序：<a href="#scope">先看课堂范围</a> → <a href="#tech">再看技术选择</a> → <a href="#check">最后看环境检查结果</a>。
+		想在自己电脑上验证，按下面的步骤做。命令和 <a href="../README.md">W8 README</a> 一致；<strong>按钮只复制命令，不会执行</strong>，要贴到终端里运行。
+	</p>
+	<ol class="steps">
+		<li>
+			<div class="cmdline"><code>cd 06-app-development/engineering/w8-data-service-mcp</code><button type="button" class="copy" data-copy="cd 06-app-development/engineering/w8-data-service-mcp">复制</button></div>
+			<dl><dt>在哪里运行</dt><dd>仓库根目录（clone 下来的 <code>carekind</code> 文件夹）</dd>
+			<dt>正常结果</dt><dd>没有输出，终端进入 W8 目录。后面的命令都在这里运行。</dd></dl>
+		</li>
+		<li>
+			<div class="cmdline"><code>python3.12 -m venv .venv</code><button type="button" class="copy" data-copy="python3.12 -m venv .venv">复制</button></div>
+			<dl><dt>正常结果</dt><dd>没有输出，W8 目录里多了一个 <code>.venv</code> 文件夹。</dd>
+			<dt>失败时</dt><dd>提示找不到 <code>python3.12</code>：本机没有 Python 3.12，请联系老师；<strong>不要</strong>改用系统默认的 Python 3.15。</dd></dl>
+		</li>
+		<li>
+			<div class="cmdline"><code>.venv/bin/python -m pip install -r requirements.lock</code><button type="button" class="copy" data-copy=".venv/bin/python -m pip install -r requirements.lock">复制</button></div>
+			<div class="cmdline"><code>.venv/bin/python -m pip install --no-deps -e .</code><button type="button" class="copy" data-copy=".venv/bin/python -m pip install --no-deps -e .">复制</button></div>
+			<dl><dt>正常结果</dt><dd>最后一行是 <code>Successfully installed …</code>。第一次安装 torch 比较大，要等几分钟。</dd>
+			<dt>失败时</dt><dd>看报错的最后几行；不是 macOS Apple Silicon 的电脑可能装不上锁定的版本（其他平台未验证）。</dd></dl>
+		</li>
+		<li>
+			<div class="cmdline"><code>.venv/bin/python -m pip check</code><button type="button" class="copy" data-copy=".venv/bin/python -m pip check">复制</button></div>
+			<dl><dt>正常结果</dt><dd><code>No broken requirements found.</code></dd>
+			<dt>失败时</dt><dd>列出了版本冲突：删掉 <code>.venv</code>，从第 2 步重来。</dd></dl>
+		</li>
+		<li>
+			<div class="cmdline"><code>.venv/bin/python -m carekind_w8.cli.doctor</code><button type="button" class="copy" data-copy=".venv/bin/python -m carekind_w8.cli.doctor">复制</button></div>
+			<dl><dt>正常结果</dt><dd>最后一行汇总是<strong>失败 0</strong>、<strong>警告 1</strong>（W7 文件名问题）。加 <code>--help</code> 可以看说明。</dd>
+			<dt>失败时</dt><dd>按 ❌ 那一行的提示处理，常见原因见 <a href="../README.md">W8 README</a> 的"怎么看 doctor 的结果"。</dd></dl>
+		</li>
+	</ol>
+
+	<div class="next">
+		<span class="status s-later">下一步</span>
+		<strong>第 03 步：建立合成数据</strong>（住户、班次、任务、转录）。第 02 步没有提前创建这些文件；第 03 步已另行完成，见 <a href="3%20fixtures-guide.html">3 fixtures-guide.html</a>。
+	</div>
+</section>
+
+<footer>
+	<p>
+		依据：<a href="scope-and-decisions.md">docs/scope-and-decisions.md</a>、<a href="../README.md">README.md</a>、<code>pyproject.toml</code>、<code>requirements.lock</code>、12/12/2026 18:02 AEDT 的 doctor 输出（路径相对 W8 目录）。
+		本网页由人整理，不会自动同步；Markdown 或配置修改后需要手动更新本页。
+	</p>
+	<p>上一步：<a href="1%20data-inventory.html">第 01 步 · 数据盘点</a> · 下一步：<a href="3%20fixtures-guide.html">第 03 步 · 合成数据和关联校验</a>。教学用途，例子里的住户和员工都是虚构的。</p>
+</footer>
+
+</main>
+
+<script>
+(function () {
+	"use strict";
+
+	// 本页只有静态内容；脚本只负责展开/收起、打印展开和复制命令，不插入 HTML
+
+	// 展开 / 收起全部
+	var allDetails = function () { return Array.prototype.slice.call(document.querySelectorAll("details")); };
+	document.querySelectorAll("[data-expand]").forEach(function (btn) {
+		btn.addEventListener("click", function () {
+			var open = btn.getAttribute("data-expand") === "all";
+			allDetails().forEach(function (d) { d.open = open; });
+		});
+	});
+
+	// 打印时完整展开，打印后恢复
+	// 有的环境会连续触发两次 beforeprint，只在第一次记录原来的展开状态
+	var openBeforePrint = null;
+	window.addEventListener("beforeprint", function () {
+		if (openBeforePrint !== null) { return; }
+		openBeforePrint = allDetails().map(function (d) { return d.open; });
+		allDetails().forEach(function (d) { d.open = true; });
+	});
+	window.addEventListener("afterprint", function () {
+		if (openBeforePrint === null) { return; }
+		var saved = openBeforePrint;
+		openBeforePrint = null;
+		allDetails().forEach(function (d, i) { d.open = saved[i] || false; });
+	});
+
+	// 复制命令：先用 Clipboard API，不可用时退回 execCommand。只复制文字，不执行任何命令
+	function fallbackCopy(text) {
+		var area = document.createElement("textarea");
+		area.value = text;
+		area.setAttribute("readonly", "");
+		area.style.position = "fixed";
+		area.style.opacity = "0";
+		document.body.appendChild(area);
+		area.select();
+		var ok = false;
+		try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
+		document.body.removeChild(area);
+		return ok;
+	}
+
+	function showResult(btn, ok) {
+		btn.textContent = ok ? "已复制" : "复制失败";
+		btn.classList.toggle("done", ok);
+		setTimeout(function () { btn.textContent = "复制"; btn.classList.remove("done"); }, 1600);
+	}
+
+	document.addEventListener("click", function (event) {
+		var btn = event.target.closest("button[data-copy]");
+		if (!btn) { return; }
+		var text = btn.getAttribute("data-copy");
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(
+				function () { showResult(btn, true); },
+				function () { showResult(btn, fallbackCopy(text)); }
+			);
+		} else {
+			showResult(btn, fallbackCopy(text));
+		}
+	});
+
+	document.querySelectorAll("button.copy[data-copy]").forEach(function (btn) {
+		btn.setAttribute("aria-label", "复制命令 " + btn.getAttribute("data-copy"));
+	});
+})();
+</script>
+<script type="application/json" id="filemap-spec">
+{
+ "where": {
+  "before": "",
+  "after": "没有画第 02 步：它是开工前的准备。这一步装好的环境，是后面每一步运行代码的前提。"
+ },
+ "columns": [
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "照着什么装？",
+     "nodes": [
+      {
+       "key": "pyproject",
+       "name": "pyproject.toml",
+       "sub": "直接依赖清单",
+       "kind": "new",
+       "path": "pyproject.toml",
+       "role": "项目名、Python 版本范围、四个直接依赖的精确版本。好比菜谱上写的“主料”。",
+       "who": "pip 安装时读取",
+       "href": "../pyproject.toml"
+      },
+      {
+       "key": "lock",
+       "name": "requirements.lock",
+       "sub": "全部包的版本锁",
+       "kind": "new",
+       "path": "requirements.lock",
+       "role": "实际装好并检查过的 59 个包的版本，用来重建一样的环境。好比写明品牌和规格的完整采购单。学员不需要逐行读。",
+       "who": "pip 安装时读取",
+       "run": ".venv/bin/python -m pip install -r requirements.lock",
+       "href": "../requirements.lock"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arrow": true,
+   "groups": [
+    {
+     "t": "装在哪里？",
+     "nodes": [
+      {
+       "key": "venv",
+       "name": ".venv/",
+       "sub": "本课专用的 Python 环境",
+       "kind": "local",
+       "path": "<W8>/.venv/",
+       "role": "按 requirements.lock 在你电脑上建出来的 Python 3.12 环境。每个人自己建，不进仓库。之后所有命令都直接用 .venv/bin/python，避免误用系统 Python。",
+       "who": "后面每一步的命令"
+      },
+      {
+       "key": "gitignore",
+       "name": ".gitignore",
+       "sub": "哪些不提交",
+       "kind": "new",
+       "path": ".gitignore",
+       "role": "不提交 .venv、凭证、缓存和以后的数据库文件。",
+       "who": "git",
+       "href": "../.gitignore"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "groups": [
+    {
+     "t": "装好了吗？",
+     "nodes": [
+      {
+       "key": "doctor",
+       "name": "cli/doctor.py",
+       "sub": "只读的环境检查",
+       "kind": "new",
+       "path": "src/carekind_w8/cli/doctor.py",
+       "role": "检查解释器、依赖、SQLite 和 W7 资源是否就绪，并如实列出还没验证的部分。只读：不打印密钥或环境变量，不安装，不联网，不写数据。",
+       "who": "老师和学员；每次换电脑或改依赖后先跑它",
+       "run": ".venv/bin/python -m carekind_w8.cli.doctor",
+       "href": "../src/carekind_w8/cli/doctor.py"
+      },
+      {
+       "key": "init",
+       "name": "__init__.py（两个）",
+       "sub": "让包能被导入",
+       "kind": "new",
+       "path": "src/carekind_w8/__init__.py、src/carekind_w8/cli/__init__.py",
+       "role": "让 carekind_w8 和 carekind_w8.cli 成为可以导入的包，doctor 才能用 python -m 运行。",
+       "who": "Python 导入时",
+       "href": "../src/carekind_w8/__init__.py"
+      }
+     ]
+    },
+    {
+     "t": "说明写在哪？",
+     "nodes": [
+      {
+       "key": "md",
+       "name": "scope-and-decisions.md",
+       "sub": "本步的依据",
+       "kind": "new",
+       "path": "docs/scope-and-decisions.md",
+       "role": "教学范围、概念定义、技术选择、W7 复用方式、待确认事项。本页内容以它为准。",
+       "who": "老师和学员",
+       "href": "scope-and-decisions.md"
+      },
+      {
+       "key": "html",
+       "name": "2 scope-and-decisions.html",
+       "sub": "本页：阅读版",
+       "kind": "new",
+       "path": "docs/2 scope-and-decisions.html",
+       "role": "第 02 步的阅读版，包含 doctor 输出的快照。",
+       "who": "老师和学员"
+      },
+      {
+       "key": "readme",
+       "name": "README.md（W8 目录）",
+       "sub": "照着做的命令",
+       "kind": "mod",
+       "path": "README.md",
+       "role": "加了照着做的环境命令，以及 doctor 结果怎么看。",
+       "who": "老师和学员",
+       "href": "../README.md"
+      },
+      {
+       "key": "others",
+       "name": "其他说明和检查脚本",
+       "sub": "目录说明、链接、W8 以外",
+       "kind": "mod",
+       "path": "src/ 各层 README.md、CLAUDE.md；docs/1 data-inventory.html；scripts/check-context-docs.sh",
+       "role": "src/ 各层新增目录说明（给人和给 AI）；第 01 步页面只加了指向本页的链接，盘点内容没变；W8 以外的 scripts/check-context-docs.sh 跳过 .venv、__pycache__ 等工具目录，否则虚拟环境里的几千个目录都会被当成“缺说明”。",
+       "who": "维护仓库的人",
+       "href": "../src/README.md",
+       "href_text": "打开 src/README.md"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "label": "看全部",
+   "desc": "从左往右是装环境的顺序：照着清单装 → 装进 .venv → 用 doctor 检查。右下是说明文档。"
+  },
+  {
+   "label": "装环境",
+   "order": [
+    "pyproject",
+    "lock",
+    "venv",
+    "doctor"
+   ],
+   "desc": "pyproject.toml 写明要哪些直接依赖 → requirements.lock 定下全部版本 → 装进 .venv → doctor 检查装好没有。命令见第 8 节和 W8 README。"
+  },
+  {
+   "label": "哪些不进仓库",
+   "order": [
+    "gitignore",
+    "venv"
+   ],
+   "desc": ".gitignore 让 .venv、凭证、缓存不进仓库。所以每个人都要在自己电脑上建 .venv。"
+  },
+  {
+   "label": "我该先读什么",
+   "order": [
+    "html",
+    "md",
+    "readme"
+   ],
+   "desc": "先看本页，细节以 scope-and-decisions.md 为准，动手时照 W8 README 的命令做。"
+  }
+ ]
+}
+</script>
+<script>
+// filemap:start 本步文件图（各步页面共用，来源：scratchpad filemap/filemap.js）
+// 数据在 #filemap-spec（JSON）；全部文字用 textContent 写入，不把文本当 HTML。
+(function () {
+	"use strict";
+	var KINDS = {
+		"new": ["本步新增", "k-new"],
+		"mod": ["本步修改", "k-mod"],
+		"old": ["前几步已有", "k-old"],
+		"ro": ["课程开始前就有（只读）", "k-old"],
+		"local": ["只在你的电脑上，不提交", "k-local"],
+		"later": ["还没有，后续步骤", "k-later"]
+	};
+
+	function el(tag, cls, text) {
+		var node = document.createElement(tag);
+		if (cls) node.className = cls;
+		if (text !== undefined && text !== null) node.textContent = text;
+		return node;
+	}
+
+	// 第 03 步页面：fixtures 各文件的副标题从页面内嵌的 manifest 副本生成，不另写数字。
+	function fixtureSubs() {
+		var source = document.getElementById("fixtures-data");
+		if (!source) return {};
+		var manifest = JSON.parse(source.textContent).manifest;
+		var subs = {};
+		manifest.files.forEach(function (file) {
+			subs["fx:" + file.file] = file.purpose + " · " + file.record_count + " 条";
+		});
+		subs["fx:manifest.json"] = "文件清单 · synthetic=" + manifest.synthetic + "（全是合成数据）";
+		return subs;
+	}
+
+	function render(root, spec) {
+		var subs = spec.fixture_subs ? fixtureSubs() : {};
+		var items = {};
+		var usedKinds = {};
+		var routeButtons = [];
+		var info = el("div", "fm-info");
+		info.setAttribute("aria-live", "polite");
+
+		if (spec.where) {
+			var where = el("p", "fm-where", spec.where.before);
+			var link = el("a", null, "W8 全景图");
+			link.href = "W8_map.html";
+			where.appendChild(link);
+			where.appendChild(document.createTextNode(spec.where.after));
+			root.appendChild(where);
+		}
+
+		var bar = el("div", "fm-bar");
+		bar.setAttribute("role", "group");
+		bar.setAttribute("aria-label", "按一条线索看");
+		bar.appendChild(el("span", "fm-bar-t", "按线索看："));
+		root.appendChild(bar);
+
+		var legend = el("ul", "fm-legend");
+		legend.setAttribute("aria-label", "图例");
+		root.appendChild(legend);
+
+		var board = el("div", "fm-board");
+		var template = [];
+		spec.columns.forEach(function (column) {
+			var col = el("div", "fm-col");
+			column.groups.forEach(function (group) {
+				var box = el("div", "fm-group");
+				if (group.t) box.appendChild(el("p", "fm-q", group.t));
+				group.nodes.forEach(function (node) {
+					usedKinds[node.kind] = true;
+					var button = el("button", "fm-node " + KINDS[node.kind][1]);
+					button.type = "button";
+					button.setAttribute("aria-pressed", "false");
+					var order = el("span", "fm-ord");
+					order.hidden = true;
+					button.appendChild(order);
+					button.appendChild(el("span", "fm-name", node.name));
+					button.appendChild(el("span", "fm-sub", subs[node.key] || node.sub));
+					button.appendChild(el("span", "fm-kind", KINDS[node.kind][0]));
+					button.addEventListener("click", function () { selectNode(node.key); });
+					items[node.key] = {node: node, button: button, order: order};
+					box.appendChild(button);
+				});
+				col.appendChild(box);
+			});
+			board.appendChild(col);
+			template.push("minmax(0, 1fr)");
+			if (column.arrow) {
+				var arrow = el("div", "fm-arrow", "→");
+				arrow.setAttribute("aria-hidden", "true");
+				board.appendChild(arrow);
+				template.push("36px");
+			}
+		});
+		board.style.gridTemplateColumns = template.join(" ");
+		root.appendChild(board);
+		root.appendChild(info);
+
+		Object.keys(KINDS).forEach(function (kind) {
+			if (!usedKinds[kind]) return;
+			var entry = el("li");
+			entry.appendChild(el("i", KINDS[kind][1]));
+			entry.appendChild(document.createTextNode(KINDS[kind][0]));
+			legend.appendChild(entry);
+		});
+
+		function showRoute(route) {
+			info.replaceChildren(el("h4", null, route.label), el("p", null, route.desc));
+			info.appendChild(el("p", "fm-hint", "点图中的任意文件，看它的作用。"));
+		}
+
+		function selectNode(key) {
+			var node = items[key].node;
+			Object.keys(items).forEach(function (other) {
+				items[other].button.setAttribute("aria-pressed", String(other === key));
+			});
+			var heading = el("h4", null, node.path || node.name);
+			var list = el("dl");
+			function row(label, value, asCode) {
+				if (!value) return;
+				list.appendChild(el("dt", null, label));
+				var cell = el("dd");
+				cell.appendChild(asCode ? el("code", null, value) : document.createTextNode(value));
+				list.appendChild(cell);
+			}
+			row("状态", KINDS[node.kind][0]);
+			row("作用", node.role);
+			row("谁会用到", node.who);
+			row("怎么运行", node.run, true);
+			if (node.href) {
+				list.appendChild(el("dt", null, "打开"));
+				var cell = el("dd");
+				var link = el("a", null, node.href_text || "打开这个文件");
+				link.href = node.href;
+				cell.appendChild(link);
+				list.appendChild(cell);
+			}
+			info.replaceChildren(heading, list);
+			// 图很高时（尤其是手机竖排），解释框可能完全在屏幕外：只在这种情况下滚过去，避免桌面上来回跳。
+			var box = info.getBoundingClientRect();
+			if (box.top > window.innerHeight || box.bottom < 0) info.scrollIntoView({block: "nearest", behavior: "smooth"});
+		}
+
+		function chooseRoute(index) {
+			var route = spec.routes[index];
+			routeButtons.forEach(function (button, i) { button.setAttribute("aria-pressed", String(i === index)); });
+			var positions = {};
+			(route.order || []).forEach(function (key, i) {
+				(positions[key] = positions[key] || []).push(i + 1);
+			});
+			Object.keys(items).forEach(function (key) {
+				var item = items[key];
+				var inRoute = !route.order || positions[key];
+				item.button.classList.toggle("fm-dim", !inRoute);
+				item.button.setAttribute("aria-pressed", "false");
+				item.order.hidden = !(route.order && positions[key]);
+				item.order.textContent = positions[key] ? positions[key].join("、") : "";
+			});
+			showRoute(route);
+		}
+
+		spec.routes.forEach(function (route, index) {
+			var button = el("button", null, route.label);
+			button.type = "button";
+			button.addEventListener("click", function () { chooseRoute(index); });
+			routeButtons.push(button);
+			bar.appendChild(button);
+		});
+		chooseRoute(0);
+	}
+
+	var spec = JSON.parse(document.getElementById("filemap-spec").textContent);
+	render(document.getElementById("filemap"), spec);
+})();
+// filemap:end
+</script>
+<!-- cmd-explain:start（由 docs/page-build/explain_commands.py 生成，不要手改） -->
+<style>
+	.cx-goal, .cx-does { margin: 4px 0 8px; overflow-wrap: anywhere; }
+	.cx-does { padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	.cx-judge { margin: 6px 0 12px; padding: 8px 12px; background: #eaf6ee; border: 1px solid #9cc9a9; border-radius: 8px; color: #17442a; overflow-wrap: anywhere; }
+	.cx-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.cx-judge li { margin: 6px 0; }
+	.cx-judge .see { display: block; font-weight: 600; }
+	.cx-judge .means { display: block; color: #1d2a24; }
+	.cx-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed #9cc9a9; }
+</style>
+<script type="application/json" id="cmd-explain-data">{"scope": "ol.steps", "cmds": {"cd 06-app-development/engineering/w8-data-service-mcp": {"goal": "让后面的命令找到 W8 的文件", "does": "从仓库根目录（clone 下来的 carekind 文件夹）进入 W8 课程目录。后面命令里的相对路径（.venv、requirements.lock、fixtures、tests、var）都以这里为起点。", "checks": [["没有任何输出，终端提示符里的目录名变成 w8-data-service-mcp", "已经在 W8 目录。不确定时运行 pwd，最后一段应该是 w8-data-service-mcp"]], "if_not": "提示 no such file or directory：你不在仓库根目录。先 cd 到 clone 下来的 carekind 文件夹再试。"}, "python3.12 -m venv .venv": {"goal": "给 W8 建一个独立的 Python 环境，装的包不影响电脑上的其他项目", "does": "用 Python 3.12 在 W8 目录里新建 .venv 文件夹，里面是一份独立的 Python 和空的包目录。之后所有命令都用 .venv/bin/python 运行，就会用这份环境。", "checks": [["没有输出，W8 目录里多了一个 .venv 文件夹", "环境建好了，但还是空的，下一步才装包"], ["（可选）运行 .venv/bin/python --version，显示 Python 3.12.x", "用的是课程要求的 3.12"]], "if_not": "提示找不到 python3.12：本机没有 Python 3.12，请联系老师。不要改用系统默认的 Python 3.15：torch 2.8.0 没有 3.15 的安装包。"}, ".venv/bin/python -m pip install -r requirements.lock": {"goal": "把课程验证过的那一组依赖版本原样装进 .venv", "does": "按 requirements.lock 里写死的版本安装全部依赖（mcp、sentence-transformers、transformers、torch 和它们的依赖），不会自动换成更新的版本。第一次要下载 torch，比较慢。", "checks": [["最后一行是 Successfully installed …（已经装过时是 Requirement already satisfied …）", "锁文件里的包都装好了"]], "if_not": "报错时看最后几行。锁文件只在 macOS Apple Silicon + Python 3.12 上验证过，其他平台可能装不上，请找老师。"}, ".venv/bin/python -m pip install --no-deps -e .": {"goal": "让 Python 能找到 W8 自己的代码 carekind_w8", "does": "把 W8 目录本身以\"可编辑\"方式装进 .venv（-e .），之后改 src/carekind_w8 里的代码不用重装。--no-deps 表示不再安装依赖，依赖只以上一条的锁文件为准。", "checks": [["最后一行是 Successfully installed carekind-w8-0.2.0", "之后可以用 -m carekind_w8.cli.… 运行 W8 的命令"]], "if_not": "后面运行 doctor 时提示 No module named carekind_w8：这一条没装成功。确认自己在 W8 目录后再运行一次。"}, ".venv/bin/python -m pip check": {"goal": "确认装好的包之间版本互相兼容", "does": "检查 .venv 里每个包要求的依赖版本是否都满足。只检查，不安装也不修改。", "checks": [["输出 No broken requirements found.", "没有版本冲突"]], "if_not": "列出了冲突：说明有包被单独升级或降级。删掉 .venv，从建环境那一条重来；不要手动升级 sentence-transformers、transformers 或 torch。"}, ".venv/bin/python -m carekind_w8.cli.doctor": {"goal": "一次检查环境是否满足课程要求（只读）", "does": "逐项检查：解释器是不是 .venv 里的 Python 3.12；依赖版本和能否导入；pip check；sqlite3；W7 目录和关键文件；向量模型本地缓存（只看在不在，不加载）；W7 的 rag / eval 能否导入、有没有同名包。只读：不安装、不联网、不写文件、不打印密钥。", "checks": [["每一项前面是 ✅ 通过、⚠️ 警告或 ❌ 失败，最后一行是\"汇总：通过 X · 警告 Y · 失败 0\"", "失败 0 就说明环境可以用；警告是要知道、但不挡路的问题"], ["第 6 节的快照（12/12/2026）是 23 项通过、1 项警告（W7 文件名问题）；14/12/2026 再运行是\"通过 24 · 警告 0 · 失败 0\"", "doctor 后来多了一项检查；W7 目录里现在有 chunks.v2.jsonl，那条警告变成了\"文件已存在（需人工确认）\"。两种结果都算正常"], ["汇总后面写着\"不代表 W7 检索或业务功能已经验证\"", "doctor 只检查环境，不运行检索，也不测试业务功能"]], "if_not": "有 ❌：按那一行的提示处理，常见原因见 W8 README 的\"怎么看 doctor 的结果\"。最常见的是没用 .venv/bin/python 运行。"}}}</script>
+<script>
+(function () {
+	"use strict";
+	const DATA = JSON.parse(document.getElementById("cmd-explain-data").textContent);
+	function node(tag, cls, children) {
+		const item = document.createElement(tag);
+		if (cls) item.className = cls;
+		for (const child of children || []) item.append(child);
+		return item;
+	}
+	function labelled(cls, label, text) {
+		const strong = node("strong", "", []);
+		strong.textContent = label;
+		return node("p", cls, [strong, document.createTextNode(text)]);
+	}
+	function line(cls, text) { const item = node("span", cls, []); item.textContent = text; return item; }
+	function judge(entry) {
+		const title = node("strong", "", []);
+		title.textContent = "怎样判断（逐条对照输出）";
+		const list = node("ol", "", entry.checks.map(([see, means]) =>
+			node("li", "", [line("see", "应该看到：" + see), line("means", "说明：" + means)])));
+		const ifNot = node("p", "ifnot", []);
+		ifNot.textContent = "如果不一样：" + entry.if_not;
+		return node("div", "cx-judge", [title, list, ifNot]);
+	}
+	for (const scope of document.querySelectorAll(DATA.scope)) {
+		for (const cmdline of scope.querySelectorAll(".cmdline")) {
+			const entry = DATA.cmds[cmdline.querySelector("code").textContent.trim()];
+			if (!entry) { cmdline.dataset.cxMissing = "1"; continue; }
+			const parts = [];
+			if (entry.goal) parts.push(labelled("cx-goal", "目的：", entry.goal));
+			parts.push(labelled("cx-does", "这条命令做什么：", entry.does));
+			if (entry.checks) parts.push(judge(entry));
+			cmdline.after(...parts);
+			const step = cmdline.closest("li");
+			if (step) step.querySelectorAll(":scope > dl, :scope > p.muted").forEach((old) => { old.style.display = "none"; });
+		}
+		for (const box of scope.querySelectorAll(".s6-demo")) {
+			const demo = (DATA.demos || {})[box.querySelector("h3").textContent.trim()];
+			if (demo) {
+				box.querySelector("h3").after(labelled("cx-goal", "这个演示要说明：", demo.goal));
+				box.append(judge(demo));
+			}
+			if (box.querySelector(".cx-judge")) box.querySelectorAll(".s6-ok").forEach((old) => { old.style.display = "none"; });
+		}
+	}
+})();
+</script>
+<!-- cmd-explain:end -->
+</body>
+</html>

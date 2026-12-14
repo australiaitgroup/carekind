@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W8 第 09 步 · 三个只读 service</title>
+<style>
+__STYLE__
+	/* ---- 第 09 步页面专用（其余沿用第 06 步的 s6-* 组件；s8-* 与第 08 步页面同样的写法） ---- */
+	.s8-label { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 0.85rem; border: 1px solid var(--line); margin-right: 6px; }
+	.s8-label.check { background: #eef1ff; border-color: #9aa7e0; color: #303f8f; }
+	.s8-label.fault { background: var(--fail-bg); border-color: var(--fail-line); color: var(--fail-ink); }
+	.s8-label.test { background: var(--pass-bg); border-color: var(--pass-line); color: var(--pass-ink); }
+	.s8-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+	.s8-goal { margin: 4px 0 8px; }
+	.s8-does { margin: 2px 0 10px; padding: 6px 10px; border-left: 4px solid #9aa7e0; background: #f6f7fd; border-radius: 4px; }
+	.s8-judge ol { margin: 6px 0 4px; padding-left: 1.5em; }
+	.s8-judge li { margin: 6px 0; }
+	.s8-judge .see { display: block; font-weight: 600; }
+	.s8-judge .means { display: block; }
+	.s8-judge .ifnot { margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed var(--pass-line); }
+	.s9-readonly { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--pass-line); background: var(--pass-bg); overflow-wrap: anywhere; }
+	.s9-chain { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; counter-reset: stage; }
+	.s9-chain .stage { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; }
+	.s9-chain .stage strong { display: block; }
+	.s9-chain .stage strong::before { counter-increment: stage; content: counter(stage) " · "; color: var(--muted); }
+	.s9-chain .stage span { color: var(--muted); font-size: 0.92rem; }
+	#role-table, #relation-table, #stage-table { min-width: 620px; }
+	#role-table td:first-child, #relation-table td:first-child, #stage-table td:first-child { min-width: 150px; }
+	#test-table9 { min-width: 760px; }
+	#test-table9 td:first-child { min-width: 240px; }
+	#test-table9 td:nth-child(3) { white-space: nowrap; }
+	#file-table { min-width: 680px; }
+	#file-table td:first-child { min-width: 260px; }
+	#demo-parts-table td:first-child { min-width: 220px; }
+	pre.s6-out { max-height: 32rem; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<p class="muted">careKind · W8 Data Service + MCP 课程练习 · 第 09 步</p>
+	<h1>三个只读 service</h1>
+	<p class="lead">第 06、07 步负责<strong>取数据</strong>，第 08 步提供<strong>规则</strong>，第 09 步把它们<strong>组织成 service</strong>：getResidentContext（读住户）、getShiftTasks（读本人的班次任务）、searchPolicy（搜政策片段）。一次调用从校验到审计、返回，顺序固定。</p>
+	<p class="disclaimer"><strong>住户和任务数据只读，SQLite 审计会增加。</strong>本步没有创建 Draft（第 10 步），也没有接 MCP：演示经组装入口在本机直接调用 service。<code>--principal</code> 仍是本地教学身份注入，不是登录。页面里的结果是实际运行输出的<strong>静态快照</strong>：浏览器不能执行 Python。</p>
+	<div class="snapshot"><strong>检查快照（__TIME__，课程维护人的电脑）：</strong><span id="snap-text"></span></div>
+	<nav aria-label="阅读顺序">
+		<h2 style="border-top:none;margin-top:24px">第一次打开？按这个顺序看</h2>
+		<ol class="guide">
+			<li><a href="#words"><span class="num">1</span>先认识几个词</a></li>
+			<li><a href="#flow"><span class="num">2</span>一次调用经过哪些环节</a></li>
+			<li><a href="#relations"><span class="num">3</span>谁认识谁：先看关系，再看代码</a></li>
+			<li><a href="#services"><span class="num">4</span>三个 service 在哪一步不同</a></li>
+			<li><a href="#tests"><span class="num">5</span>测试</a></li>
+			<li><a href="#demo"><span class="num">6</span>课堂演示</a></li>
+			<li><a href="#boundary"><span class="num">7</span>做了什么、没验证什么、留给后面</a></li>
+			<li><a href="#files"><span class="num">8</span>本步文件</a></li>
+		</ol>
+		<p class="fm-jump"><a href="#files"><span class="fm-jump-t">本步文件图</span>这一步生成了哪些文件、各有什么用？点这里跳到第 8 节 →</a></p>
+	</nav>
+</header>
+
+<section id="words" aria-labelledby="words-h">
+	<h2 id="words-h">1. 先认识几个词</h2>
+	<p class="section-intro">每个词给一个生活里的比方，再给一个本课的例子。</p>
+	<div class="grid3" id="word-list"></div>
+</section>
+
+<section id="flow" aria-labelledby="flow-h">
+	<h2 id="flow-h">2. 一次调用经过哪些环节</h2>
+	<p class="plain"><strong>这一节回答：</strong>从老师敲下命令，到屏幕上出现结果和审计行，中间按什么顺序发生了什么？三个 service 都走这同一条链。</p>
+	<div class="s9-chain" aria-label="调用顺序" id="flow-chain"></div>
+	<p class="s9-readonly" id="readonly"></p>
+	<h3>前面几步各提供了什么</h3>
+	<div class="table-wrap"><table id="role-table"><thead><tr><th scope="col">步骤</th><th scope="col">提供什么</th><th scope="col">第 09 步怎样用</th></tr></thead><tbody id="role-rows"></tbody></table></div>
+	<h3>对照一次真实调用（演示 1 的实际输出）</h3>
+	<pre class="s6-out" id="chain-out"></pre>
+	<p class="muted">校验也在审计边界内：请求格式不对、带了身份字段，同样写一行 denied。审计写不进去就不返回资料（第 08 步规则）。</p>
+</section>
+
+<section id="relations" aria-labelledby="relations-h">
+	<h2 id="relations-h">3. 谁认识谁：先看关系，再看代码</h2>
+	<p class="plain"><strong>这一节回答：</strong>service 为什么不自己去读 JSON、开 SQLite？具体实现在哪里被创建、怎样交给 service？</p>
+	<div class="table-wrap"><table id="relation-table"><thead><tr><th scope="col">模块</th><th scope="col">可以导入</th><th scope="col">不能导入</th></tr></thead><tbody id="relation-rows"></tbody></table></div>
+	<p class="muted">service 的依赖方向由 <code>tests/services/test_services_boundaries.py</code> 检查：静态看 import，再在独立进程里确认没有加载 sqlite3、W7、torch、MCP、adapters、cli、wiring。</p>
+	<div class="s8-two">
+		<div class="s6-card"><h3>组装入口：<code>wiring.build_read_session</code></h3><pre class="s6-code" id="code-wiring"></pre></div>
+		<div class="s6-card"><h3>审计边界：<code>access/audit.py</code> 的 <code>run_audited</code>（本步新增）</h3><pre class="s6-code" id="code-run-audited"></pre><p id="why-extend"></p></div>
+	</div>
+</section>
+
+<section id="services" aria-labelledby="services-h">
+	<h2 id="services-h">4. 三个 service 在哪一步不同</h2>
+	<p class="plain"><strong>这一节回答：</strong>同一条链上，三个 service 的校验、授权、取数、整理和审计各做什么？选一个看它的代码和实际输出。</p>
+	<div class="s6-toolbar" role="group" aria-label="选择 service" id="service-buttons"></div>
+	<div class="table-wrap"><table id="stage-table"><thead><tr><th scope="col">环节</th><th scope="col">这个 service 做什么</th></tr></thead><tbody id="stage-rows"></tbody></table></div>
+	<details class="block"><summary>看代码（<code id="service-file"></code>）</summary><pre class="s6-code" id="service-code"></pre></details>
+	<div id="service-outs"></div>
+</section>
+
+<section id="tests" aria-labelledby="tests-h">
+	<h2 id="tests-h">5. 测试</h2>
+	<p class="plain"><strong>这一节回答：</strong>怎么知道三个 service 是对的？单元测试用内存实现和固定时钟；集成测试经组装入口读真实 JSON、写临时 SQLite；真实 W7 检索只有一项选做的冒烟测试，不随普通测试运行。</p>
+	<div class="table-wrap"><table id="test-table9"><thead><tr><th scope="col">测试文件</th><th scope="col">检查什么</th><th scope="col">数量</th><th scope="col">用什么</th></tr></thead><tbody id="test-rows"></tbody></table></div>
+	<p id="test-total"></p>
+</section>
+
+<section id="demo" aria-labelledby="demo-h">
+	<h2 id="demo-h">6. 课堂演示：运行命令、看哪里、怎样判断</h2>
+	<p class="plain"><strong>这一节回答：</strong>老师在自己电脑上怎么演示？每个命令后面是课程维护人实际运行的输出（本机路径换成了 <code>&lt;W8&gt;</code>）。<strong>按钮只复制命令，不会执行。</strong></p>
+	<p class="muted">前提：已经按第 02 步建好 W8 的 <code>.venv</code>。命令与 <a href="../README.md">W8 README</a>「运行第 09 步」一致。演示 5、7 会从本机缓存离线加载向量模型。</p>
+	<h3>先认识命令的各个部分</h3>
+	<div class="table-wrap"><table id="demo-parts-table"><thead><tr><th scope="col">命令里的部分</th><th scope="col">意思</th></tr></thead><tbody id="demo-parts"></tbody></table></div>
+	<div id="demo-list"></div>
+</section>
+
+<section id="boundary" aria-labelledby="boundary-h">
+	<h2 id="boundary-h">7. 已完成、未验证、留给后面</h2>
+	<div class="s6-cols">
+		<div class="s6-card"><h3><span class="status s-pass">已完成</span></h3><ul class="s6-flow" id="done-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-warn">未验证</span></h3><ul class="s6-flow" id="unverified-list"></ul></div>
+		<div class="s6-card"><h3><span class="status s-later">后续</span></h3><ul class="s6-flow" id="later-list"></ul></div>
+	</div>
+</section>
+
+<section id="files" aria-labelledby="files-h">
+	<h2 id="files-h">8. 本步生成了什么文件</h2>
+	<p class="plain"><strong>这一节回答：</strong>每个新文件做什么？先看表格，再用文件图按线索看它们怎么配合。路径都相对 W8 目录。</p>
+	<div class="table-wrap"><table id="file-table"><thead><tr><th scope="col">文件</th><th scope="col">做什么</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+	<div class="fm" id="filemap"></div>
+	<div class="next"><strong>下一步（第 10 步）：</strong>完整的创建 Draft service：复用第 08 步的 check_draft_sources 和审计规则，加上防重复提交。见 <a href="10%20create-draft-service.html">第 10 步 createProgressNoteDraft 业务服务</a>（第 09 步取数时还没有它）。</div>
+</section>
+
+<footer>
+	<p>来源：<a href="read-services.md">read-services.md</a> 和 <code>src/carekind_w8/services/</code>、<code>src/carekind_w8/wiring.py</code>、<code>src/carekind_w8/cli/direct_demo.py</code>、<code>tests/services/</code>。页面里的输出、测试数量和代码片段由 <code>docs/page-build/build9.py</code> 从实际运行结果和源码生成后嵌入，不会自动同步；代码改了要重新运行 <code>capture9.sh</code> 和 <code>build9.py</code>。</p>
+	<p id="browser-note"></p>
+	<p>其他步骤：<a href="1%20data-inventory.html">第 01 步 盘点</a> · <a href="2%20scope-and-decisions.html">第 02 步 边界</a> · <a href="3%20fixtures-guide.html">第 03 步 合成数据</a> · <a href="4%20contracts.html">第 04 步 调用约定</a> · <a href="5%20repository-contracts.html">第 05 步 数据访问接口</a> · <a href="6%20storage-adapters.html">第 06 步 JSON 和 SQLite</a> · <a href="7%20w7-policy-bridge.html">第 07 步 W7 政策检索</a> · <a href="8%20permission-matrix.html">← 上一步：第 08 步 权限和审计</a> · <a href="10%20create-draft-service.html">下一步：第 10 步 创建 Draft →</a> · <a href="W8_map.html">W8 全景图</a> · <a href="../README.md">W8 README</a></p>
+</footer>
+</main>
+<script type="application/json" id="page-data">
+__DATA__
+</script>
+<script type="application/json" id="filemap-spec">
+__SPEC__
+</script>
+<script>
+__PAGE_JS__
+</script>
+<script>
+__FILEMAP_JS__</script>
+</body>
+</html>
